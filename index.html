@@ -796,6 +796,167 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION C: audio space, danger, music ====
+ // Persistent nodes (built once in onAudio): musicBus/subBus (music, ducked on kills and hits), cueBus/cueBoom (spatial cues, danger heartbeat),
+ // dangerFilter (muffles the whole mix at one shield bar) and outGate (instant mute when Sound is switched off).
+ // Every source below gets a stop() through noise()/tone()/voice(). Nothing is created until ctx() has built the graph after a user gesture.
+ try{const r=JSON.parse(localStorage.getItem(SAVE));record.music=!r||r.music!==false;}catch{record.music=true;}
+ let musicBus,subBus,cueBus,cueBoom,dangerFilter,outGate,arpFilter,layerGain=[];
+ let silenced=true,gateOn=1,dangerOn=false,heartClock=0,nextTick=0,lastSting=-10;
+ let musicRun=false,musicStep=0,musicNext=0,bpm=92;
+ const layerTarget=[0,0,0,0],MUSIC_BASE=.55,HEART_PERIOD=1.1;
+ const SCALE=[0,3,5,7,10],ROOTS=[0,5,3,7],BASS_PATTERN=[0,0,2,0,3,0,4,2],ARP_PATTERN=[0,2,4,2,1,3,4,3,0,2,4,2,3,1,0,1];
+ const audioReady=()=>!!(audio&&cueBus&&record.sound&&!silenced&&audio.state!=='closed');
+ const musicWanted=()=>record.music&&record.sound&&(state.mode==='playing'||state.mode==='upgrade');
+
+ on('onAudio',(a,m)=>{
+  musicBus=a.createGain();musicBus.gain.value=MUSIC_BASE;musicBus.connect(m);
+  subBus=a.createGain();subBus.gain.value=1;subBus.connect(boomBus);
+  cueBus=a.createGain();cueBus.connect(m);
+  cueBoom=a.createGain();cueBoom.connect(boomBus);
+  arpFilter=a.createBiquadFilter();arpFilter.type='lowpass';arpFilter.frequency.value=1200;
+  for(let i=0;i<4;i++){const g=a.createGain();g.gain.value=0;g.connect(i===0?subBus:musicBus);layerGain.push(g);}
+  arpFilter.connect(layerGain[3]);
+  dangerFilter=a.createBiquadFilter();dangerFilter.type='lowpass';dangerFilter.frequency.value=20000;dangerFilter.Q.value=.7;
+  outGate=a.createGain();outGate.gain.value=1;
+  m.disconnect(compressor);m.connect(dangerFilter);dangerFilter.connect(outGate);outGate.connect(compressor);
+ });
+
+ // ---- Gates: pause/over/ready silence every cue at once; Sound off mutes the output node itself.
+ function rampDanger(hz,dur){const f=dangerFilter.frequency,t=audio.currentTime;f.cancelScheduledValues(t);f.setValueAtTime(f.value,t);f.exponentialRampToValueAtTime(hz,t+dur);}
+ function musicStop(){
+  if(!audio||!cueBus)return;const t=audio.currentTime;musicRun=false;
+  for(let i=0;i<4;i++){layerGain[i].gain.cancelScheduledValues(t);layerGain[i].gain.setTargetAtTime(0,t,.05);layerTarget[i]=0;}
+ }
+ function silence(){
+  if(!audio||!cueBus)return;const t=audio.currentTime;silenced=true;
+  for(const g of [cueBus,cueBoom]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);}
+  musicStop();
+  if(dangerOn){dangerOn=false;rampDanger(20000,.2);}
+ }
+ function unsilence(){
+  if(!audio||!cueBus)return;const t=audio.currentTime;silenced=false;nextTick=0;
+  for(const g of [cueBus,cueBoom]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(1,t);}
+ }
+ function musicTargetBpm(){return Math.max(92,Math.min(170,92+Math.min(60,liveEnemies()*4)+state.wave*1.5));}
+ function musicStart(){
+  if(musicRun||!audio||!cueBus||silenced||!musicWanted())return;
+  musicRun=true;musicStep=0;bpm=musicTargetBpm();musicNext=audio.currentTime+.08;
+ }
+ const duck=()=>{
+  if(!audioReady())return;const t=audio.currentTime;
+  musicBus.gain.cancelScheduledValues(t);musicBus.gain.setValueAtTime(MUSIC_BASE*.35,t);musicBus.gain.setTargetAtTime(MUSIC_BASE,t+.02,.12);
+  subBus.gain.cancelScheduledValues(t);subBus.gain.setValueAtTime(.35,t);subBus.gain.setTargetAtTime(1,t+.02,.12);
+ };
+
+ // ---- C1 pass-by whoosh: pan sweeps from near-centre to the side the ball escaped on.
+ on('onPass',(e,side)=>{
+  if(!audioReady())return;
+  const t=audio.currentTime+.005,p=panned(side*.3,cueBus);
+  if(p.pan){p.pan.setValueAtTime(side*.3,t);p.pan.linearRampToValueAtTime(side,t+.35);}
+  noise(t,'bandpass',1400/Math.max(.5,e.radius),300,2.2,.5,.05,.3,p);
+  tone(t,'sine',520,260,.12,.03,.32,p);
+ });
+
+ // ---- C2 proximity cue (tick rate and pitch climb as the nearest live ball closes).
+ on('postUpdate',()=>{
+  if(!audioReady())return;
+  let near=null,d=1e9;
+  for(const e of enemies){if(e.resolved)continue;const z=-e.mesh.position.z;if(z>-2&&z<d){d=z;near=e;}}
+  if(!near||intermission>0||state.mode!=='playing'||d>95){nextTick=0;return;}
+  const now=audio.currentTime;if(now<nextTick)return;
+  const k=1-Math.max(0,Math.min(115,d))/115,rate=1.5+12.5*k,pitch=220+660*k;
+  tone(now+.003,'sine',pitch,pitch,.18,.004,.03,panned(panOf(near.mesh.position),cueBus));
+  nextTick=Math.max(nextTick+1/rate,now+.02);
+ });
+
+ // ---- C4 telegraph bass drop before clusters, hairy and splitter balls.
+ on('onSpawnSoon',(type,isCluster,angle)=>{
+  if(!audioReady()||!(isCluster||type==='hairy'||type==='splitter'))return;
+  const t=audio.currentTime+.005;
+  tone(t,'sine',90,38,.55,.01,.69,panned(Math.cos(angle),cueBoom));
+  noise(t,'bandpass',400,3000,1.4,.25,.35,.15,panned(Math.cos(angle),cueBus));
+ });
+
+ // ---- C5 lunge roar.
+ on('onLunge',e=>{
+  if(!audioReady())return;
+  const t=audio.currentTime+.005,p=panned(panOf(e.mesh.position),cueBus);
+  if(e.hairy)voice(t,140,95,.45,[[380,300,5,1.8],[1200,900,7,2.4],[2600,2400,8,.9]],.55,.08,p);
+  else if(e.type==='splitter'){tone(t,'triangle',660,220,.4,.005,.245,p);noise(t,'highpass',3200,2200,.8,.3,.001,.03,p);}
+ });
+
+ // ---- C6 kill-streak stingers (state.combo is already updated when onKill fires) and the sidechain duck.
+ on('onKill',()=>{
+  if(!audioReady())return;
+  duck();
+  const t=audio.currentTime+.005,c=state.combo;
+  if((c!==3&&c!==5)||t-lastSting<.4)return;
+  lastSting=t;
+  const notes=c===3?[660,990]:[660,830,990];
+  for(let i=0;i<notes.length;i++)tone(t+i*.06,'triangle',notes[i],notes[i],.22,.004,.056,cueBus);
+  if(c===5)noise(t+.18,'highpass',6500,9500,.8,.12,.01,.14,cueBus);
+ });
+ on('onDamage',duck);
+
+ // ---- C7 music: warp riser and mode handling.
+ on('onWarp',()=>{if(audioReady()&&musicRun)noise(audio.currentTime+.01,'bandpass',200,6000,1.2,.28,2.6,.4,cueBus);});
+ on('onMode',m=>{
+  if(!audio||!cueBus)ctx(); // the start click is the user gesture; ctx() is a no-op while Sound is off
+  if(!audio||!cueBus)return;
+  if(m==='playing'){if(record.sound){unsilence();musicStart();}}
+  else if(m!=='upgrade')silence();
+ });
+
+ function scheduleStep(step,t,spb){
+  const s=step&15,bar=step>>4,root=110*Math.pow(2,ROOTS[((bar>>2)+state.wave)%4]/12);
+  if(layerTarget[0]>0&&(s===0||s===8))tone(t,'sine',48,48,.5,.005,.18,layerGain[0]);
+  if(layerTarget[1]>0&&!(s&1))noise(t,'highpass',7000,7000,.7,.12,.002,.025,panned((s>>1)&1?.4:-.4,layerGain[1]));
+  if(layerTarget[2]>0&&!(s&1)){const f=root*Math.pow(2,SCALE[BASS_PATTERN[s>>1]]/12);tone(t,'triangle',f,f,.3,.006,spb*1.8,layerGain[2]);}
+  if(layerTarget[3]>0){const f=root*2*Math.pow(2,SCALE[ARP_PATTERN[s]]/12);tone(t,'square',f,f,.08,.003,spb*.8,arpFilter);}
+ }
+ function musicTick(raw,now){
+  const live=state.mode==='playing'&&intermission<=0,wave=state.wave,tg=[state.mode==='upgrade'?.5:1,live&&wave>=2?1:0,live&&wave>=4?1:0,live&&(wave>=7||state.combo>=4)?1:0];
+  for(let i=0;i<4;i++)if(tg[i]!==layerTarget[i]){layerTarget[i]=tg[i];layerGain[i].gain.setTargetAtTime(tg[i],now,.5);}
+  const want=musicTargetBpm(),step=4*raw;bpm+=Math.max(-step,Math.min(step,want-bpm));
+  const spb=60/bpm/4;if(musicNext<now-.2)musicNext=now+.02;
+  while(musicNext<now+.1){scheduleStep(musicStep++,musicNext,spb);musicNext+=spb;}
+ }
+
+ // ---- Per-frame driver. raw is unscaled, so hit-stop never stretches the heartbeat or the music clock.
+ on('postRender',raw=>{
+  if(!audio||!cueBus)return;
+  const now=audio.currentTime;
+  if(!record.sound){ // Sound toggled off: mute the output instantly and tear everything down
+   if(gateOn){gateOn=0;outGate.gain.cancelScheduledValues(now);outGate.gain.setValueAtTime(0,now);}
+   if(!silenced)silence();
+   return;
+  }
+  if(!gateOn){gateOn=1;outGate.gain.cancelScheduledValues(now);outGate.gain.setValueAtTime(1,now);}
+  const active=state.mode==='playing'||state.mode==='upgrade';
+  if(silenced&&active)unsilence();
+  if(silenced)return;
+  const danger=state.mode==='playing'&&state.shield<=1;
+  if(danger&&!dangerOn){dangerOn=true;heartClock=0;rampDanger(900,.4);}
+  else if(!danger&&dangerOn){dangerOn=false;rampDanger(20000,.4);}
+  if(dangerOn){
+   heartClock-=raw;
+   if(heartClock<=0){heartClock=heartClock<-HEART_PERIOD?HEART_PERIOD:heartClock+HEART_PERIOD;
+    const t=now+.01;tone(t,'sine',55,55,.8,.008,.09,cueBoom);tone(t+.45,'sine',55,55,.6,.008,.07,cueBoom);}
+  }
+  if(musicWanted()){if(!musicRun)musicStart();if(musicRun)musicTick(raw,now);}
+  else if(musicRun)musicStop();
+ });
+
+ // ---- Music toolbar button (persisted in record.music).
+ on('onInit',()=>{
+  const b=document.createElement('button');b.id='music';b.type='button';
+  const label=()=>{b.textContent=record.music?'Music on':'Music off';b.setAttribute('aria-pressed',String(record.music));};
+  b.onclick=()=>{
+   record.music=!record.music;save();label();b.blur();
+   if(!record.music)musicStop();else if(musicWanted()&&ctx()){unsilence();musicStart();}
+  };
+  label();$('pause').before(b);
+ });
  // ==== END C ====
 
 
