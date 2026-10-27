@@ -74,6 +74,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
 /* ==== CSS E ==== */
+.arena.post-fx #vignette{opacity:0!important}#fx-tier{min-width:70px}
 /* ==== END CSS E ==== */
 
 
@@ -1021,6 +1022,129 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION E: post-process pass ====
+ // Hand-written post pass: scene -> MSAA target, bright extract + separable Gaussian at 1/4 res (1/8 on low), then one composite with
+ // radial warp blur, chromatic aberration, bloom, the corner vignette and a directional damage tint. Any failure drops back to direct render.
+ const FX_TIERS=['high','low','off'];
+ try{const r=JSON.parse(localStorage.getItem(SAVE));record.quality=r&&FX_TIERS.includes(r.quality)?r.quality:(coarse.matches?'low':'high');}catch{record.quality=coarse.matches?'low':'high';}
+ const FX_VERT='varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+ // Four bilinear taps average a 4x4 block, so the downsample does not shimmer on single-pixel stars. Soft knee around the .78 threshold.
+ const FX_BRIGHT='uniform sampler2D tMap;uniform vec2 uTexel;varying vec2 vUv;void main(){'+
+  'vec3 c=(texture2D(tMap,vUv-uTexel).rgb+texture2D(tMap,vUv+uTexel).rgb+texture2D(tMap,vUv+vec2(uTexel.x,-uTexel.y)).rgb+texture2D(tMap,vUv+vec2(-uTexel.x,uTexel.y)).rgb)*.25;'+
+  // The scene holds sRGB-encoded values; clip at 1 like the canvas does (stacked additive stars reach ~4 and would bloom into blocks),
+  // then linearize so the .78 threshold is a linear one. A NaN texel (a few scene shaders emit some; the 8-bit canvas writes them as 0)
+  // would smear into a dark block through the blur, so it is zeroed first.
+  'if(!(c.r+c.g+c.b>=0.))c=vec3(0.);c=pow(min(c,vec3(1.)),vec3(2.2));'+
+  'float l=dot(c,vec3(.2126,.7152,.0722)),k=clamp(l-.58,0.,.4);gl_FragColor=vec4(c*(max(l-.78,k*k*1.25)*1.6/max(l,1e-4)),1.);}';
+ const FX_BLUR='uniform sampler2D tMap;uniform vec2 uDir;varying vec2 vUv;void main(){vec3 c=texture2D(tMap,vUv).rgb*.227;'+
+  'c+=(texture2D(tMap,vUv+uDir).rgb+texture2D(tMap,vUv-uDir).rgb)*.194;c+=(texture2D(tMap,vUv+uDir*2.).rgb+texture2D(tMap,vUv-uDir*2.).rgb)*.121;'+
+  'c+=(texture2D(tMap,vUv+uDir*3.).rgb+texture2D(tMap,vUv-uDir*3.).rgb)*.054;c+=(texture2D(tMap,vUv+uDir*4.).rgb+texture2D(tMap,vUv-uDir*4.).rgb)*.016;gl_FragColor=vec4(c,1.);}';
+ // tScene already holds sRGB-encoded values (see fxBuild), so the composite writes them straight out; vignette, tint and grain blend in sRGB like the DOM layers.
+ const FX_COMPOSITE='uniform sampler2D tScene;uniform sampler2D tBloom;uniform float uBloom;uniform float uAberration;uniform float uRadial;uniform float uDamage;uniform float uLowShield;'+
+  'uniform float uTime;uniform float uGrain;uniform float uVignette;uniform vec2 uDamageDir;uniform vec2 uResolution;uniform vec3 uShade;uniform vec3 uDanger;varying vec2 vUv;'+
+  'float rand(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}'+
+  'vec3 tap(vec2 uv,vec2 ca){return uAberration>0.?vec3(texture2D(tScene,uv-ca).r,texture2D(tScene,uv).g,texture2D(tScene,uv+ca).b):texture2D(tScene,uv).rgb;}'+
+  'void main(){vec2 d=vUv-.5;float dist=length(d);vec2 n=dist>1e-4?d/dist:vec2(0.);vec2 ca=n*uAberration*(.003+.012*dist*dist);vec3 c;'+
+  // Per-pixel jitter on the start tap turns the 8 discrete ghost copies into a smooth streak; NaN taps are skipped so they cannot smear.
+  'if(uRadial>.001){vec2 st=-d*uRadial*.08;float j=rand(gl_FragCoord.xy+uTime);c=vec3(0.);float w=0.;'+
+  'for(int i=0;i<8;i++){vec3 t=tap(vUv+st*(float(i)+j),ca);if(t.r+t.g+t.b>=0.){c+=t;w+=1.;}}c/=max(w,1.);}else c=tap(vUv,ca);'+
+  'vec3 s=pow(pow(clamp(c,0.,1.),vec3(2.2))+texture2D(tBloom,vUv).rgb*uBloom,vec3(1./2.2));float r=length(d)*1.4142;s=mix(s,uShade,clamp((r-.46)/.54,0.,1.)*.88*uVignette);'+
+  'float side=smoothstep(.2,1.,dot(n,uDamageDir)*.5+.5);s=mix(s,uDanger,max(uDamage*side,uLowShield)*smoothstep(.3,1.,r)*.7);'+
+  's+=(rand(floor(vUv*uResolution)+uTime)-.5)*.025*uGrain;gl_FragColor=vec4(s,1.);}';
+ const directRender=()=>renderer.render(scene,camera);
+ const fx={tier:record.quality,rts:null,post:null,cam:null,quad:null,bright:null,blur:null,comp:null,size:null,w:0,h:0,div:4,half:false,fresh:true,broken:false,damage:0,time:0,degraded:false,nextCheck:0,button:null};
+ const fxTarget=(w,h,type)=>new THREE.WebGLRenderTarget(w,h,{type,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});
+ // Targets follow the drawing buffer (CSS size x pixel ratio); setSize on an existing target frees its old GL storage.
+ function fxBuild(){
+  const w=fx.size.x,h=fx.size.y,div=fx.tier==='low'?8:4,bw=Math.max(1,Math.round(w/div)),bh=Math.max(1,Math.round(h/div));
+  if(!fx.rts){const type=fx.half?THREE.HalfFloatType:THREE.UnsignedByteType;
+   fx.rts={scene:new THREE.WebGLRenderTarget(w,h,{type,samples:4}),bright:fxTarget(bw,bh,type),a:fxTarget(bw,bh,type),b:fxTarget(bw,bh,type)};
+   // Three encodes into a target's texture.colorSpace only for XR-flagged targets (otherwise output stays linear and blending happens in
+   // linear space, which lifted this dark additive scene ~50%). The flag only picks that output space and a linear-transfer storage format,
+   // so the scene is encoded and blended exactly as on the canvas, and FX: off matches FX: high.
+   fx.rts.scene.texture.colorSpace=THREE.SRGBColorSpace;fx.rts.scene.isXRRenderTarget=true;
+  }else{fx.rts.scene.setSize(w,h);fx.rts.bright.setSize(bw,bh);fx.rts.a.setSize(bw,bh);fx.rts.b.setSize(bw,bh);}
+  fx.w=w;fx.h=h;fx.div=div;fx.fresh=true;fx.comp.uniforms.uResolution.value.set(w,h);fx.bright.uniforms.uTexel.value.set(div/4/w,div/4/h);
+ }
+ function fxDispose(){if(fx.rts)for(const k in fx.rts)fx.rts[k].dispose();fx.rts=null;fx.fresh=true;}
+ function postProcessRender(){
+  try{
+   renderer.getDrawingBufferSize(fx.size);if(!fx.rts||fx.size.x!==fx.w||fx.size.y!==fx.h)fxBuild();
+   const r=fx.rts,q=fx.quad,gl=fx.fresh?renderer.getContext():null;
+   if(gl)for(let i=0;i<8&&gl.getError()!==gl.NO_ERROR;i++); // drain stale errors so the first-frame check only sees this pass
+   renderer.setRenderTarget(r.scene);
+   if(gl&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('scene target incomplete');
+   renderer.render(scene,camera);
+   q.material=fx.bright;fx.bright.uniforms.tMap.value=r.scene.texture;renderer.setRenderTarget(r.bright);renderer.render(fx.post,fx.cam);
+   // H then V; the second pair (high only) doubles the step for a wide halo.
+   const b=fx.blur.uniforms,pairs=fx.tier==='low'?1:2;q.material=fx.blur;let src=r.bright;
+   for(let p=1;p<=pairs;p++){b.tMap.value=src.texture;b.uDir.value.set(p/r.a.width,0);renderer.setRenderTarget(r.a);renderer.render(fx.post,fx.cam);
+    b.tMap.value=r.a.texture;b.uDir.value.set(0,p/r.a.height);renderer.setRenderTarget(r.b);renderer.render(fx.post,fx.cam);src=r.b;}
+   q.material=fx.comp;fx.comp.uniforms.tScene.value=r.scene.texture;fx.comp.uniforms.tBloom.value=r.b.texture;renderer.setRenderTarget(null);renderer.render(fx.post,fx.cam);
+   if(gl){fx.fresh=false;const err=gl.getError();if(err!==gl.NO_ERROR)throw new Error('GL error 0x'+err.toString(16));
+    for(const m of [fx.bright,fx.blur,fx.comp]){const p=renderer.properties.get(m).currentProgram;if(!p||(p.diagnostics&&p.diagnostics.runnable===false))throw new Error('post shader did not link');}}
+  }catch(err){fxFail(err);}
+ }
+ // Half-float trouble gets one silent retry with 8-bit targets; a second failure disables the pass for this session.
+ function fxFail(err){
+  try{renderer.setRenderTarget(null);}catch{}
+  if(fx.half){fxDispose();fx.half=false;}
+  else{fxDispose();fx.broken=true;console.warn('BLUE BALLS: post-process pass disabled, rendering directly.',err);fxApply(fx.tier);}
+  try{directRender();}catch{}
+ }
+ function fxLabel(){
+  const b=fx.button;if(!b)return;const t=fx.broken?'off':fx.tier;b.textContent='FX: '+t;b.disabled=fx.broken;
+  b.setAttribute('aria-label',fx.broken?'Graphics effects unavailable on this device':`Graphics effects ${t}. Activate to switch to ${FX_TIERS[(FX_TIERS.indexOf(t)+1)%3]}`);
+ }
+ // E4: while the pass is on it draws the damage tint itself, so the scene.background lerp in effects() is neutralized (damage = base).
+ function fxApply(tier){
+  fx.tier=FX_TIERS.includes(tier)?tier:'high';const active=fx.tier!=='off'&&!fx.broken&&!!fx.comp;
+  if(active){if(fx.rts&&fx.div!==(fx.tier==='low'?8:4))fxBuild();render=postProcessRender;}else{render=directRender;if(renderer)renderer.setRenderTarget(null);}
+  $('arena').classList.toggle('post-fx',active);
+  if(backgroundColor.damage)backgroundColor.damage.copy(active?backgroundColor.base:colorOf(token('danger')));
+  fxLabel();
+ }
+ // A tier from the button or the debug API is the player's choice and persists; auto-degrade (source 'auto') only lasts this session.
+ on('onQuality',(tier,source)=>{if(!FX_TIERS.includes(tier))return;if(source!=='auto'){record.quality=tier;save();}fxApply(tier);});
+ on('onInit',()=>{
+  try{
+   fx.size=new THREE.Vector2();fx.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);fx.post=new THREE.Scene();
+   const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
+   const pass=(uniforms,fragmentShader)=>new THREE.ShaderMaterial({uniforms,vertexShader:FX_VERT,fragmentShader,depthTest:false,depthWrite:false});
+   fx.bright=pass({tMap:{value:null},uTexel:{value:new THREE.Vector2()}},FX_BRIGHT);
+   fx.blur=pass({tMap:{value:null},uDir:{value:new THREE.Vector2()}},FX_BLUR);
+   fx.comp=pass({tScene:{value:null},tBloom:{value:null},uBloom:{value:.9},uAberration:{value:0},uRadial:{value:0},uDamage:{value:0},uLowShield:{value:0},uTime:{value:1},uGrain:{value:0},uVignette:{value:.6},
+    uDamageDir:{value:new THREE.Vector2(-1,0)},uResolution:{value:new THREE.Vector2(1,1)},uShade:{value:colorOf(token('bg')).clone().convertLinearToSRGB()},uDanger:{value:colorOf(token('danger')).clone().convertLinearToSRGB()}},FX_COMPOSITE);
+   fx.quad=new THREE.Mesh(tri,fx.comp);fx.quad.frustumCulled=false;fx.post.add(fx.quad);
+   fx.half=renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float');
+   // A restored context has none of the old GL objects: drop the targets and rebuild (and re-check) on the next frame.
+   renderer.domElement.addEventListener('webglcontextrestored',()=>{fx.rts=null;fx.fresh=true;});
+  }catch(err){fx.broken=true;console.warn('BLUE BALLS: post-process setup failed, rendering directly.',err);}
+  const btn=document.createElement('button');btn.id='fx-tier';btn.type='button';fx.button=btn;
+  btn.onclick=()=>emit('onQuality',FX_TIERS[(FX_TIERS.indexOf(fx.tier)+1)%3]);$('pause').before(btn);
+  fxApply(record.quality);
+ });
+ on('onResize',()=>{if(fx.rts&&fx.size){renderer.getDrawingBufferSize(fx.size);fxBuild();}});
+ on('onDamage',e=>{
+  if(!fx.comp)return;fx.damage=1;
+  // Camera space x/y is the on-screen direction, and stays valid for a ball already level with the near plane.
+  projected.copy(e.mesh.position).applyMatrix4(camera.matrixWorldInverse);const l=Math.hypot(projected.x,projected.y);
+  if(l>1e-3)fx.comp.uniforms.uDamageDir.value.set(projected.x/l,projected.y/l);
+ });
+ on('preRender',raw=>{
+  fx.damage=Math.max(0,fx.damage-raw/.6);if(render!==postProcessRender)return;
+  const u=fx.comp.uniforms,motion=!reduced.matches,high=fx.tier==='high';fx.time=(fx.time+raw)%97;
+  u.uAberration.value=motion?Math.min(1,rig.offset.length()*2+damageFlash*3+warp*.6):0;u.uRadial.value=motion&&high?warp:0;u.uGrain.value=motion&&high?1:0;u.uTime.value=fx.time;
+  u.uDamage.value=fx.damage;u.uLowShield.value=state.mode==='playing'&&state.shield<=1?(motion?.25+.1*Math.sin(state.elapsed*5):.25):0;u.uVignette.value=.6+warp*.4;
+ });
+ // Auto-degrade: at most one step per level, checked once a second, never in a run's first 2 s or in a hidden tab.
+ on('postRender',()=>{
+  if(render!==postProcessRender||fx.degraded||state.mode!=='playing'||document.hidden||state.elapsed<2)return;
+  const now=performance.now();if(now<fx.nextCheck)return;fx.nextCheck=now+1000;
+  let s=0;for(let i=0;i<120;i++)s+=perf.last[i];
+  if(s/120>14){fx.degraded=true;emit('onQuality',fx.tier==='high'?'low':'off','auto');notify('Graphics lowered for smoothness',1.2);}
+ });
+ on('onLevel',()=>{fx.degraded=false;});
+ on('onMode',(m,prev)=>{if(m==='playing'&&(prev==='ready'||prev==='over'))fx.degraded=false;});
  // ==== END E ====
 
 
