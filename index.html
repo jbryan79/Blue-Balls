@@ -58,6 +58,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
 /* ==== CSS B ==== */
+#threat-layer{position:absolute;inset:0;pointer-events:none;overflow:clip}
+.spawn-tele{position:absolute;left:0;top:0;font:700 34px/1 'JetBrains Mono',monospace;color:var(--cyan);opacity:0;transition:opacity .3s;text-shadow:0 0 12px currentColor,0 1px 4px var(--bg);will-change:transform,opacity}.spawn-tele.on{opacity:.95}
+.threat-pointer{position:absolute;left:-8px;top:-8px;width:16px;height:16px;background:var(--danger);clip-path:polygon(0 0,100% 50%,0 100%,30% 50%);will-change:transform,opacity}
 /* ==== END CSS B ==== */
 
 
@@ -132,6 +135,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
   <!-- ==== HTML B ==== -->
+  <div id="threat-layer" aria-hidden="true"><span class="spawn-tele">»</span><span class="spawn-tele">»</span><i class="threat-pointer" hidden></i><i class="threat-pointer" hidden></i><i class="threat-pointer" hidden></i><i class="threat-pointer" hidden></i><i class="threat-pointer" hidden></i><i class="threat-pointer" hidden></i><i class="threat-pointer" hidden></i><i class="threat-pointer" hidden></i></div>
   <!-- ==== END HTML B ==== -->
 
 
@@ -435,7 +439,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    mesh.add(new THREE.Mesh(hairGeometry,hairMaterial));
   }else if(type==='splitter'){maxHp=2+Math.floor(state.wave/10);const seam=new THREE.Mesh(seamGeometry,seamMaterial);mesh.add(seam);const seam2=seam.clone();seam2.rotation.y=Math.PI/2;mesh.add(seam2);}
   else if(type==='zigzag'){mesh.scale.set(radius*1.22,radius*.82,radius);}
-  const angle=Math.random()*Math.PI*2,spread=preview?12:17+Math.random()*10;
+  const angle=opts.angle!==undefined?opts.angle:Math.random()*Math.PI*2,spread=preview?12:17+Math.random()*10;
   if(opts.z!==undefined)mesh.position.set(opts.x,opts.y,opts.z);
   else mesh.position.set(Math.cos(angle)*spread+offsetX,Math.sin(angle)*spread*.62+offsetY,preview?-32-Math.random()*50:-115-Math.random()*20);
   mesh.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(mesh);
@@ -445,18 +449,25 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();emit('onSpawn',e);return e;
  }
  function spawn(preview=false){spawnBlueBall(preview);}
- function spawnCluster(preview=false){
+ function spawnCluster(preview=false,angle=Math.random()*Math.PI*2){
   const group={id:nextClusterId++,kind:'BETAS',members:[]},count=Math.min(7,3+Math.floor((state.wave-1)/3));
-  const angle=Math.random()*Math.PI*2,spread=preview?12:17+Math.random()*10,centerX=Math.cos(angle)*spread,centerY=Math.sin(angle)*spread*.62;
+  const spread=preview?12:17+Math.random()*10,centerX=Math.cos(angle)*spread,centerY=Math.sin(angle)*spread*.62;
   for(let i=0;i<count;i++){const a=i/count*Math.PI*2;spawnBlueBall(preview,group,centerX+Math.cos(a)*2.45,centerY+Math.sin(a)*1.75);}
  }
  // Each new type unlocks at its own level and grows more common, which keeps later levels changing after speed caps out.
+ // The next spawn is rolled one spawn early (same odds, same cadence) so it can be telegraphed through onSpawnSoon.
+ let pendingSpawn=null;
+ function pickSpawn(){
+  const w=state.wave,cluster=spawnEvents>0&&spawnEvents%3===0;let type='beta';
+  if(!cluster){const hairy=w>=5?Math.min(.28,.06+(w-5)*.004):0,split=w>=3?Math.min(.22,.08+(w-3)*.01):0,zig=w>=4?Math.min(.3,.1+(w-4)*.012):0,r=Math.random();
+   type=r<hairy?'hairy':r<hairy+split?'splitter':r<hairy+split+zig?'zigzag':'beta';}
+  return {type,cluster,angle:Math.random()*Math.PI*2};
+ }
  function spawnNext(){
-  const w=state.wave;
-  if(spawnEvents>0&&spawnEvents%3===0)spawnCluster();
-  else{const hairy=w>=5?Math.min(.28,.06+(w-5)*.004):0,split=w>=3?Math.min(.22,.08+(w-3)*.01):0,zig=w>=4?Math.min(.3,.1+(w-4)*.012):0,r=Math.random();
-   if(r<hairy)spawnBlueBall(false,null,0,0,'hairy');else if(r<hairy+split)spawnBlueBall(false,null,0,0,'splitter');else if(r<hairy+split+zig)spawnBlueBall(false,null,0,0,'zigzag');else spawn();}
+  const p=pendingSpawn||pickSpawn();pendingSpawn=null;
+  if(p.cluster)spawnCluster(false,p.angle);else spawnBlueBall(false,null,0,0,p.type,{angle:p.angle});
   spawnEvents++;
+  if(enemiesSpawned<quota){pendingSpawn=pickSpawn();emit('onSpawnSoon',pendingSpawn.type,pendingSpawn.cluster,pendingSpawn.angle);}
  }
  // Red balls drift across the lane as friendly targets. Shooting one costs points but never ends the run.
  function spawnRedBall(preview=false){
@@ -536,18 +547,23 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const maxAlphas=Math.min(7,3+Math.floor((state.wave-1)/3));
   if(intermission<=0){redBallIn-=dt;if(redBallIn<=0&&redBalls.length<maxAlphas){spawnRedBall();redBallIn=Math.max(1.4,7-state.wave*.45)+Math.random()*2;}}
   for(let i=redBalls.length-1;i>=0;i--){const c=redBalls[i],p=c.sprite.position;p.x+=c.vx*dt;p.z+=c.vz*dt*(1+warp*14);p.y+=Math.sin(state.elapsed*1.3+c.phase)*dt*.8;c.sprite.rotation.y+=c.spin*dt;if(p.z>2||Math.abs(p.x)>TUBE_RADIUS+6)removeRedBall(c);}
-  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];
-   // Track the player at range, then commit to the final approach so a timed dodge works.
-   if(e.mesh.position.z<-18){e.targetX+=(camera.position.x-e.targetX)*Math.min(1,dt*3);e.targetY+=(camera.position.y-e.targetY)*Math.min(1,dt*3);}
-   e.mesh.position.z+=e.speed*dt;const t=Math.min(1,Math.max(0,1-e.mesh.position.z/e.startZ));
-   e.mesh.position.x=e.startX*(1-t)+e.targetX*t;e.mesh.position.y=e.startY*(1-t)+e.targetY*t;
+  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],p=e.mesh.position;
+   // A missed enemy was judged already: it coasts past the camera, untargetable and uncounted, then leaves.
+   if(e.resolved){coastEnemy(e,dt);if(p.z>4)removeEnemy(e);continue;}
+   const ox=p.x,oy=p.y,oz=p.z;
+   // Track the player at range, then commit to the final approach so a timed dodge works. Gates use linear progress (startZ+s), not the eased z.
+   if(e.startZ+e.s<-18){e.targetX+=(camera.position.x-e.targetX)*Math.min(1,dt*3);e.targetY+=(camera.position.y-e.targetY)*Math.min(1,dt*3);}
+   const t=advanceEnemy(e,dt);
+   p.x=e.startX*(1-t)+e.targetX*t;p.y=e.startY*(1-t)+e.targetY*t;
    // Zigzags weave hard at range and straighten out for the last stretch, so the dodge stays fair.
-   if(e.weave){const fade=Math.min(1,(1-t)*1.6);e.mesh.position.x+=Math.sin(state.elapsed*2.6+e.phase)*e.weave*fade;e.mesh.position.y+=Math.cos(state.elapsed*1.9+e.phase)*e.weave*.35*fade;}
+   if(e.weave){const fade=Math.min(1,(1-t)*1.6);p.x+=Math.sin(state.elapsed*2.6+e.phase)*e.weave*fade;p.y+=Math.cos(state.elapsed*1.9+e.phase)*e.weave*.35*fade;}
    e.mesh.rotation.x+=dt*.45;e.mesh.rotation.y+=dt*.65;e.flash=Math.max(0,e.flash-dt);
    e.mesh.material=e.flash>0?hitMaterial:e.baseMaterial;
-   if(e.mesh.position.z>=-.8){const distance=Math.hypot(e.mesh.position.x-camera.position.x,e.mesh.position.y-camera.position.y);
-    if(distance<e.radius+1.3){state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(e.mesh.position,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(e.mesh.position));emit('onDamage',e);notify('Shield hit',.6);}else if(distance<e.radius+4){emit('onDodge',e);notify('Dodged',.5);}
-    removeEnemy(e);if(state.shield<=0){gameover();break;}
+   if(dt>0){e.vx=(p.x-ox)/dt;e.vy=(p.y-oy)/dt;e.vz=(p.z-oz)/dt;}poseEnemy(e,dt);
+   if(e.startZ+e.s>=-.8){const distance=Math.hypot(p.x-camera.position.x,p.y-camera.position.y);e.resolved=true;
+    if(distance<e.radius+1.3){state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(p,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(p));emit('onDamage',e);notify('Shield hit',.6);
+     removeEnemy(e);if(state.shield<=0){gameover();break;}}
+    else{if(distance<e.radius+4){emit('onDodge',e);notify('Dodged',.5);}emit('onPass',e,Math.sign(p.x-camera.position.x)||1);}
    }
   }
   if(state.mode==='playing'&&enemiesSpawned>=quota&&!liveEnemies()&&intermission<=0)offerUpgrades();
@@ -719,6 +735,63 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION B: enemies as threats ====
+ // Lunge: linear to u=.8, then a k^1.8 hesitate-and-lunge blended in over u .8-.9 so speed stays continuous (dips to ~.26x, ends at 1.8x).
+ // The window starts at .8, not .75: below .8 the curve equals u, so a blend that is already half on at .8 would jump speed there.
+ const lungeEase=u=>{if(u<.8)return u;const k=Math.min(1,(u-.8)/.2);return u+(.8+.2*Math.pow(k,1.8)-u)*smooth(.8,.9,u);};
+ // Moves an unresolved enemy along its path by linear progress e.s; returns t (0...1) for the x/y approach.
+ function advanceEnemy(e,dt){
+  e.s+=e.speed*dt;const u=e.s/Math.max(.01,-e.startZ);e.mesh.position.z=e.startZ*(1-lungeEase(u));
+  if(!e.lunged&&u>=.8&&(e.type==='hairy'||e.type==='splitter')){e.lunged=true;emit('onLunge',e);}
+  return Math.min(1,Math.max(0,u));
+ }
+ // Scale is rebuilt from the spawn scale (zigzags are non-uniform): stretch while lunging, squash-wobble after a knockback hit.
+ function poseEnemy(e,dt){
+  const sc=e.mesh.scale,lf=Math.max(0,Math.min(1,e.vz/e.speed-1));sc.copy(e.baseScale);if(lf>0)sc.z*=1+.35*lf;
+  if(e.wobble>0){e.wobble*=Math.max(0,1-dt*6);if(e.wobble<.005)e.wobble=0;const w=e.wobble;e.mesh.rotation.z=Math.sin(state.elapsed*40)*w*.4;sc.x*=1+.25*w;sc.y*=1-.2*w;}
+ }
+ function coastEnemy(e,dt){const p=e.mesh.position;p.x+=e.vx*dt;p.y+=e.vy*dt;p.z+=Math.max(e.vz,e.speed)*dt;e.mesh.rotation.x+=dt*.45;e.mesh.rotation.y+=dt*.65;e.flash=Math.max(0,e.flash-dt);e.mesh.material=e.flash>0?hitMaterial:e.baseMaterial;poseEnemy(e,dt);}
+ // Telegraph chevrons ping-pong between two elements so one fades out on spawn while the next fades in.
+ const TELE_TONE={splitter:'gold',hairy:'accent'},THREAT_VARS=['--threat-left','--threat-right','--threat-top','--threat-bottom'],threatNear=new Float32Array(4),threatLast=['','','',''];
+ let teleEls=[],teleCur=0,teleOn=false,threatEls=[],arenaEl=null;
+ const hideTele=()=>{if(!teleOn)return;teleOn=false;for(const el of teleEls)el.classList.remove('on');};
+ function hideThreat(t){if(t.on){t.on=false;t.el.hidden=true;}}
+ function placeThreat(t,x,y,near){
+  const dx=x*width*.5,dy=-y*height*.5,s=Math.min(1,(width*.5-22)/Math.max(1e-3,Math.abs(dx)),(height*.5-22)/Math.max(1e-3,Math.abs(dy)));
+  const px=Math.round(width*.5+dx*s),py=Math.round(height*.5+dy*s),a=Math.round(Math.atan2(dy,dx)*50)/50,o=Math.round(near*50)/50;
+  if(!t.on){t.on=true;t.el.hidden=false;}
+  if(px!==t.x||py!==t.y||a!==t.a){t.x=px;t.y=py;t.a=a;t.el.style.transform=`translate3d(${px}px,${py}px,0) rotate(${a}rad)`;}
+  if(o!==t.o){t.o=o;t.el.style.opacity=o;}
+ }
+ function setThreatVars(){for(let q=0;q<4;q++){const v=threatNear[q].toFixed(2);if(v!==threatLast[q]){threatLast[q]=v;arenaEl.style.setProperty(THREAT_VARS[q],v);}}}
+ on('onInit',()=>{arenaEl=$('arena');teleEls=[...$('threat-layer').querySelectorAll('.spawn-tele')];threatEls=[...$('threat-layer').querySelectorAll('.threat-pointer')].map(el=>({el,on:false,x:NaN,y:NaN,a:NaN,o:NaN}));setThreatVars();});
+ on('onSpawn',e=>{e.s=0;e.knock=0;e.wobble=0;e.lunged=false;e.vx=e.vy=0;e.vz=e.speed;e.baseScale=e.mesh.scale.clone();if(pendingSpawn===null)hideTele();});
+ // Balance exception (B3): a hit that leaves a multi-hit enemy alive pushes it back along its path, capped at 6 units per enemy.
+ on('onHit',(e,point,damage)=>{if(e.hp<=0||e.maxHp<=2)return;const k=Math.min(3,1.2+damage*.3,6-e.knock);if(k>0){e.s-=k;e.knock+=k;}if(!reduced.matches)e.wobble=1;});
+ // Project a typical spawn point for that angle (mean spread 22, depth -125) so a strafed camera still gets the right edge.
+ on('onSpawnSoon',(type,isCluster,angle)=>{
+  const tone=isCluster?'cyan':TELE_TONE[type];if(!tone||!teleEls.length)return;
+  camera.updateMatrixWorld();projected.set(Math.cos(angle)*22,Math.sin(angle)*13.6,-125).project(camera);
+  let dx=projected.x*width,dy=-projected.y*height;if(Math.abs(dx)+Math.abs(dy)<1){dx=Math.cos(angle);dy=-Math.sin(angle)*.62;}
+  const el=teleEls[teleCur=1-teleCur],s=Math.min((width*.5-40)/Math.max(1e-3,Math.abs(dx)),(height*.5-40)/Math.max(1e-3,Math.abs(dy)));
+  el.style.color=`var(--${tone})`;el.style.transform=`translate3d(${Math.round(width*.5+dx*s)}px,${Math.round(height*.5+dy*s)}px,0) translate(-50%,-50%) rotate(${(Math.atan2(dy,dx)+Math.PI).toFixed(3)}rad)`;
+  el.classList.add('on');teleOn=true;
+ });
+ on('onLevel',()=>{pendingSpawn=null;hideTele();});
+ on('onMode',(m,prev)=>{
+  if(m==='playing'){if(prev==='ready'||prev==='over'){pendingSpawn=null;hideTele();}return;}
+  if(m!=='paused')hideTele();for(const t of threatEls)hideThreat(t);if(arenaEl){threatNear.fill(0);setThreatVars();}
+  // Upgrade screen freezes the world: drop balls still flying past instead of leaving them parked in front of the camera.
+  if(m==='upgrade')for(let i=enemies.length-1;i>=0;i--)if(enemies[i].resolved)removeEnemy(enemies[i]);
+ });
+ // Edge pointers for close enemies outside the view, plus per-side proximity (0...1) on #arena for the HUD to read.
+ on('postUpdate',()=>{
+  if(!arenaEl||state.mode!=='playing')return;camera.updateMatrixWorld();threatNear.fill(0);let n=0;
+  for(let i=0;i<enemies.length;i++){const e=enemies[i],z=e.mesh.position.z;if(e.resolved||z<=-40)continue;
+   projected.copy(e.mesh.position).project(camera);if(projected.z>1)continue;
+   const x=projected.x,y=projected.y,near=Math.min(1,1+z/40),q=Math.abs(x)>Math.abs(y)?(x<0?0:1):(y>0?2:3);if(near>threatNear[q])threatNear[q]=near;
+   if(n<threatEls.length&&(Math.abs(x)>.95||Math.abs(y)>.9))placeThreat(threatEls[n++],x,y,near);}
+  for(let i=n;i<threatEls.length;i++)hideThreat(threatEls[i]);setThreatVars();
+ });
  // ==== END B ====
 
 
