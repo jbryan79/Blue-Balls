@@ -1,5 +1,5 @@
 // BLUE BALLS QA gate: syntax check + region-marker check + headless-Chrome gameplay smoke.
-// Usage: node qa/check.js [--no-browser]   (set CHROME=<path> to override the browser binary)
+// Usage: node qa/check.js [--no-browser]   (CHROME=<path> overrides the browser; BB_WINDOW=390,844 sets the window; BB_CHROME_FLAGS='--force-prefers-reduced-motion' adds flags)
 // Exit code 1 on any FAIL. Prints one PASS/FAIL line per check.
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm'),http=require('http'),{spawn}=require('child_process'),os=require('os');
@@ -40,7 +40,7 @@ const server=http.createServer((req,res)=>{
 server.listen(0,'127.0.0.1',()=>{
  const port=server.address().port,profile=fs.mkdtempSync(path.join(os.tmpdir(),'bb-qa-'));
  const args=['--headless=new','--no-sandbox','--disable-gpu-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required',
-  `--user-data-dir=${profile}`,'--enable-logging=stderr','--v=0','--virtual-time-budget=20000','--window-size=1300,760','--dump-dom',`http://127.0.0.1:${port}/qa/harness.html`];
+  `--user-data-dir=${profile}`,'--enable-logging=stderr','--v=0','--virtual-time-budget=20000',`--window-size=${process.env.BB_WINDOW||'1300,760'}`,...(process.env.BB_CHROME_FLAGS||'').split(' ').filter(Boolean),'--dump-dom',`http://127.0.0.1:${port}/qa/harness.html`];
  // Async spawn: a sync spawn would block this event loop and the http server could never answer Chrome.
  const child=spawn(chrome,args,{stdio:['ignore','pipe','pipe']});const r={stdout:'',stderr:'',error:null};
  child.stdout.on('data',d=>r.stdout+=d);child.stderr.on('data',d=>r.stderr+=d);
