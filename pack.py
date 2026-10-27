@@ -32,7 +32,8 @@ note = (
     "1. Unzip this file anywhere (right-click > Extract All on Windows).\r\n"
     "2. Double-click \"Blue Balls.html\". It opens in your web browser and runs there.\r\n"
     "\r\n"
-    "No install and no internet needed. Mouse to aim, hold to fire, WASD to dodge,\r\n"
+    "No install and no internet needed. Mouse to aim, hold to fire, right-click a red\r\n"
+    "ALPHA to feed it (it grows a force field that bounces blue balls away), WASD to dodge,\r\n"
     "E for a pulse, P or Escape to pause. Your best score saves in the browser.\r\n"
 )
 out_zip = DIST / "Blue-Balls.zip"

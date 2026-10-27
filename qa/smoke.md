@@ -16,6 +16,7 @@ Open `index.html?debug` (add `&perf=1` for the overlay), open DevTools, paste `q
 - [ ] 7. Clear a level: upgrade screen, warp with radial blur and FOV; music drops to L0, riser plays.
 - [ ] 8. Pause/resume, Sound off/on, Music off/on, FX tier cycle, reduced-motion emulation (DevTools, Rendering): camera steady, aim exact.
 - [ ] 9. `?perf=1`: record avg ms at level 3 with about 12 enemies.
+- [ ] 10. Right-click an ALPHA three times: no context menu, label reads `ALPHA · FED ×3`, body and red wire shell grow, it slows. A BETA that reaches the shell bounces sideways (spark, thud) and a hard bounce reads "Deflected off the lane" with no score. Left-click the fed ALPHA: −150 and gone. Pause with a fed ALPHA on screen: no labels over the panel.
 
 ## Debug API (needs `?debug` or `window.__BB_DEBUG__=true`)
-`blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `key(k,down)`, `contextLoss()`, plus read-only `enemies`, `elapsed`, `hooks`.
+`blueballs.debug`: `spawn(type,x,y,z)`, `spawnRed(x,y,z)`, `feed(i)`, `step(dt,n)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `key(k,down)`, `contextLoss()`, plus read-only `enemies`, `elapsed`, `hooks`.
