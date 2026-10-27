@@ -53,6 +53,34 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 .instructions{display:flex;justify-content:center;gap:22px;margin:26px auto 0;font-size:12px;color:var(--muted);line-height:1.8;flex-wrap:wrap}.instructions b{display:block;color:var(--ink);font-weight:500}
 .results{font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:15px;margin:22px 0;line-height:2}.overlay-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .touch-instructions{display:none}.subtle{font-size:12px;color:var(--muted);margin-top:20px;line-height:1.7}#error{background:var(--panel);color:var(--danger);font-size:13px;line-height:1.7;padding:16px;max-width:500px;margin:20px auto}
+/* ==== CSS A ==== */
+/* ==== END CSS A ==== */
+
+
+/* ==== CSS B ==== */
+/* ==== END CSS B ==== */
+
+
+/* ==== CSS C ==== */
+/* ==== END CSS C ==== */
+
+
+/* ==== CSS D ==== */
+/* ==== END CSS D ==== */
+
+
+/* ==== CSS E ==== */
+/* ==== END CSS E ==== */
+
+
+/* ==== CSS F ==== */
+/* ==== END CSS F ==== */
+
+
+/* ==== CSS G ==== */
+/* ==== END CSS G ==== */
+
+
 @media(max-width:768px){
  .app{min-height:500px}header{padding:12px 14px;gap:12px}header h1{font-size:18px}header h1 span{display:none}.links{font-size:11px;gap:12px}
  .hud{left:14px;right:14px;top:16px}.score-block strong{font-size:26px}.wave-block b{font-size:14px}.toolbar{top:92px;right:14px;gap:5px}.toolbar button{font-size:11px;min-height:40px;padding:6px 9px}
@@ -67,6 +95,34 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  <main id="arena" class="arena" aria-label="BLUE BALLS: Alpha vs Beta first-person shooter">
   <div id="scene" tabindex="0" role="application" aria-label="3D shooter. Destroy blue BETA balls; clusters labeled BETAS score five times more. Red ALPHAS are friendly and cost 150 points if hit. Mouse or touch aims; hold to fire. Space fires, WASD moves, arrow keys aim, E uses a pulse, and P or Escape pauses."></div>
   <div id="vignette" aria-hidden="true"></div>
+  <!-- ==== HTML A ==== -->
+  <!-- ==== END HTML A ==== -->
+
+
+  <!-- ==== HTML B ==== -->
+  <!-- ==== END HTML B ==== -->
+
+
+  <!-- ==== HTML C ==== -->
+  <!-- ==== END HTML C ==== -->
+
+
+  <!-- ==== HTML D ==== -->
+  <!-- ==== END HTML D ==== -->
+
+
+  <!-- ==== HTML E ==== -->
+  <!-- ==== END HTML E ==== -->
+
+
+  <!-- ==== HTML F ==== -->
+  <!-- ==== END HTML F ==== -->
+
+
+  <!-- ==== HTML G ==== -->
+  <!-- ==== END HTML G ==== -->
+
+
   <div id="labels" aria-hidden="true"></div><div id="reticle" hidden aria-hidden="true"></div>
   <div class="hud"><div class="score-block"><strong id="score">0</strong><span>Score · best <b id="best">0</b></span><div class="shield-wrap"><small>Shield</small><div id="shield" aria-label="5 of 5 shield"></div></div></div><div class="wave-block"><b id="wave">Level 1</b><span id="remaining">Ready for launch</span><span id="weapon-rank">Weapon 0 · Standard</span></div></div>
   <div class="toolbar"><button id="pulse" disabled>Pulse · 2</button><button id="sound" aria-pressed="false">Sound off</button><button id="pause" disabled>Pause</button></div>
@@ -91,6 +147,16 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 <script>
 (() => {
  'use strict';
+ // ---- Extension seams. Features register with on(name,fn); the engine emits:
+ //  preUpdate(dt) / postUpdate(dt): around gameplay on each playing frame (dt is hit-stop scaled)
+ //  preRender(raw) / postRender(raw): around render(); raw = unscaled frame seconds
+ //  onInit: scene, camera, renderer, hands exist   onResize(width,height)   onAudio(audio,master): graph just built
+ //  onShot(side,hand)  onHit(target,point,damage)  onKill(e,pos,byPulse)  onDamage(e): shield hit  onDodge(e)
+ //  onPass(e,side): missed enemy flying by   onSpawnSoon(type,isCluster,angle)   onSpawn(e)   onLunge(e)
+ //  onPulse  onLevel(wave)  onWarp  onMode(mode,prev)  onQuality(tier): FX tier chosen via settings or debug
+ // Workstream code lives only inside its '// ==== REGION X' ... '// ==== END X' block (plus the CSS X / HTML X blocks).
+ // Render-only camera offsets go through rig (offset, roll, fovPunch) and are removed before gameplay reads the camera;
+ // rig.yaw/pitch are applied in preUpdate so fire() raycasts through the turned view. frame() scales dt by timeScale (hit-stop).
  // Tokens and their colors never change at runtime; reading computed style forces a style recalc, so cache both.
  const $=id=>document.getElementById(id),css=getComputedStyle(document.documentElement),tokens=new Map(),colors=new Map();
  const token=n=>{let v=tokens.get(n);if(v===undefined){v=css.getPropertyValue('--'+n).trim();tokens.set(n,v);}return v;};
@@ -101,6 +167,13 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  const WARP_TIME=3.4,SHARDS=480,FIREBALLS=12,INNER_STARS=800,TUBE_RADIUS=30;
  const freshPerks=()=>({rate:0,damage:0,bore:0,shield:0,pulse:0,pierce:0,combo:0});
  const state={mode:'ready',wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()};
+ const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[]};
+ // A hook that throws is reported once and skipped, so one feature's bug cannot stop the frame loop.
+ const on=(n,f)=>{hooks[n].push(f);return f;},emit=(n,a,b,c)=>{const l=hooks[n];for(let i=0;i<l.length;i++){try{l[i](a,b,c);}catch(err){if(!l[i].failed){l[i].failed=true;console.error('hook '+n+' failed:',err);}}}};
+ let timeScale=1,timeScaleHold=0; // hit-stop: frame() multiplies dt by timeScale; hold is seconds remaining
+ const rig={yaw:0,pitch:0,roll:0,kick:0,fovPunch:0,lookMode:'reticle',offset:null,jitter:true}; // render-only camera offsets owned by the camera regions; jitter = legacy random shake until a region replaces it
+ const perf={frames:0,ms:0,worst:0,last:new Float32Array(120),cursor:0};
+ let compressor,debugApi=null; // compressor is exposed so an audio region can insert a filter before it; debugApi is filled by REGION G
  const weaponNames=['Standard','Rapid Fire','Heavy Rounds','Overdrive','Impact Core','Blue Ball Recycler'];
  const weaponRank=()=>Math.min(5,Math.floor(state.kills/50));
  // Hairy HP and Recycler power share one curve, so a hairy ball always takes about four Recycler hits.
@@ -136,10 +209,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function ctx(){
   if(!record.sound)return null;
   try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-   if(!audio){audio=new C();const comp=audio.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.25;
-    master=audio.createGain();master.gain.value=.95;master.connect(comp);comp.connect(audio.destination);
+   if(!audio){audio=new C();compressor=audio.createDynamicsCompressor();compressor.threshold.value=-16;compressor.knee.value=10;compressor.ratio.value=6;compressor.attack.value=.002;compressor.release.value=.25;
+    master=audio.createGain();master.gain.value=.95;master.connect(compressor);compressor.connect(audio.destination);
     boomBus=audio.createWaveShaper();const curve=new Float32Array(1024);for(let i=0;i<curve.length;i++){const x=i/512-1;curve[i]=Math.tanh(x*3.2);}boomBus.curve=curve;boomBus.connect(master);
-    noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+    noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;emit('onAudio',audio,master);}
    if(audio.state==='suspended')audio.resume().catch(()=>{});return audio;}catch{return null;}
  }
  function envelope(g,t,peak,attack,decay){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+attack+decay);}
@@ -150,29 +223,32 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function tone(t,type,f0,f1,peak,attack,decay,dest=master){
   const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+attack+decay);envelope(g,t,peak,attack,decay);o.connect(g);g.connect(dest);o.start(t);o.stop(t+attack+decay+.05);
  }
- function voice(t,f0,f1,dur,formants,peak,breath){
+ function voice(t,f0,f1,dur,formants,peak,breath,dest=master){
   const o=audio.createOscillator(),vib=audio.createOscillator(),vibGain=audio.createGain(),out=audio.createGain();
   o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);vib.frequency.value=5+Math.random()*2.5;vibGain.gain.value=f0*.03;vib.connect(vibGain);vibGain.connect(o.frequency);
-  envelope(out,t,peak,.016,dur);out.connect(master);
+  envelope(out,t,peak,.016,dur);out.connect(dest);
   for(const [a,b,q,gain] of formants){const f=audio.createBiquadFilter(),g=audio.createGain();f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(a,t);f.frequency.exponentialRampToValueAtTime(b,t+dur*.8);g.gain.value=gain;o.connect(f);f.connect(g);g.connect(out);}
   o.start(t);vib.start(t);o.stop(t+dur+.1);vib.stop(t+dur+.1);
-  if(breath)noise(t,'bandpass',formants[1][0],formants[1][1],2.5,breath,.012,dur*.75);
+  if(breath)noise(t,'bandpass',formants[1][0],formants[1][1],2.5,breath,.012,dur*.75,dest);
  }
- function sound(kind,arg){
+ // pan is -1...1 (undefined = center). One-shot nodes hang off a throwaway StereoPanner, so they are freed with the source.
+ function panned(pan,into=master){if(pan===undefined||!audio.createStereoPanner)return into;const p=audio.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));p.connect(into);return p;}
+ const panOf=v=>{projected.copy(v).project(camera);return Math.max(-1,Math.min(1,projected.x));};
+ function sound(kind,arg,pan){
   if(!ctx())return;
-  try{const t=audio.currentTime+.005;
+  try{const t=audio.currentTime+.005,out=panned(pan),boom=panned(pan,boomBus);
    if(kind==='pew'){const pitch=(arg>0?1.13:1)*(.9+Math.random()*.2);
-    noise(t,'bandpass',1700,900,1.1,.55,.002,.025);
-    voice(t+.014,480*pitch,190*pitch,.21+Math.random()*.05,[[400,290,5,1.6],[2350,820,8,3.4],[3100,2400,9,1.1]],.62,.09);}
+    noise(t,'bandpass',1700,900,1.1,.55,.002,.025,out);
+    voice(t+.014,480*pitch,190*pitch,.21+Math.random()*.05,[[400,290,5,1.6],[2350,820,8,3.4],[3100,2400,9,1.1]],.62,.09,out);}
    else if(kind==='boom'){const k=arg?1.35:1;
-    noise(t,'lowpass',5200,110,.8,1,.003,.95*k,boomBus);tone(t,'sine',130,30,1,.004,.62*k,boomBus);tone(t,'triangle',72,26,.6,.004,.5*k,boomBus);
-    noise(t,'highpass',3600,1800,.6,.4,.001,.16);noise(t+.07,'lowpass',950,70,.5,.5,.06,1.15*k,boomBus);}
-   else if(kind==='hit'){tone(t,'triangle',1550,720,.28,.002,.14);noise(t,'highpass',4200,3000,.7,.22,.001,.05);}
-   else if(kind==='damage'){tone(t,'sawtooth',150,42,.6,.003,.42,boomBus);noise(t,'lowpass',1600,180,.6,.55,.002,.32,boomBus);}
-   else if(kind==='pulse'){tone(t,'sine',64,28,.95,.005,.75,boomBus);noise(t,'bandpass',260,3200,1,.5,.01,.7);}
-   else if(kind==='warp'){noise(t,'bandpass',220,4200,1.3,.42,.7,.9);noise(t+1.5,'bandpass',4200,180,1.3,.32,.05,1.5);tone(t,'sine',70,560,.2,.6,1.2);}
-   else if(kind==='nooo'){voice(t,330,128,1.25,[[620,430,6,1.7],[1050,760,8,2.3],[2550,2400,8,.8]],.7,.06);}
-   else if(kind==='wave'){tone(t,'sine',880,1320,.16,.01,.3);}
+    noise(t,'lowpass',5200,110,.8,1,.003,.95*k,boom);tone(t,'sine',130,30,1,.004,.62*k,boom);tone(t,'triangle',72,26,.6,.004,.5*k,boom);
+    noise(t,'highpass',3600,1800,.6,.4,.001,.16,out);noise(t+.07,'lowpass',950,70,.5,.5,.06,1.15*k,boom);}
+   else if(kind==='hit'){tone(t,'triangle',1550,720,.28,.002,.14,out);noise(t,'highpass',4200,3000,.7,.22,.001,.05,out);}
+   else if(kind==='damage'){tone(t,'sawtooth',150,42,.6,.003,.42,boom);noise(t,'lowpass',1600,180,.6,.55,.002,.32,boom);}
+   else if(kind==='pulse'){tone(t,'sine',64,28,.95,.005,.75,boom);noise(t,'bandpass',260,3200,1,.5,.01,.7,out);}
+   else if(kind==='warp'){noise(t,'bandpass',220,4200,1.3,.42,.7,.9,out);noise(t+1.5,'bandpass',4200,180,1.3,.32,.05,1.5,out);tone(t,'sine',70,560,.2,.6,1.2,out);}
+   else if(kind==='nooo'){voice(t,330,128,1.25,[[620,430,6,1.7],[1050,760,8,2.3],[2550,2400,8,.8]],.7,.06,out);}
+   else if(kind==='wave'){tone(t,'sine',880,1320,.16,.01,.3,out);}
   }catch{}
  }
 
@@ -180,17 +256,17 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function clearInput(){pointerFiring=false;keyFiring=false;touchFiring=false;keys.clear();}
  function setAim(x,y){aim.x=Math.max(2,Math.min(width-2,x));aim.y=Math.max(2,Math.min(height-2,y));$('reticle').style.transform=`translate3d(${aim.x-18}px,${aim.y-18}px,0)`;}
  function hud(){
-  const signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.penalties,state.shots,state.hits,state.pulses,state.maxShield,state.mode,enemies.length,enemiesSpawned,intermission>0,record.sound].join('/');
+  const live=liveEnemies(),signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.penalties,state.shots,state.hits,state.pulses,state.maxShield,state.mode,enemies.length,live,enemiesSpawned,intermission>0,record.sound].join('/');
   if(signature===lastHud)return;lastHud=signature;
   $('score').textContent=state.score.toLocaleString();$('best').textContent=Math.max(record.best,state.score).toLocaleString();$('wave').textContent='Level '+state.wave;
-  $('remaining').textContent=state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,enemies.length+quota-enemiesSpawned)} targets left`;
+  $('remaining').textContent=state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,live+quota-enemiesSpawned)} targets left`;
   const rank=weaponRank();$('weapon-rank').textContent=rank===5?`Weapon MAX · Recycler · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()} · ${50-state.kills%50} kills to upgrade`;
   const shieldKey=state.shield+'/'+state.maxShield;
   if(shieldKey!==lastShield){lastShield=shieldKey;$('shield').replaceChildren();for(let i=0;i<state.maxShield;i++){const p=document.createElement('span');p.className='shield-cell'+(i>=state.shield?' empty':'');$('shield').appendChild(p);}
    $('shield').setAttribute('aria-label',`${state.shield} of ${state.maxShield} shield`);}
   $('combo').textContent='×'+state.combo;
   $('combat-stats').textContent=`${state.kills} BETA balls destroyed · ALPHA penalties: ${state.penalties}${state.shots?' · '+Math.round(state.hits/state.shots*100)+'% accuracy':''}`;
-  $('pulse').textContent='Pulse · '+state.pulses;$('pulse').disabled=state.mode!=='playing'||state.pulses<=0||enemies.length===0;
+  $('pulse').textContent='Pulse · '+state.pulses;$('pulse').disabled=state.mode!=='playing'||state.pulses<=0||!live;
   $('pause').disabled=state.mode!=='playing';$('touch-fire').disabled=state.mode!=='playing';
   $('sound').textContent=record.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(record.sound));
  }
@@ -220,25 +296,25 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   flashLight.position.copy(position);flashAmount=Math.max(flashAmount,big?1.5:1);
   burst(position,token('fire'),big?60:40,2.3,.45);burst(position,color,22,1.4);
   if(!reduced.matches)shake=Math.min(1.15,shake+(big?.8:.5)*Math.max(.35,Math.min(1,1+position.z/150)));
-  if(!quiet)sound('boom',big);
+  if(!quiet)sound('boom',big,panOf(position));
  }
  function destroy(e,byPulse=false){
-  if(!enemies.includes(e))return;
+  if(!enemies.includes(e)||e.resolved)return;
   // Pulse kills score a flat 50 each and leave the combo alone, so a pulse is an emergency button, not a score farm.
   if(byPulse)state.score+=50;
   else{state.combo=state.elapsed-lastKill<comboWindow()?Math.min(5,state.combo+1):1;lastKill=state.elapsed;state.score+=e.points*(e.group?5:1)*state.combo;}
   state.kills++;
   if(state.score>record.best){record.best=state.score;save();}
   const pos=e.mesh.position.clone(),split=e.type==='splitter'&&!byPulse&&pos.z<-12;
-  explode(pos,e.color,e.radius>1.65||e.type==='splitter',byPulse);removeEnemy(e);
+  explode(pos,e.color,e.radius>1.65||e.type==='splitter',byPulse);removeEnemy(e);emit('onKill',e,pos,byPulse);
   if(split)for(let i=0;i<3;i++){const a=i/3*Math.PI*2+Math.random();spawnBlueBall(false,null,0,0,'shard',{x:pos.x+Math.cos(a)*1.9,y:pos.y+Math.sin(a)*1.9,z:pos.z,counted:false});}
   hud();
  }
  // One shot's damage landing on one target (instantly for beams, on arrival for Recycler balls).
  function applyHit(target,point,damage){
-  if(!enemies.includes(target))return;
-  target.hp-=damage;hitFlash=.13;target.flash=.1;burst(point,token('white'),7);
-  if(target.hp<=0)destroy(target);else sound('hit');
+  if(!enemies.includes(target)||target.resolved)return;
+  target.hp-=damage;hitFlash=.13;target.flash=.1;burst(point,token('white'),7);emit('onHit',target,point,damage);
+  if(target.hp<=0)destroy(target);else sound('hit',0,panOf(point));
  }
  function bolt(start,end,target=null,damage=0,red=false){
   if(weaponRank()===5){
@@ -261,7 +337,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const side=state.shots%2?1:-1,hand=hands[side>0?1:0],bore=1+state.perks.bore*.15;
   lastShot=state.elapsed;state.shots++;aimVector.set(aim.x/width*2-1,1-aim.y/height*2);camera.updateMatrixWorld();raycaster.setFromCamera(aimVector,camera);
   const hits=[];let redHit=null,redDistance=Infinity;
-  for(const e of enemies){sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18)*bore;
+  for(const e of enemies){if(e.resolved)continue;sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18)*bore;
    const p=raycaster.ray.intersectSphere(sphere,impact);if(p)hits.push({e,d:p.distanceTo(camera.position),point:p.clone()});
   }
   // Floaters get a tight hitbox, but anything in front of a node still takes the shot.
@@ -271,7 +347,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   // Punch-Through: the shot keeps going through up to 1+pierce BETAs, but an ALPHA in the way stops it.
   hits.sort((a,b)=>a.d-b.d);const targets=hits.filter(h=>h.d<redDistance).slice(0,1+state.perks.pierce);
   const stoppedByRed=redHit&&targets.length<1+state.perks.pierce;
-  hand.recoil=1;hand.flash=1;hand.muzzle.getWorldPosition(muzzlePoint);
+  hand.recoil=1;hand.flash=1;emit('onShot',side,hand);hand.muzzle.getWorldPosition(muzzlePoint);
   if(state.elapsed-lastSoundShot>.12){lastSoundShot=state.elapsed;sound('pew',side);}
   const damage=weaponDamage();
   if(targets.length)state.hits++;
@@ -291,11 +367,11 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(!redBalls.includes(c))return;
   state.score=Math.max(0,state.score-150);state.penalties++;state.combo=1;lastKill=-10;
   burst(c.sprite.position,token('ball-red'),42,1.1,.65);if(!reduced.matches)shake=Math.max(shake,.42);
-  sound('damage');notify('FRIENDLY FIRE · −150 points',1.2);removeRedBall(c);hud();
+  sound('damage',0,panOf(c.sprite.position));notify('FRIENDLY FIRE · −150 points',1.2);removeRedBall(c);hud();
  }
  function pulse(){
-  if(state.mode!=='playing'||state.pulses<=0||!enemies.length)return;
-  state.pulses--;for(const e of [...enemies])destroy(e,true);
+  if(state.mode!=='playing'||state.pulses<=0||!liveEnemies())return;
+  state.pulses--;emit('onPulse');for(const e of [...enemies])destroy(e,true);
   if(!reduced.matches){const mesh=new THREE.Mesh(ringGeometry,pulseMaterial);mesh.position.copy(camera.position);mesh.position.z-=5;mesh.scale.setScalar(.3);scene.add(mesh);pulses.push({mesh,life:.65});}
   notify('Pulse discharged');sound('pulse');sound('boom',true);hud();
  }
@@ -325,7 +401,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const kind=group?'BETAS':LABELS[type];
   const label=document.createElement('span');label.className='node-label'+(type==='hairy'?' hairy-ball':type==='splitter'?' splitter':type==='zigzag'?' zigzag':'');label.textContent=kind;$('labels').appendChild(label);
   const e={mesh,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(72,13+state.wave*2.2)*(type==='zigzag'?.85:1),flash:0,phase:Math.random()*6.28,weave:type==='zigzag'?4.5+Math.random()*2:0};
-  enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();return e;
+  enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();emit('onSpawn',e);return e;
  }
  function spawn(preview=false){spawnBlueBall(preview);}
  function spawnCluster(preview=false){
@@ -354,18 +430,18 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function start(){
   if(!ready)return;clearInput();for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);for(const b of bolts)scene.remove(b.mesh);bolts=[];
   for(const p of pulses)scene.remove(p.mesh);pulses=[];particleLife.fill(0);shardLife.fill(0);
-  Object.assign(state,{mode:'playing',wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});$('upgrade').hidden=true;upgradeOffers=[];
+  Object.assign(state,{wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;redBallIn=2+Math.random()*1.5;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.best;
   $('menu').hidden=true;$('reticle').hidden=false;setAim(width/2,height/2);spawn();notify('Level 1 · destroy every BETA',2);sound('wave');hud();$('scene').focus();
  }
  function pause(){
-  if(state.mode!=='playing')return;state.mode='paused';clearInput();$('menu-title').textContent='Paused';$('menu-description').textContent='Your shield and score are safe. Take a breath, then jump back in.';
+  if(state.mode!=='playing')return;setMode('paused');clearInput();$('menu-title').textContent='Paused';$('menu-description').textContent='Your shield and score are safe. Take a breath, then jump back in.';
   $('notice').hidden=true;noticeTime=0;
   $('results').hidden=true;$('start-run').hidden=true;$('resume-run').hidden=false;$('menu-hint').hidden=true;$('menu').hidden=false;$('reticle').hidden=true;hud();$('resume-run').focus();
  }
- function resume(){if(state.mode!=='paused')return;state.mode='playing';clearInput();$('menu').hidden=true;$('reticle').hidden=false;hud();$('scene').focus();}
+ function resume(){if(state.mode!=='paused')return;setMode('playing');clearInput();$('menu').hidden=true;$('reticle').hidden=false;hud();$('scene').focus();}
  function gameover(){
-  state.mode='over';clearInput();const newBest=state.score>initialBest;record.best=Math.max(record.best,state.score);save();
+  setMode('over');clearInput();const newBest=state.score>initialBest;record.best=Math.max(record.best,state.score);save();
   $('notice').hidden=true;noticeTime=0;
   $('menu-title').textContent=newBest?'New high score':'Signal lost';
   $('menu-description').textContent='The BETAS broke through. Reload your reflexes and try to reach a higher level.';
@@ -374,6 +450,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  }
  // Speed caps out around level 27; past that, allow a slightly bigger swarm on screen.
  const enemyCap=()=>18+Math.min(8,Math.max(0,Math.floor((state.wave-27)/5)));
+ // A resolved enemy has already been judged at the camera (hit or missed) and no longer counts, scores or takes shots.
+ const liveEnemies=()=>{let n=0;for(const e of enemies)if(!e.resolved)n++;return n;};
+ function setMode(m){if(state.mode===m)return;const prev=state.mode;state.mode=m;emit('onMode',m,prev);}
  function perkLevel(p){return state.perks[p.id];}
  function offerUpgrades(){
   const open=PERKS.filter(p=>perkLevel(p)<p.max);
@@ -381,7 +460,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   upgradeOffers=open.slice(0,3);
   // Every perk maxed: skip the screen and warp straight on.
   if(!upgradeOffers.length){beginWarp();return;}
-  state.mode='upgrade';clearInput();$('reticle').hidden=true;$('notice').hidden=true;noticeTime=0;
+  setMode('upgrade');clearInput();$('reticle').hidden=true;$('notice').hidden=true;noticeTime=0;
   $('upgrade-title').textContent=`Level ${state.wave} cleared`;
   const list=$('upgrade-options');list.replaceChildren();
   upgradeOffers.forEach((p,i)=>{const b=document.createElement('button');b.className='upgrade-card';b.type='button';
@@ -394,11 +473,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const p=upgradeOffers[i];state.perks[p.id]++;
   if(p.id==='shield'){state.maxShield++;state.shield=Math.min(state.maxShield,state.shield+1);}
   if(p.id==='pulse'){state.pulseCap++;state.pulses=Math.min(state.pulseCap,state.pulses+1);}
-  upgradeOffers=[];$('upgrade').hidden=true;state.mode='playing';clearInput();$('reticle').hidden=false;$('scene').focus();sound('wave');
+  upgradeOffers=[];$('upgrade').hidden=true;setMode('playing');clearInput();$('reticle').hidden=false;$('scene').focus();sound('wave');
   beginWarp(p.name);
  }
- function beginWarp(perkName){intermission=WARP_TIME;warpSounded=false;notify((perkName?perkName+' · ':'')+'shield +1 · pulse +1',1.1);hud();}
- function update(dt){
+ function beginWarp(perkName){intermission=WARP_TIME;warpSounded=false;notify((perkName?perkName+' · ':'')+'shield +1 · pulse +1',1.1);hud();emit('onWarp');}
+ function update(dt){emit('preUpdate',dt);updateCore(dt);emit('postUpdate',dt);}
+ function updateCore(dt){
   state.elapsed+=dt;
   strafe=(keys.has('d')?1:0)-(keys.has('a')?1:0);
   const speed=9*dt;camera.position.x=Math.max(-6,Math.min(6,camera.position.x+strafe*speed));
@@ -409,9 +489,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(intermission>0){
    intermission-=dt;const p=1-intermission/WARP_TIME;warp=smooth(.14,.36,p)*(1-smooth(.74,1,p));
    if(p>.14&&!warpSounded){warpSounded=true;notify(`Warp to level ${state.wave+1}`,1.8);sound('warp');}
-   if(intermission<=0){warp=0;state.wave++;quota=6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;state.shield=Math.min(state.maxShield,state.shield+1);state.pulses=Math.min(state.pulseCap,state.pulses+1);notify(`Level ${state.wave} · faster, denser swarm`,2);sound('wave');}
+   if(intermission<=0){warp=0;state.wave++;quota=6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;state.shield=Math.min(state.maxShield,state.shield+1);state.pulses=Math.min(state.pulseCap,state.pulses+1);notify(`Level ${state.wave} · faster, denser swarm`,2);sound('wave');emit('onLevel',state.wave);}
   }
-  else if(enemiesSpawned<quota){spawnIn-=dt;if(spawnIn<=0&&enemies.length<enemyCap()){spawnNext();spawnIn=Math.max(.2,1.25-state.wave*.055);}}
+  else if(enemiesSpawned<quota){spawnIn-=dt;if(spawnIn<=0&&liveEnemies()<enemyCap()){spawnNext();spawnIn=Math.max(.2,1.25-state.wave*.055);}}
   const maxAlphas=Math.min(7,3+Math.floor((state.wave-1)/3));
   if(intermission<=0){redBallIn-=dt;if(redBallIn<=0&&redBalls.length<maxAlphas){spawnRedBall();redBallIn=Math.max(1.4,7-state.wave*.45)+Math.random()*2;}}
   for(let i=redBalls.length-1;i>=0;i--){const c=redBalls[i],p=c.sprite.position;p.x+=c.vx*dt;p.z+=c.vz*dt*(1+warp*14);p.y+=Math.sin(state.elapsed*1.3+c.phase)*dt*.8;c.sprite.rotation.y+=c.spin*dt;if(p.z>2||Math.abs(p.x)>TUBE_RADIUS+6)removeRedBall(c);}
@@ -425,14 +505,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    e.mesh.rotation.x+=dt*.45;e.mesh.rotation.y+=dt*.65;e.flash=Math.max(0,e.flash-dt);
    e.mesh.material=e.flash>0?hitMaterial:e.baseMaterial;
    if(e.mesh.position.z>=-.8){const distance=Math.hypot(e.mesh.position.x-camera.position.x,e.mesh.position.y-camera.position.y);
-    if(distance<e.radius+1.3){state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(e.mesh.position,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage');notify('Shield hit',.6);}else if(distance<e.radius+4)notify('Dodged',.5);
+    if(distance<e.radius+1.3){state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(e.mesh.position,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(e.mesh.position));emit('onDamage',e);notify('Shield hit',.6);}else if(distance<e.radius+4){emit('onDodge',e);notify('Dodged',.5);}
     removeEnemy(e);if(state.shield<=0){gameover();break;}
    }
   }
-  if(state.mode==='playing'&&enemiesSpawned>=quota&&enemies.length===0&&intermission<=0)offerUpgrades();
+  if(state.mode==='playing'&&enemiesSpawned>=quota&&!liveEnemies()&&intermission<=0)offerUpgrades();
   if(state.elapsed-lastKill>comboWindow()&&state.combo!==1)state.combo=1;hud();
  }
- function effects(dt){
+ function effects(dt,raw){
   if(state.mode!=='playing')warp=Math.max(0,warp-dt*2);
   const motion=!reduced.matches,travel=(state.mode==='playing'?18+state.wave*1.6:4)*(1+warp*(motion?22:8));
   for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;if(b.recycled){const p=1-Math.max(0,b.life)/b.max;if(b.target){const live=b.red?redBalls.includes(b.target):enemies.includes(b.target);if(live)b.end.copy(b.red?b.target.sprite.position:b.target.mesh.position);}b.mesh.position.copy(b.start).lerp(b.end,Math.min(1,p));b.mesh.scale.setScalar(.34*(.7+.3*Math.sin(p*Math.PI)));}else b.mesh.scale.x=b.mesh.scale.z=.045*Math.max(0,b.life/b.max);if(b.life<=0){scene.remove(b.mesh);bolts.splice(i,1);if(b.recycled)landRecycled(b);}}
@@ -464,7 +544,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   for(const neb of nebulae)neb.material.rotation+=dt*neb.userData.spin;
   for(const r of rings){r.position.z+=travel*dt;if(r.position.z>10)r.position.z-=260;}
   tubeUniforms.uScroll.value=(tubeUniforms.uScroll.value+travel*dt)%2800;tubeUniforms.uWarp.value=warp;tubeUniforms.uTime.value+=dt;
-  const fov=baseFov+(motion?warp*30:0);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
   bank+=((motion&&state.mode==='playing'?-strafe*.075:0)-bank)*Math.min(1,dt*6);
   const ax=aim.x/width*2-1,ay=1-aim.y/height*2,bob=motion?Math.sin(state.elapsed*2.2)*.012:0;
   for(const h of hands){h.recoil*=Math.max(0,1-dt*14);h.flash*=Math.max(0,1-dt*22);
@@ -472,7 +551,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    h.group.rotation.set(.16+ay*.26+h.recoil*.55,h.side*.07-ax*.32,h.side*-.08);
    h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.setScalar(.15+h.flash*.5);}
   hitFlash=Math.max(0,hitFlash-dt);$('reticle').classList.toggle('hit',hitFlash>0);
-  if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').hidden=true;}
+  if(noticeTime>0){noticeTime-=raw;if(noticeTime<=0)$('notice').hidden=true;}
   shake=Math.max(0,shake-dt*2.2);const vignette=(.6+warp*.4).toFixed(3);if(vignette!==lastVignette){lastVignette=vignette;$('vignette').style.opacity=vignette;}
   damageFlash=Math.max(0,damageFlash-dt);scene.background.copy(backgroundColor.base).lerp(backgroundColor.damage,damageFlash*1.8).lerp(backgroundColor.flash,Math.min(.06,flashAmount*.04));
  }
@@ -487,25 +566,31 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    projected.copy(e.mesh.position);projected.y+=e.radius+.55;projected.project(camera);
    const labelOwner=!e.group||e.group.members[0]===e;
    if(e.maxHp>2&&e.shownHp!==e.hp){e.shownHp=e.hp;e.label.textContent=`${e.kind} · ${Math.max(0,e.hp)}/${e.maxHp}`;}
-   const visible=state.mode==='playing'&&labelOwner&&projected.z<1&&projected.z>-1&&Math.abs(projected.x)<.9&&Math.abs(projected.y)<.8;
+   const visible=state.mode==='playing'&&!e.resolved&&labelOwner&&projected.z<1&&projected.z>-1&&Math.abs(projected.x)<.9&&Math.abs(projected.y)<.8;
    placeLabel(e.label,visible,(projected.x*.5+.5)*width+12,(-projected.y*.5+.5)*height);
   }
  }
+ let render=()=>renderer.render(scene,camera); // a post-process region swaps this for its own pass
  function frame(ms){
-  const dt=Math.min(.04,Math.max(0,(ms-lastTime)/1000));lastTime=ms;
+  const raw=Math.min(.04,Math.max(0,(ms-lastTime)/1000));lastTime=ms;const t0=performance.now();
+  if(timeScaleHold>0){timeScaleHold-=raw;if(timeScaleHold<=0)timeScale=1;}
+  const dt=raw*timeScale;
   if(ready && state.mode!=='paused' && !document.hidden){
    if(state.mode==='playing')update(dt);else if(state.mode==='ready'){for(const e of enemies){e.mesh.rotation.y+=dt*.3;}}
-   effects(dt);labels();
-   // Shake is a render-only offset so aim, hitboxes and dodging keep using the steady (banked) camera.
-   camera.rotation.z=bank;const s=shake*shake+(reduced.matches?0:warp*.04);shakeOffset.set((Math.random()-.5)*s*1.2,(Math.random()-.5)*s*1.2,0);
-   camera.position.add(shakeOffset);camera.rotation.z+=(Math.random()-.5)*s*.06;
-   renderer.render(scene,camera);camera.position.sub(shakeOffset);camera.rotation.z=bank;
+   effects(dt,raw);labels();
+   // Render-only offsets (rig.offset, rig.roll, legacy jitter): aim, hitboxes and dodging keep using the steady camera update() saw.
+   const s=rig.jitter?shake*shake+(reduced.matches?0:warp*.04):0;shakeOffset.set((Math.random()-.5)*s*1.2,(Math.random()-.5)*s*1.2,0).add(rig.offset);
+   camera.position.add(shakeOffset);camera.rotation.z=bank+rig.roll+(Math.random()-.5)*s*.06;
+   const fov=baseFov+(reduced.matches?0:warp*30+rig.fovPunch);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
+   emit('preRender',raw);render();emit('postRender',raw);
+   camera.position.sub(shakeOffset);camera.rotation.z=bank;
   }
+  const cost=performance.now()-t0;perf.frames++;perf.ms+=cost;if(cost>perf.worst)perf.worst=cost;perf.last[perf.cursor++%120]=cost;
   requestAnimationFrame(frame);
  }
  // Cached arena origin: reading layout inside pointermove would force a reflow after each frame's DOM writes.
  function locateArena(){const b=$('arena').getBoundingClientRect();arenaX=b.left;arenaY=b.top;return b;}
- function resize(){if(!renderer)return;const b=locateArena();width=Math.max(1,b.width);height=Math.max(1,b.height);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);handX=Math.min(.78,1.6*Math.tan(baseFov*Math.PI/360)*camera.aspect*.62);setAim(width/2,height/2);}
+ function resize(){if(!renderer)return;const b=locateArena();width=Math.max(1,b.width);height=Math.max(1,b.height);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);handX=Math.min(.78,1.6*Math.tan(baseFov*Math.PI/360)*camera.aspect*.62);setAim(width/2,height/2);emit('onResize',width,height);}
  // A finger gun: index finger forward, thumb cocked up, the other three fingers curled into the palm.
  function buildHand(side,skin,nail,sleeve,cuff,flashMaterial){
   const group=new THREE.Group(),add=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);group.add(m);return m;};
@@ -538,6 +623,34 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const points=new THREE.Points(g,material);points.frustumCulled=false;scene.add(points);
   outerLayers.push({points,travel,speed});
  }
+ // ==== REGION A: camera rig ====
+ // ==== END A ====
+
+
+ // ==== REGION B: enemies as threats ====
+ // ==== END B ====
+
+
+ // ==== REGION C: audio space, danger, music ====
+ // ==== END C ====
+
+
+ // ==== REGION D: presentation, dust, enemy light, mouse-look ====
+ // ==== END D ====
+
+
+ // ==== REGION E: post-process pass ====
+ // ==== END E ====
+
+
+ // ==== REGION F: diegetic HUD and visor ====
+ // ==== END F ====
+
+
+ // ==== REGION G: perf overlay, debug API ====
+ // ==== END G ====
+
+
  $('start-run').onclick=start;$('resume-run').onclick=resume;$('pause').onclick=pause;$('pulse').onclick=pulse;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
  addEventListener('scroll',locateArena,{passive:true});
  $('scene').addEventListener('pointermove',e=>setAim(e.clientX-arenaX,e.clientY-arenaY));
@@ -562,7 +675,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,coarse.matches?1.5:1.75));$('scene').appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(token('white'),token('accent'),2));const key=new THREE.DirectionalLight(token('white'),3);key.position.set(-4,8,5);scene.add(key);
   flashLight=new THREE.PointLight(token('fire'),0,70,1.6);scene.add(flashLight);
-  raycaster=new THREE.Raycaster();sphere=new THREE.Sphere();impact=new THREE.Vector3();projected=new THREE.Vector3();tmp=new THREE.Vector3();muzzlePoint=new THREE.Vector3();aimVector=new THREE.Vector2();shakeOffset=new THREE.Vector3();dummy=new THREE.Object3D();tint=new THREE.Color();
+  raycaster=new THREE.Raycaster();sphere=new THREE.Sphere();impact=new THREE.Vector3();projected=new THREE.Vector3();tmp=new THREE.Vector3();muzzlePoint=new THREE.Vector3();aimVector=new THREE.Vector2();shakeOffset=new THREE.Vector3();rig.offset=new THREE.Vector3();dummy=new THREE.Object3D();tint=new THREE.Color();
   {const c=document.createElement('canvas'),s=128;c.width=c.height=s;const g=c.getContext('2d'),r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);
    r.addColorStop(0,rgba('white',1));r.addColorStop(.22,rgba('white',.6));r.addColorStop(.5,rgba('white',.14));r.addColorStop(1,rgba('white',0));g.fillStyle=r;g.fillRect(0,0,s,s);glowTexture=new THREE.CanvasTexture(c);glowTexture.colorSpace=THREE.SRGBColorSpace;}
   geometry=new THREE.IcosahedronGeometry(1,2);
@@ -619,14 +732,18 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   hands=[buildHand(-1,skin,nail,sleeve,cuff,muzzleFlash),buildHand(1,skin,nail,sleeve,cuff,muzzleFlash)];
   new ResizeObserver(resize).observe($('arena'));resize();for(let i=0;i<5;i++)spawn(true);spawnCluster(true);for(let i=0;i<3;i++)spawnRedBall(true);
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();ready=false;$('error').hidden=false;$('error').textContent='The 3D display was interrupted. Reload to restart; your best score is saved.';$('resume-run').disabled=true;});
-  ready=true;$('start-run').textContent='Start run';$('start-run').disabled=false;hud();requestAnimationFrame(frame);
+  emit('onInit');ready=true;$('start-run').textContent='Start run';$('start-run').disabled=false;hud();requestAnimationFrame(frame);
   }catch(e){console.error('BLUE BALLS initialization failed:',e);$('error').hidden=false;$('error').textContent=e.message.includes('local 3D')?e.message:'BLUE BALLS needs WebGL. Enable hardware acceleration and reload this page.';$('start-run').textContent='3D display unavailable';}
  const screen=v=>{const p=v.clone().project(camera);return{x:(p.x*.5+.5)*width,y:(-p.y*.5+.5)*height};};
  const gameApi={get ready(){return ready;},get state(){return {...state};},get level(){return state.wave;},get quota(){return quota;},get warp(){return warp;},get weaponRank(){return weaponRank();},get weapon(){return weaponNames[weaponRank()];},
   get spawned(){return enemiesSpawned;},
   get perks(){return {...state.perks};},get offers(){return upgradeOffers.map(p=>p.id);},
-  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points}));},
-  get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:'ALPHA',...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size}));}};
+  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points}));},
+  get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:'ALPHA',...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size}));},
+  get perf(){const n=Math.min(120,perf.frames);let s=0;for(let i=0;i<n;i++)s+=perf.last[i];return {frames:perf.frames,avgMs:n?s/n:0,worstMs:perf.worst,drawCalls:renderer?renderer.info.render.calls:0};},
+  resetPerf(){perf.frames=0;perf.ms=0;perf.worst=0;perf.last.fill(0);perf.cursor=0;},
+  get timeScale(){return timeScale;},get rig(){return {...rig,offset:rig.offset?rig.offset.toArray():[0,0,0]};},
+  get debug(){return debugApi;}};
  window.blueballs=gameApi;window.bluefall=gameApi;
 })();
 </script>
