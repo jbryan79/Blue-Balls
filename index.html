@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>BLUE BALLS — Alpha vs Beta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23258cff'/%3E%3C/svg%3E">
 <style>
 :root {
  --bg:#0f0f1a; --panel:#1a1a2e; --surface:#24243b; --border:#363650;
@@ -41,6 +42,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 #labels{position:absolute;inset:0;pointer-events:none}.node-label{position:absolute;left:0;top:0;will-change:transform;max-width:190px;white-space:nowrap;text-overflow:ellipsis;overflow:clip;font-size:11px;color:var(--muted);text-shadow:0 1px 4px var(--bg)}
 .node-label.red-ball{color:var(--ball-red);font-weight:600;letter-spacing:.06em}
 .node-label.hairy-ball{color:var(--accent);font-weight:700;letter-spacing:.035em}
+.node-label.splitter{color:var(--gold);font-weight:600;letter-spacing:.05em}.node-label.zigzag{color:var(--cyan);font-weight:600;letter-spacing:.05em}
+.upgrade-panel{width:min(760px,100%);text-align:center;padding:24px 12px}.upgrade-panel h2{font-size:clamp(28px,4.5vw,44px);letter-spacing:-.03em;font-weight:500;margin:0 0 8px}.upgrade-panel>p{color:var(--muted);font-size:14px;margin:0 0 22px}
+.upgrade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.upgrade-card{display:flex;flex-direction:column;gap:8px;text-align:left;padding:16px;min-height:132px;border-radius:8px}.upgrade-card b{font-size:16px;font-weight:600;color:var(--white)}.upgrade-card span{font-size:13px;line-height:1.5;color:var(--muted)}.upgrade-card small{margin-top:auto;font-size:11px;color:var(--cyan);font-family:'JetBrains Mono',monospace}
+@media(max-width:640px){.upgrade-grid{grid-template-columns:1fr}.upgrade-card{min-height:0}}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 77%,transparent);padding:20px;overflow-y:auto}
 .intro{width:min(530px,100%);text-align:center;padding:24px 12px}.intro h2{font-size:clamp(40px,7vw,76px);letter-spacing:-.04em;font-weight:500;margin:0 0 12px;line-height:1.05}
 .intro .description{color:var(--muted);font-size:15px;line-height:1.75;max-width:43ch;margin:0 auto 26px}.primary{background:var(--cyan);color:var(--bg);border-color:var(--cyan);min-width:180px;padding:14px 22px;font-weight:600}.primary:hover:not(:disabled){color:var(--bg);background:var(--accent);border-color:var(--accent)}
@@ -68,12 +73,16 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   <div id="notice" role="status" hidden></div>
   <div class="bottom-hud"><div><span class="combo" id="combo">×1</span><small id="combat-stats">0 BETA balls destroyed</small></div><p>Aim + hold to fire · WASD to dodge · ALPHA hit = −150<br>E pulse · P pause · Arrow keys aim</p><button id="touch-fire" disabled aria-label="Fire weapon">Fire</button></div>
   <section class="overlay" id="menu" aria-label="Start or resume game"><div class="intro">
-   <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Alpha vs Beta. Destroy every BETA to clear the level. Single blue balls are labeled BETA; blue clusters are BETAS and pay 5× points. Red ALPHAS are friendly, so shooting one costs 150 points. Every 50 kills upgrades your gun. At max rank, fight blue with blue: recycle BETA balls to take down BETAS. From Level 5, the older, tougher HAIRY BLUE BALLS join the swarm. Your recycler's power grows as they do.</p>
+   <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Alpha vs Beta. Destroy every BETA to clear the level. Single blue balls are labeled BETA; blue clusters are BETAS and pay 5× points. Red ALPHAS are friendly, so shooting one costs 150 points. Every 50 kills upgrades your gun. At max rank, fight blue with blue: recycle BETA balls to take down BETAS. SPLITTERS break into three BETAS, ZIGZAGS weave as they close in, and from Level 5 the older, tougher HAIRY BLUE BALLS join the swarm. Your recycler's power grows as they do. Clear a level to pick an upgrade.</p>
    <div class="results" id="results" hidden></div>
    <div class="overlay-actions"><button class="primary" id="start-run" disabled>Loading…</button><button class="primary" id="resume-run" hidden>Resume run</button></div>
    <div class="instructions desktop-instructions"><span><b>Mouse + hold</b>Aim and fire</span><span><b>WASD / arrows</b>Dodge / aim</span><span><b>E / P</b>Pulse / pause</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
    <div class="instructions touch-instructions"><span><b>Drag on the arena</b>Aim and fire</span><span><b>Pulse button</b>Clear blue balls</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
    <p class="subtle" id="menu-hint">Five shield bars. Two pulse charges. Each red ball costs 150 points.<br>Your best score saves on this device.</p><div id="error" role="alert" hidden></div>
+  </div></section>
+  <section class="overlay" id="upgrade" aria-label="Choose an upgrade" hidden><div class="upgrade-panel">
+   <h2 id="upgrade-title">Level cleared</h2><p>Pick one upgrade before the warp. Press 1, 2 or 3, or tap a card.</p>
+   <div class="upgrade-grid" id="upgrade-options"></div>
   </div></section>
  </main>
 </div>
@@ -90,12 +99,25 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // Sound starts on until the player picks a setting; older saves stored the old off default without a choice.
  let record={best:0,sound:true,soundChosen:false};try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){record.best=Number.isFinite(r.best)&&r.best>=0?Math.floor(r.best):0;record.soundChosen=r.soundChosen===true;record.sound=record.soundChosen?r.sound===true:true;}}catch{}
  const WARP_TIME=3.4,SHARDS=480,FIREBALLS=12,INNER_STARS=800,TUBE_RADIUS=30;
- const state={mode:'ready',wave:1,score:0,shield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,elapsed:0,playerX:0,playerY:0,combo:1};
+ const freshPerks=()=>({rate:0,damage:0,bore:0,shield:0,pulse:0,pierce:0,combo:0});
+ const state={mode:'ready',wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()};
  const weaponNames=['Standard','Rapid Fire','Heavy Rounds','Overdrive','Impact Core','Blue Ball Recycler'];
  const weaponRank=()=>Math.min(5,Math.floor(state.kills/50));
- const weaponDamage=()=>weaponRank()<2?1:2+(weaponRank()===5?Math.min(22,Math.floor(Math.max(0,state.wave-1)/20)):0);
+ // Hairy HP and Recycler power share one curve, so a hairy ball always takes about four Recycler hits.
+ const hairyHp=(wave=state.wave)=>8+Math.min(88,Math.floor(Math.max(0,wave-5)/5));
+ const weaponDamage=()=>{const r=weaponRank();return (r<2?1:r===5?Math.max(2,Math.ceil(hairyHp()/4)):2)+state.perks.damage;};
+ const comboWindow=()=>3+state.perks.combo;
+ // Between-level upgrades. Each stacks up to `max`; offers are drawn from those not yet maxed.
+ const PERKS=[
+  {id:'rate',name:'Hair Trigger',max:3,desc:'Fire 12% faster.'},
+  {id:'damage',name:'Hollow Points',max:3,desc:'+1 damage on every shot.'},
+  {id:'bore',name:'Wide Bore',max:3,desc:'Hit area 15% larger.'},
+  {id:'pierce',name:'Punch-Through',max:2,desc:'Shots pass through one more BETA. ALPHAS still stop them.'},
+  {id:'shield',name:'Shield Cell',max:3,desc:'+1 max shield bar and +1 shield now.'},
+  {id:'pulse',name:'Pulse Capacitor',max:2,desc:'+1 pulse now and +1 pulse capacity.'},
+  {id:'combo',name:'Long Fuse',max:2,desc:'Combo lasts 1 second longer between kills.'}];
  let ready=false,renderer,scene,camera,tubeUniforms,streaks,streakPositions,innerStars,outerLayers=[],nebulae=[],particlePoints,particlePositions,particleColors;
- let geometry,blueMaterial,redMaterial,ballWireMaterial,blueGlow,redGlow,hitMaterial,hairGeometry,hairMaterial,ringGeometry,pulseMaterial,hands=[],boltGeometry,boltMaterial,glowTexture;
+ let geometry,blueMaterial,redMaterial,ballWireMaterial,blueGlow,redGlow,hitMaterial,hairGeometry,hairMaterial,ringGeometry,pulseMaterial,hands=[],boltGeometry,boltMaterial,glowTexture,zigMaterial,seamGeometry,seamMaterial,upgradeOffers=[];
  let shardMesh,fireballs=[],shockwaves=[],flashLight,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
  let enemies=[],redBalls=[],bolts=[],pulses=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,redBallIn=0,intermission=0,warp=0,warpSounded=false;
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
@@ -158,13 +180,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function clearInput(){pointerFiring=false;keyFiring=false;touchFiring=false;keys.clear();}
  function setAim(x,y){aim.x=Math.max(2,Math.min(width-2,x));aim.y=Math.max(2,Math.min(height-2,y));$('reticle').style.transform=`translate3d(${aim.x-18}px,${aim.y-18}px,0)`;}
  function hud(){
-  const signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.penalties,state.shots,state.hits,state.pulses,state.mode,enemies.length,enemiesSpawned,intermission>0,record.sound].join('/');
+  const signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.penalties,state.shots,state.hits,state.pulses,state.maxShield,state.mode,enemies.length,enemiesSpawned,intermission>0,record.sound].join('/');
   if(signature===lastHud)return;lastHud=signature;
   $('score').textContent=state.score.toLocaleString();$('best').textContent=Math.max(record.best,state.score).toLocaleString();$('wave').textContent='Level '+state.wave;
-  $('remaining').textContent=state.mode==='ready'?'Ready for launch':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,enemies.length+quota-enemiesSpawned)} targets left`;
+  $('remaining').textContent=state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,enemies.length+quota-enemiesSpawned)} targets left`;
   const rank=weaponRank();$('weapon-rank').textContent=rank===5?`Weapon MAX · Recycler · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()} · ${50-state.kills%50} kills to upgrade`;
-  if(state.shield!==lastShield){lastShield=state.shield;$('shield').replaceChildren();for(let i=0;i<5;i++){const p=document.createElement('span');p.className='shield-cell'+(i>=state.shield?' empty':'');$('shield').appendChild(p);}
-   $('shield').setAttribute('aria-label',`${state.shield} of 5 shield`);}
+  const shieldKey=state.shield+'/'+state.maxShield;
+  if(shieldKey!==lastShield){lastShield=shieldKey;$('shield').replaceChildren();for(let i=0;i<state.maxShield;i++){const p=document.createElement('span');p.className='shield-cell'+(i>=state.shield?' empty':'');$('shield').appendChild(p);}
+   $('shield').setAttribute('aria-label',`${state.shield} of ${state.maxShield} shield`);}
   $('combo').textContent='×'+state.combo;
   $('combat-stats').textContent=`${state.kills} BETA balls destroyed · ALPHA penalties: ${state.penalties}${state.shots?' · '+Math.round(state.hits/state.shots*100)+'% accuracy':''}`;
   $('pulse').textContent='Pulse · '+state.pulses;$('pulse').disabled=state.mode!=='playing'||state.pulses<=0||enemies.length===0;
@@ -201,42 +224,72 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  }
  function destroy(e,byPulse=false){
   if(!enemies.includes(e))return;
-  state.combo=state.elapsed-lastKill<3?Math.min(5,state.combo+1):1;lastKill=state.elapsed;
-  state.score+=(byPulse?50:e.points)*(e.group?5:1)*state.combo;state.kills++;
+  // Pulse kills score a flat 50 each and leave the combo alone, so a pulse is an emergency button, not a score farm.
+  if(byPulse)state.score+=50;
+  else{state.combo=state.elapsed-lastKill<comboWindow()?Math.min(5,state.combo+1):1;lastKill=state.elapsed;state.score+=e.points*(e.group?5:1)*state.combo;}
+  state.kills++;
   if(state.score>record.best){record.best=state.score;save();}
-  explode(e.mesh.position,e.color,e.radius>1.65,byPulse);removeEnemy(e);hud();
+  const pos=e.mesh.position.clone(),split=e.type==='splitter'&&!byPulse&&pos.z<-12;
+  explode(pos,e.color,e.radius>1.65||e.type==='splitter',byPulse);removeEnemy(e);
+  if(split)for(let i=0;i<3;i++){const a=i/3*Math.PI*2+Math.random();spawnBlueBall(false,null,0,0,'shard',{x:pos.x+Math.cos(a)*1.9,y:pos.y+Math.sin(a)*1.9,z:pos.z,counted:false});}
+  hud();
  }
- function bolt(start,end){
+ // One shot's damage landing on one target (instantly for beams, on arrival for Recycler balls).
+ function applyHit(target,point,damage){
+  if(!enemies.includes(target))return;
+  target.hp-=damage;hitFlash=.13;target.flash=.1;burst(point,token('white'),7);
+  if(target.hp<=0)destroy(target);else sound('hit');
+ }
+ function bolt(start,end,target=null,damage=0,red=false){
   if(weaponRank()===5){
    const mesh=new THREE.Mesh(geometry,blueMaterial);mesh.scale.setScalar(.34);const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(1.5);mesh.add(glow);
-   mesh.position.copy(start);scene.add(mesh);const duration=Math.max(.13,start.distanceTo(end)/230);bolts.push({mesh,life:duration,max:duration,start:start.clone(),end:end.clone(),recycled:true});return;
+   mesh.position.copy(start);scene.add(mesh);const duration=Math.max(.13,start.distanceTo(end)/230);bolts.push({mesh,life:duration,max:duration,start:start.clone(),end:end.clone(),recycled:true,target,damage,red});return;
   }
   const mesh=new THREE.Mesh(boltGeometry,boltMaterial),length=start.distanceTo(end);
   mesh.position.copy(start).lerp(end,.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tmp.copy(end).sub(start).normalize());mesh.scale.set(.045,length,.045);
   scene.add(mesh);bolts.push({mesh,life:.09,max:.09});
  }
+ // A Recycler ball has reached its target: deal its damage now, or charge the friendly-fire penalty.
+ function landRecycled(b){
+  if(!b.target||state.mode!=='playing')return;
+  if(b.red){if(redBalls.includes(b.target))penalizeRedBall(b.target);}
+  else applyHit(b.target,b.end,b.damage);
+ }
  function fire(){
-  const rank=weaponRank(),cooldown=[.135,.105,.105,.085,.065,.065][rank];
+  const rank=weaponRank(),cooldown=[.135,.105,.105,.085,.065,.065][rank]*Math.pow(.88,state.perks.rate);
   if(!ready||state.mode!=='playing'||state.elapsed-lastShot<cooldown)return;
-  const side=state.shots%2?1:-1,hand=hands[side>0?1:0];
+  const side=state.shots%2?1:-1,hand=hands[side>0?1:0],bore=1+state.perks.bore*.15;
   lastShot=state.elapsed;state.shots++;aimVector.set(aim.x/width*2-1,1-aim.y/height*2);camera.updateMatrixWorld();raycaster.setFromCamera(aimVector,camera);
-  let closest=null,closestDistance=Infinity,point=null,red=false;
-  for(const e of enemies){sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18);
-   const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(camera.position);if(d<closestDistance){closestDistance=d;closest=e;point=p.clone();}}
+  const hits=[];let redHit=null,redDistance=Infinity;
+  for(const e of enemies){sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18)*bore;
+   const p=raycaster.ray.intersectSphere(sphere,impact);if(p)hits.push({e,d:p.distanceTo(camera.position),point:p.clone()});
   }
   // Floaters get a tight hitbox, but anything in front of a node still takes the shot.
   for(const c of redBalls){sphere.center.copy(c.sprite.position);sphere.radius=c.size*(coarse.matches?1.35:1.1);
-   const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(camera.position);if(d<closestDistance){closestDistance=d;closest=c;point=p.clone();red=true;}}
+   const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(camera.position);if(d<redDistance){redDistance=d;redHit={c,point:p.clone()};}}
   }
+  // Punch-Through: the shot keeps going through up to 1+pierce BETAs, but an ALPHA in the way stops it.
+  hits.sort((a,b)=>a.d-b.d);const targets=hits.filter(h=>h.d<redDistance).slice(0,1+state.perks.pierce);
+  const stoppedByRed=redHit&&targets.length<1+state.perks.pierce;
   hand.recoil=1;hand.flash=1;hand.muzzle.getWorldPosition(muzzlePoint);
   if(state.elapsed-lastSoundShot>.12){lastSoundShot=state.elapsed;sound('pew',side);}
-  if(red){bolt(muzzlePoint,point);penalizeRedBall(closest);return;}
-  if(closest){state.hits++;closest.hp-=weaponDamage();hitFlash=.13;closest.flash=.1;bolt(muzzlePoint,point);burst(point,token('white'),7);if(closest.hp<=0)destroy(closest);else sound('hit');}
-  else{raycaster.ray.at(150,tmp);bolt(muzzlePoint,tmp.clone());}
+  const damage=weaponDamage();
+  if(targets.length)state.hits++;
+  if(rank===5){
+   for(const h of targets)bolt(muzzlePoint,h.point,h.e,damage);
+   if(stoppedByRed)bolt(muzzlePoint,redHit.point,redHit.c,0,true);
+   if(!targets.length&&!stoppedByRed){raycaster.ray.at(150,tmp);bolt(muzzlePoint,tmp.clone());}
+  }else{
+   const end=stoppedByRed?redHit.point:targets.length?targets[targets.length-1].point:(raycaster.ray.at(150,tmp),tmp.clone());
+   bolt(muzzlePoint,end);
+   for(const h of targets)applyHit(h.e,h.point,damage);
+   if(stoppedByRed)penalizeRedBall(redHit.c);
+  }
   hud();
  }
  function penalizeRedBall(c){
-  state.score-=150;state.penalties++;state.combo=1;lastKill=-10;
+  if(!redBalls.includes(c))return;
+  state.score=Math.max(0,state.score-150);state.penalties++;state.combo=1;lastKill=-10;
   burst(c.sprite.position,token('ball-red'),42,1.1,.65);if(!reduced.matches)shake=Math.max(shake,.42);
   sound('damage');notify('FRIENDLY FIRE · −150 points',1.2);removeRedBall(c);hud();
  }
@@ -247,23 +300,32 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   notify('Pulse discharged');sound('pulse');sound('boom',true);hud();
  }
  let nextClusterId=1;
- function spawnBlueBall(preview=false,group=null,offsetX=0,offsetY=0,hairy=false){
-  const sizes=[{radius:.78,points:160},{radius:1.22,points:100},{radius:1.85,points:260}],size=hairy?sizes[1+Math.floor(Math.random()*2)]:sizes[Math.floor(Math.random()*sizes.length)];
-  const color=token('ball-blue'),radius=size.radius*(preview?1:1+Math.min(.16,(state.wave-1)*.015));
-  const mesh=new THREE.Mesh(geometry,blueMaterial);mesh.scale.setScalar(radius);
+ const LABELS={beta:'BETA',hairy:'HAIRY BLUE BALLS',splitter:'SPLITTER',zigzag:'ZIGZAG',shard:'BETA'};
+ // type: beta | hairy | splitter | zigzag | shard (a splitter's child). opts.x/y/z place a shard; counted:false keeps it off the level quota.
+ function spawnBlueBall(preview=false,group=null,offsetX=0,offsetY=0,type='beta',opts={}){
+  const sizes=[{radius:.78,points:160},{radius:1.22,points:100},{radius:1.85,points:260}];
+  const size=type==='hairy'?sizes[1+Math.floor(Math.random()*2)]:type==='splitter'?{radius:1.5,points:220}:type==='zigzag'?{radius:1,points:240}:type==='shard'?{radius:.66,points:120}:sizes[Math.floor(Math.random()*sizes.length)];
+  const color=token(type==='splitter'?'gold':'ball-blue'),radius=size.radius*(preview?1:1+Math.min(.16,(state.wave-1)*.015));
+  const baseMaterial=type==='zigzag'?zigMaterial:blueMaterial;
+  const mesh=new THREE.Mesh(geometry,baseMaterial);mesh.scale.setScalar(radius);
   const shell=new THREE.Mesh(geometry,ballWireMaterial);shell.scale.setScalar(1.035);mesh.add(shell);
   const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(radius*3.1);mesh.add(glow);
-  let maxHp=radius>1.65?2:1;
-  if(hairy){
-   maxHp=8+Math.min(88,Math.floor(Math.max(0,state.wave-5)/5));
+  let maxHp=radius>1.65?2:1,points=size.points;
+  if(type==='hairy'){
+   maxHp=hairyHp();
+   // Pay for the extra hits: points scale with HP, so a hairy ball is worth chasing.
+   points=size.points*Math.ceil(maxHp/2);
    mesh.add(new THREE.Mesh(hairGeometry,hairMaterial));
-  }
+  }else if(type==='splitter'){maxHp=2+Math.floor(state.wave/10);const seam=new THREE.Mesh(seamGeometry,seamMaterial);mesh.add(seam);const seam2=seam.clone();seam2.rotation.y=Math.PI/2;mesh.add(seam2);}
+  else if(type==='zigzag'){mesh.scale.set(radius*1.22,radius*.82,radius);}
   const angle=Math.random()*Math.PI*2,spread=preview?12:17+Math.random()*10;
-  mesh.position.set(Math.cos(angle)*spread+offsetX,Math.sin(angle)*spread*.62+offsetY,preview?-32-Math.random()*50:-115-Math.random()*20);
+  if(opts.z!==undefined)mesh.position.set(opts.x,opts.y,opts.z);
+  else mesh.position.set(Math.cos(angle)*spread+offsetX,Math.sin(angle)*spread*.62+offsetY,preview?-32-Math.random()*50:-115-Math.random()*20);
   mesh.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(mesh);
-  const label=document.createElement('span');label.className='node-label'+(hairy?' hairy-ball':'');label.textContent=hairy?'HAIRY BLUE BALLS':group?'BETAS':'BETA';$('labels').appendChild(label);
-  const e={mesh,label,color,radius,hp:maxHp,maxHp,hairy,points:size.points,kind:hairy?'HAIRY BLUE BALLS':group?'BETAS':'BETA',group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(72,13+state.wave*2.2),flash:0};
-  enemies.push(e);if(group)group.members.push(e);if(!preview)enemiesSpawned++;hud();return e;
+  const kind=group?'BETAS':LABELS[type];
+  const label=document.createElement('span');label.className='node-label'+(type==='hairy'?' hairy-ball':type==='splitter'?' splitter':type==='zigzag'?' zigzag':'');label.textContent=kind;$('labels').appendChild(label);
+  const e={mesh,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(72,13+state.wave*2.2)*(type==='zigzag'?.85:1),flash:0,phase:Math.random()*6.28,weave:type==='zigzag'?4.5+Math.random()*2:0};
+  enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();return e;
  }
  function spawn(preview=false){spawnBlueBall(preview);}
  function spawnCluster(preview=false){
@@ -271,7 +333,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const angle=Math.random()*Math.PI*2,spread=preview?12:17+Math.random()*10,centerX=Math.cos(angle)*spread,centerY=Math.sin(angle)*spread*.62;
   for(let i=0;i<count;i++){const a=i/count*Math.PI*2;spawnBlueBall(preview,group,centerX+Math.cos(a)*2.45,centerY+Math.sin(a)*1.75);}
  }
- function spawnNext(){if(spawnEvents>0&&spawnEvents%3===0)spawnCluster();else if(state.wave>=5&&Math.random()<Math.min(.28,.06+(state.wave-5)*.004))spawnBlueBall(false,null,0,0,true);else spawn();spawnEvents++;}
+ // Each new type unlocks at its own level and grows more common, which keeps later levels changing after speed caps out.
+ function spawnNext(){
+  const w=state.wave;
+  if(spawnEvents>0&&spawnEvents%3===0)spawnCluster();
+  else{const hairy=w>=5?Math.min(.28,.06+(w-5)*.004):0,split=w>=3?Math.min(.22,.08+(w-3)*.01):0,zig=w>=4?Math.min(.3,.1+(w-4)*.012):0,r=Math.random();
+   if(r<hairy)spawnBlueBall(false,null,0,0,'hairy');else if(r<hairy+split)spawnBlueBall(false,null,0,0,'splitter');else if(r<hairy+split+zig)spawnBlueBall(false,null,0,0,'zigzag');else spawn();}
+  spawnEvents++;
+ }
  // Red balls drift across the lane as friendly targets. Shooting one costs points but never ends the run.
  function spawnRedBall(preview=false){
   const side=Math.random()<.5?-1:1,size=.72+Math.random()*1.05;
@@ -285,7 +354,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function start(){
   if(!ready)return;clearInput();for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);for(const b of bolts)scene.remove(b.mesh);bolts=[];
   for(const p of pulses)scene.remove(p.mesh);pulses=[];particleLife.fill(0);shardLife.fill(0);
-  Object.assign(state,{mode:'playing',wave:1,score:0,shield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,elapsed:0,playerX:0,playerY:0,combo:1});
+  Object.assign(state,{mode:'playing',wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});$('upgrade').hidden=true;upgradeOffers=[];
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;redBallIn=2+Math.random()*1.5;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.best;
   $('menu').hidden=true;$('reticle').hidden=false;setAim(width/2,height/2);spawn();notify('Level 1 · destroy every BETA',2);sound('wave');hud();$('scene').focus();
  }
@@ -303,6 +372,32 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave}${newBest?' · new best':''}\n${state.kills} BETA balls destroyed · ${state.penalties} ALPHA penalties · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`;$('results').style.whiteSpace='pre-line';$('results').hidden=false;
   $('start-run').textContent='Play again';$('start-run').hidden=false;$('resume-run').hidden=true;$('menu-hint').hidden=false;$('menu').hidden=false;$('reticle').hidden=true;hud();$('start-run').focus();
  }
+ // Speed caps out around level 27; past that, allow a slightly bigger swarm on screen.
+ const enemyCap=()=>18+Math.min(8,Math.max(0,Math.floor((state.wave-27)/5)));
+ function perkLevel(p){return state.perks[p.id];}
+ function offerUpgrades(){
+  const open=PERKS.filter(p=>perkLevel(p)<p.max);
+  for(let i=open.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[open[i],open[j]]=[open[j],open[i]];}
+  upgradeOffers=open.slice(0,3);
+  // Every perk maxed: skip the screen and warp straight on.
+  if(!upgradeOffers.length){beginWarp();return;}
+  state.mode='upgrade';clearInput();$('reticle').hidden=true;$('notice').hidden=true;noticeTime=0;
+  $('upgrade-title').textContent=`Level ${state.wave} cleared`;
+  const list=$('upgrade-options');list.replaceChildren();
+  upgradeOffers.forEach((p,i)=>{const b=document.createElement('button');b.className='upgrade-card';b.type='button';
+   const name=document.createElement('b');name.textContent=`${i+1} · ${p.name}`;const desc=document.createElement('span');desc.textContent=p.desc;const lvl=document.createElement('small');lvl.textContent=`Level ${perkLevel(p)} → ${perkLevel(p)+1} of ${p.max}`;
+   b.append(name,desc,lvl);b.onclick=()=>pickUpgrade(i);list.appendChild(b);});
+  $('upgrade').hidden=false;hud();list.firstChild.focus();
+ }
+ function pickUpgrade(i){
+  if(state.mode!=='upgrade'||!upgradeOffers[i])return;
+  const p=upgradeOffers[i];state.perks[p.id]++;
+  if(p.id==='shield'){state.maxShield++;state.shield=Math.min(state.maxShield,state.shield+1);}
+  if(p.id==='pulse'){state.pulseCap++;state.pulses=Math.min(state.pulseCap,state.pulses+1);}
+  upgradeOffers=[];$('upgrade').hidden=true;state.mode='playing';clearInput();$('reticle').hidden=false;$('scene').focus();sound('wave');
+  beginWarp(p.name);
+ }
+ function beginWarp(perkName){intermission=WARP_TIME;warpSounded=false;notify((perkName?perkName+' · ':'')+'shield +1 · pulse +1',1.1);hud();}
  function update(dt){
   state.elapsed+=dt;
   strafe=(keys.has('d')?1:0)-(keys.has('a')?1:0);
@@ -314,9 +409,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(intermission>0){
    intermission-=dt;const p=1-intermission/WARP_TIME;warp=smooth(.14,.36,p)*(1-smooth(.74,1,p));
    if(p>.14&&!warpSounded){warpSounded=true;notify(`Warp to level ${state.wave+1}`,1.8);sound('warp');}
-   if(intermission<=0){warp=0;state.wave++;quota=6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;state.shield=Math.min(5,state.shield+1);state.pulses=Math.min(3,state.pulses+1);notify(`Level ${state.wave} · faster, denser swarm`,2);sound('wave');}
+   if(intermission<=0){warp=0;state.wave++;quota=6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;state.shield=Math.min(state.maxShield,state.shield+1);state.pulses=Math.min(state.pulseCap,state.pulses+1);notify(`Level ${state.wave} · faster, denser swarm`,2);sound('wave');}
   }
-  else if(enemiesSpawned<quota){spawnIn-=dt;if(spawnIn<=0&&enemies.length<18){spawnNext();spawnIn=Math.max(.2,1.25-state.wave*.055);}}
+  else if(enemiesSpawned<quota){spawnIn-=dt;if(spawnIn<=0&&enemies.length<enemyCap()){spawnNext();spawnIn=Math.max(.2,1.25-state.wave*.055);}}
   const maxAlphas=Math.min(7,3+Math.floor((state.wave-1)/3));
   if(intermission<=0){redBallIn-=dt;if(redBallIn<=0&&redBalls.length<maxAlphas){spawnRedBall();redBallIn=Math.max(1.4,7-state.wave*.45)+Math.random()*2;}}
   for(let i=redBalls.length-1;i>=0;i--){const c=redBalls[i],p=c.sprite.position;p.x+=c.vx*dt;p.z+=c.vz*dt*(1+warp*14);p.y+=Math.sin(state.elapsed*1.3+c.phase)*dt*.8;c.sprite.rotation.y+=c.spin*dt;if(p.z>2||Math.abs(p.x)>TUBE_RADIUS+6)removeRedBall(c);}
@@ -325,20 +420,22 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    if(e.mesh.position.z<-18){e.targetX+=(camera.position.x-e.targetX)*Math.min(1,dt*3);e.targetY+=(camera.position.y-e.targetY)*Math.min(1,dt*3);}
    e.mesh.position.z+=e.speed*dt;const t=Math.min(1,Math.max(0,1-e.mesh.position.z/e.startZ));
    e.mesh.position.x=e.startX*(1-t)+e.targetX*t;e.mesh.position.y=e.startY*(1-t)+e.targetY*t;
+   // Zigzags weave hard at range and straighten out for the last stretch, so the dodge stays fair.
+   if(e.weave){const fade=Math.min(1,(1-t)*1.6);e.mesh.position.x+=Math.sin(state.elapsed*2.6+e.phase)*e.weave*fade;e.mesh.position.y+=Math.cos(state.elapsed*1.9+e.phase)*e.weave*.35*fade;}
    e.mesh.rotation.x+=dt*.45;e.mesh.rotation.y+=dt*.65;e.flash=Math.max(0,e.flash-dt);
-   e.mesh.material=e.flash>0?hitMaterial:blueMaterial;
+   e.mesh.material=e.flash>0?hitMaterial:e.baseMaterial;
    if(e.mesh.position.z>=-.8){const distance=Math.hypot(e.mesh.position.x-camera.position.x,e.mesh.position.y-camera.position.y);
-    if(distance<e.radius+1.3){state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(e.mesh.position,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage');notify('Shield hit',.6);}else notify('Dodged',.5);
+    if(distance<e.radius+1.3){state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(e.mesh.position,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage');notify('Shield hit',.6);}else if(distance<e.radius+4)notify('Dodged',.5);
     removeEnemy(e);if(state.shield<=0){gameover();break;}
    }
   }
-  if(state.mode==='playing'&&enemiesSpawned>=quota&&enemies.length===0&&intermission<=0){intermission=WARP_TIME;warpSounded=false;notify('Level cleared · shield +1 · pulse +1',1.1);}
-  if(state.elapsed-lastKill>3&&state.combo!==1)state.combo=1;hud();
+  if(state.mode==='playing'&&enemiesSpawned>=quota&&enemies.length===0&&intermission<=0)offerUpgrades();
+  if(state.elapsed-lastKill>comboWindow()&&state.combo!==1)state.combo=1;hud();
  }
  function effects(dt){
   if(state.mode!=='playing')warp=Math.max(0,warp-dt*2);
   const motion=!reduced.matches,travel=(state.mode==='playing'?18+state.wave*1.6:4)*(1+warp*(motion?22:8));
-  for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;if(b.recycled){const p=1-Math.max(0,b.life)/b.max;b.mesh.position.copy(b.start).lerp(b.end,Math.min(1,p));b.mesh.scale.setScalar(.34*(.7+.3*Math.sin(p*Math.PI)));}else b.mesh.scale.x=b.mesh.scale.z=.045*Math.max(0,b.life/b.max);if(b.life<=0){scene.remove(b.mesh);bolts.splice(i,1);}}
+  for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;if(b.recycled){const p=1-Math.max(0,b.life)/b.max;if(b.target){const live=b.red?redBalls.includes(b.target):enemies.includes(b.target);if(live)b.end.copy(b.red?b.target.sprite.position:b.target.mesh.position);}b.mesh.position.copy(b.start).lerp(b.end,Math.min(1,p));b.mesh.scale.setScalar(.34*(.7+.3*Math.sin(p*Math.PI)));}else b.mesh.scale.x=b.mesh.scale.z=.045*Math.max(0,b.life/b.max);if(b.life<=0){scene.remove(b.mesh);bolts.splice(i,1);if(b.recycled)landRecycled(b);}}
   for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.life-=dt;p.mesh.scale.multiplyScalar(1+dt*6);p.mesh.position.z-=dt*100;if(p.life<=0){scene.remove(p.mesh);pulses.splice(i,1);}}
   // Upload particles only while some are alive, plus one final frame that parks the last ones off-screen.
   let live=false;
@@ -389,6 +486,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   for(const e of enemies){
    projected.copy(e.mesh.position);projected.y+=e.radius+.55;projected.project(camera);
    const labelOwner=!e.group||e.group.members[0]===e;
+   if(e.maxHp>2&&e.shownHp!==e.hp){e.shownHp=e.hp;e.label.textContent=`${e.kind} · ${Math.max(0,e.hp)}/${e.maxHp}`;}
    const visible=state.mode==='playing'&&labelOwner&&projected.z<1&&projected.z>-1&&Math.abs(projected.x)<.9&&Math.abs(projected.y)<.8;
    placeLabel(e.label,visible,(projected.x*.5+.5)*width+12,(-projected.y*.5+.5)*height);
   }
@@ -449,6 +547,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  for(const name of ['pointerup','pointercancel','lostpointercapture'])$('touch-fire').addEventListener(name,()=>{touchFiring=false;});
  addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='p'||e.key==='Escape'){if(!e.repeat){state.mode==='playing'?pause():state.mode==='paused'?resume():null;}return;}
+  if(state.mode==='upgrade'){const n=Number(e.key);if(n>=1&&n<=3&&!e.repeat){e.preventDefault();pickUpgrade(n-1);}return;}
   if(state.mode!=='playing'||e.target.closest('input,textarea,[contenteditable="true"]'))return;
   if(e.key===' '&&e.target.closest('button,a'))return;
   const key=e.key.toLowerCase();if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown',' '].includes(key)){e.preventDefault();keys.add(key);if(key===' '){keyFiring=true;fire();}}
@@ -475,6 +574,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
     const part=cone.clone().applyMatrix4(pose.matrix);pos.set(part.attributes.position.array,i*n);nor.set(part.attributes.normal.array,i*n);part.dispose();}
    hairGeometry=new THREE.BufferGeometry();hairGeometry.setAttribute('position',new THREE.BufferAttribute(pos,3));hairGeometry.setAttribute('normal',new THREE.BufferAttribute(nor,3));cone.dispose();}
   hairMaterial=new THREE.MeshStandardMaterial({color:token('white'),emissive:token('accent'),emissiveIntensity:.16,roughness:.88,metalness:.04,flatShading:true});
+  zigMaterial=new THREE.MeshStandardMaterial({color:token('ball-blue'),emissive:token('cyan'),emissiveIntensity:.55,metalness:.35,roughness:.22});
+  seamGeometry=new THREE.TorusGeometry(1.02,.06,6,40);seamMaterial=new THREE.MeshBasicMaterial({color:token('gold')});
   redMaterial=new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.38,metalness:.28,roughness:.27});
   ballWireMaterial=new THREE.MeshBasicMaterial({color:token('white'),wireframe:true,transparent:true,opacity:.18});
   hitMaterial=new THREE.MeshBasicMaterial({color:token('white')});
@@ -523,7 +624,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  const screen=v=>{const p=v.clone().project(camera);return{x:(p.x*.5+.5)*width,y:(-p.y*.5+.5)*height};};
  const gameApi={get ready(){return ready;},get state(){return {...state};},get level(){return state.wave;},get quota(){return quota;},get warp(){return warp;},get weaponRank(){return weaponRank();},get weapon(){return weaponNames[weaponRank()];},
   get spawned(){return enemiesSpawned;},
-  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points}));},
+  get perks(){return {...state.perks};},get offers(){return upgradeOffers.map(p=>p.id);},
+  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points}));},
   get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:'ALPHA',...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size}));}};
  window.blueballs=gameApi;window.bluefall=gameApi;
 })();
