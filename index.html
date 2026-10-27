@@ -74,10 +74,41 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
 /* ==== CSS F ==== */
+#arena{--threat-left:0;--threat-right:0;--threat-top:0;--threat-bottom:0}
+.score-block,.wave-block{position:relative}
+.score-block{transform:perspective(900px) rotateY(9deg);transform-origin:left center}
+.wave-block{transform:perspective(900px) rotateY(-9deg);transform-origin:right center}
+.bottom-hud{--tilt:6deg;transform:perspective(900px) rotateX(var(--tilt));transform-origin:center bottom}
+.score-block::before,.wave-block::before,.bottom-hud::before{content:'';position:absolute;inset:-8px -12px;z-index:-1;pointer-events:none;border:1px solid color-mix(in srgb,var(--border) 40%,transparent);border-radius:6px;background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--white) 6%,transparent) 0 1px,transparent 1px 3px)}
+.hud.hud-hit{animation:hud-jolt .45s linear,hud-flicker .45s linear}.bottom-hud.hud-hit{animation:hud-jolt-b .45s linear,hud-flicker .45s linear}
+.hud-hit .score-block::before,.hud-hit .wave-block::before,.bottom-hud.hud-hit::before{animation:hud-border .45s linear}
+@keyframes hud-jolt{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(3px,-2px) rotate(1deg)}40%{transform:translate(-3px,2px) rotate(-1deg)}60%{transform:translate(2px,1px) rotate(.6deg)}80%{transform:translate(-1px,-1px) rotate(-.3deg)}}
+@keyframes hud-jolt-b{0%,100%{transform:perspective(900px) rotateX(var(--tilt)) translate(0,0) rotate(0)}20%{transform:perspective(900px) rotateX(var(--tilt)) translate(3px,-2px) rotate(1deg)}40%{transform:perspective(900px) rotateX(var(--tilt)) translate(-3px,2px) rotate(-1deg)}60%{transform:perspective(900px) rotateX(var(--tilt)) translate(2px,1px) rotate(.6deg)}80%{transform:perspective(900px) rotateX(var(--tilt)) translate(-1px,-1px) rotate(-.3deg)}}
+@keyframes hud-flicker{0%,100%{filter:brightness(1)}25%{filter:brightness(1.6)}55%{filter:brightness(.7)}80%{filter:brightness(1.2)}}
+@keyframes hud-border{0%,40%{border-color:var(--danger);box-shadow:0 0 10px color-mix(in srgb,var(--danger) 60%,transparent)}100%{border-color:color-mix(in srgb,var(--border) 40%,transparent);box-shadow:0 0 0 transparent}}
+#combo{display:inline-block;transform-origin:left center;transition:color .2s}#combo.combo-max{color:var(--white)}#combo.combo-pulse{animation:combo-pulse .22s ease-out}
+@keyframes combo-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}@keyframes combo-tint{0%,100%{color:var(--gold)}50%{color:var(--white)}}
+#score{transition:text-shadow .35s}#score.score-glow{animation:score-glow .35s ease-out}
+@keyframes score-glow{0%{text-shadow:0 0 14px var(--cyan),0 0 4px var(--white)}100%{text-shadow:0 0 0 transparent}}
+#glass{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 45% at 8% 6%,color-mix(in srgb,var(--white) 4%,transparent),transparent 70%)}
+#visor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--cyan) 35%,transparent))}
+.crack{opacity:0;transition:opacity .6s linear}.crack.on{opacity:1;transition-duration:.05s}
+.crack path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
+.crack .o{stroke:color-mix(in srgb,var(--white) 35%,transparent);stroke-width:1.2}.crack .i{stroke:color-mix(in srgb,var(--cyan) 50%,transparent);stroke-width:.5}
+.crack.on path{animation:crack-draw .12s linear}@keyframes crack-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#threat{position:absolute;inset:0;pointer-events:none}#threat i{position:absolute;opacity:0;--tc:color-mix(in srgb,var(--danger) 50%,var(--ball-blue))}
+#threat .tl{left:0;top:0;bottom:0;width:22%;opacity:calc(var(--threat-left)*.55);background:linear-gradient(to right,var(--tc),transparent)}
+#threat .tr{right:0;top:0;bottom:0;width:22%;opacity:calc(var(--threat-right)*.55);background:linear-gradient(to left,var(--tc),transparent)}
+#threat .tt{left:0;right:0;top:0;height:26%;opacity:calc(var(--threat-top)*.55);background:linear-gradient(to bottom,var(--tc),transparent)}
+#threat .tb{left:0;right:0;bottom:0;height:26%;opacity:calc(var(--threat-bottom)*.55);background:linear-gradient(to top,var(--tc),transparent)}
+@media(max-width:768px){.score-block{transform:perspective(900px) rotateY(3deg)}.wave-block{transform:perspective(900px) rotateY(-3deg)}.bottom-hud{--tilt:2deg}}
+@media(prefers-reduced-motion:reduce){.hud.hud-hit,.bottom-hud.hud-hit{animation:none}#combo.combo-pulse{animation-name:combo-tint}.crack{transition:none}.crack.on path{animation:none}}
 /* ==== END CSS F ==== */
 
 
 /* ==== CSS G ==== */
+#perf{position:absolute;left:24px;top:132px;margin:0;padding:7px 9px;font:11px/1.45 'JetBrains Mono',monospace;color:var(--cyan);background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:4px;pointer-events:none;white-space:pre;font-variant-numeric:tabular-nums}
+@media(max-width:768px){#perf{left:14px;top:124px;font-size:10px}}
 /* ==== END CSS G ==== */
 
 
@@ -116,10 +147,19 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
   <!-- ==== HTML F ==== -->
+  <div id="glass" aria-hidden="true"></div>
+  <div id="threat" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="tt"></i><i class="tb"></i></div>
+  <svg id="visor" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+   <g class="crack"><path class="o" pathLength="1" vector-effect="non-scaling-stroke" d="M100 18 L88 24 L79 22 L70 31 L62 30 M79 22 L74 12 L66 8 M70 31 L72 42 L66 51"/></g>
+   <g class="crack"><path class="o" pathLength="1" vector-effect="non-scaling-stroke" d="M0 82 L11 76 L19 79 L28 70 L36 72 M19 79 L21 90 L30 96 M28 70 L26 58 L33 49"/></g>
+   <g class="crack"><path class="o" pathLength="1" vector-effect="non-scaling-stroke" d="M100 74 L90 70 L84 77 L74 74 L66 82 M84 77 L86 88 L80 96 M74 74 L70 64"/></g>
+   <g class="crack"><path class="o" pathLength="1" vector-effect="non-scaling-stroke" d="M30 0 L33 9 L28 17 L34 24 L31 33 M28 17 L18 20 L10 28 M34 24 L43 26 L48 34"/></g>
+  </svg>
   <!-- ==== END HTML F ==== -->
 
 
   <!-- ==== HTML G ==== -->
+  <pre id="perf" aria-hidden="true" hidden></pre>
   <!-- ==== END HTML G ==== -->
 
 
@@ -644,10 +684,74 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION F: diegetic HUD and visor ====
+ // Class toggles happen on events only; removal is timed with raw seconds in postRender (no timers, no per-frame DOM writes).
+ {
+  const panels=[document.querySelector('.hud'),document.querySelector('.bottom-hud')],combo=$('combo'),score=$('score'),groups=[...document.querySelectorAll('#visor .crack')];
+  for(const g of groups)for(const p of [...g.children]){const q=p.cloneNode();q.setAttribute('class','i');g.appendChild(q);} // inner cyan line over the white one
+  let hitT=0,comboT=0,scoreT=0,missing=0,max5=false;
+  const cracks=()=>{const m=Math.max(0,state.maxShield-state.shield);if(m===missing)return;missing=m;groups.forEach((g,i)=>g.classList.toggle('on',i<m));};
+  on('onDamage',()=>{for(const p of panels)p.classList.remove('hud-hit');void panels[0].offsetWidth;for(const p of panels)p.classList.add('hud-hit');hitT=.45;});
+  on('onKill',()=>{
+   const pulse=state.combo>=3;combo.classList.remove('combo-pulse');score.classList.remove('score-glow');void combo.offsetWidth;
+   if(pulse){combo.classList.add('combo-pulse');comboT=.22;}score.classList.add('score-glow');scoreT=.35;
+  });
+  on('postUpdate',()=>{cracks();const m5=state.combo>=5;if(m5!==max5){max5=m5;combo.classList.toggle('combo-max',m5);}});
+  on('onMode',(m,prev)=>{if(m==='playing'&&(prev==='ready'||prev==='over'))cracks();});
+  on('postRender',raw=>{
+   if(hitT>0&&(hitT-=raw)<=0)for(const p of panels)p.classList.remove('hud-hit');
+   if(comboT>0&&(comboT-=raw)<=0)combo.classList.remove('combo-pulse');
+   if(scoreT>0&&(scoreT-=raw)<=0)score.classList.remove('score-glow');
+  });
+ }
  // ==== END F ====
 
 
  // ==== REGION G: perf overlay, debug API ====
+ // ?perf=1 or ?debug shows a stats box refreshed 4x/s from postRender; ?debug (or window.__BB_DEBUG__) arms the debug API, checked at call time.
+ const perfOn=/[?&]perf=1|[?&]debug/.test(location.search),debugOn=()=>/[?&]debug/.test(location.search)||window.__BB_DEBUG__===true;
+ if(perfOn){
+  const box=$('perf');let acc=0,frames=0,lastCursor=0;
+  box.hidden=false;
+  on('postRender',raw=>{
+   acc+=raw;frames++;if(acc<.25)return;
+   const n=Math.min(120,perf.frames);let sum=0;for(let i=0;i<n;i++)sum+=perf.last[i];
+   const fresh=Math.min(120,perf.cursor-lastCursor);let worst=0;for(let i=1;i<=fresh;i++){const v=perf.last[(perf.cursor-i)%120];if(v>worst)worst=v;}lastCursor=perf.cursor;
+   const info=renderer.info;
+   box.textContent=`avg ${(n?sum/n:0).toFixed(2)} ms  worst ${worst.toFixed(1)} ms  ${Math.round(frames/acc)} fps\nenemies ${liveEnemies()}  calls ${info.render.calls}  tris ${info.render.triangles}\ngeo ${info.memory.geometries}  tex ${info.memory.textures}  ts ${timeScale.toFixed(2)}  audio ${audio?audio.state:'off'}`;
+   acc=0;frames=0;
+  });
+ }
+ // Debug API. Every call funnels through the game's own functions so hooks and effects fire exactly as in play.
+ {
+  let standIn=null,fxPos=null;
+  on('onInit',()=>{standIn=new THREE.Vector3();fxPos=new THREE.Vector3();});
+  const nearest=()=>{let best=null;for(const e of enemies)if(!e.resolved&&(!best||e.mesh.position.z>best.mesh.position.z))best=e;return best;};
+  debugApi={
+   spawn(type='beta',x,y,z){if(!debugOn()||!ready)return -1;const e=x!==undefined&&y!==undefined&&z!==undefined?spawnBlueBall(false,null,0,0,type,{x,y,z,counted:false}):spawnBlueBall(false,null,0,0,type);return enemies.indexOf(e);},
+   damage(side=-1){
+    if(!debugOn()||!ready||state.mode!=='playing')return;
+    state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;fxPos.set(camera.position.x+side*2,camera.position.y,-3);burst(fxPos,token('danger'),22);
+    sound('damage',0,side);notify('Shield hit',.6);
+    let e=nearest();if(!e){standIn.set(camera.position.x+side*3,camera.position.y,-2);e={mesh:{position:standIn},radius:1,type:'beta'};}
+    emit('onDamage',e);if(state.shield<=0)gameover();hud();
+   },
+   setShield(n){if(!debugOn()||!ready)return;state.shield=Math.max(0,Math.min(state.maxShield,Math.floor(Number(n))||0));hud();},
+   kill(i){if(!debugOn()||!ready)return;const e=enemies[i];if(e&&!e.resolved)destroy(e);},
+   warp(){if(!debugOn()||!ready||state.mode!=='playing'||intermission>0)return;beginWarp();},
+   setMode(m){
+    if(!debugOn()||!ready||m===state.mode)return;
+    if(m==='playing'){if(state.mode==='paused')resume();else start();}
+    else if(m==='paused')pause();
+    else if(m==='over'){if(state.mode==='playing'||state.mode==='paused')gameover();}
+    else if(m==='upgrade'){if(state.mode==='playing')offerUpgrades();}
+   },
+   setQuality(tier){if(!debugOn())return;record.quality=tier;save();emit('onQuality',tier);},
+   key(k,down=true){if(!debugOn())return;$('scene').dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key:k,bubbles:true,cancelable:true}));},
+   contextLoss(){if(!debugOn()||!renderer)return;renderer.getContext().getExtension('WEBGL_lose_context')?.loseContext();},
+   get enemies(){return enemies.length;},get elapsed(){return state.elapsed;},
+   get hooks(){const o={};for(const k in hooks)o[k]=hooks[k].length;return o;}
+  };
+ }
  // ==== END G ====
 
 
