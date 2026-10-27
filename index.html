@@ -66,6 +66,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
 /* ==== CSS D ==== */
+.app.in-run header{display:none}.app.in-run{grid-template-rows:minmax(0,1fr)}
 /* ==== END CSS D ==== */
 
 
@@ -235,7 +236,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  let enemies=[],redBalls=[],bolts=[],pulses=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,redBallIn=0,intermission=0,warp=0,warpSounded=false;
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
  let arenaX=0,arenaY=0,lastShield=-1,lastVignette='',particlesLive=false,starTravel=0;
- let lastTime=0,particleCursor=0,lastHud='',lastSoundShot=-10,initialBest=record.best,shake=0,bank=0,strafe=0,handX=.78,baseFov=64;
+ let lastTime=0,particleCursor=0,lastHud='',lastSoundShot=-10,initialBest=record.best,shake=0,bank=0,strafe=0,handX=.78,baseFov=76;
  const particleCount=900,particleLife=new Float32Array(particleCount),particleVelocity=new Float32Array(particleCount*3);
  const shardLife=new Float32Array(SHARDS),shardAlive=new Uint8Array(SHARDS),shardPos=new Float32Array(SHARDS*3),shardVel=new Float32Array(SHARDS*3),shardRot=new Float32Array(SHARDS*3),shardSpin=new Float32Array(SHARDS*3),shardSize=new Float32Array(SHARDS*3);
  const backgroundColor={};
@@ -585,9 +586,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   for(const r of rings){r.position.z+=travel*dt;if(r.position.z>10)r.position.z-=260;}
   tubeUniforms.uScroll.value=(tubeUniforms.uScroll.value+travel*dt)%2800;tubeUniforms.uWarp.value=warp;tubeUniforms.uTime.value+=dt;
   bank+=((motion&&state.mode==='playing'?-strafe*.075:0)-bank)*Math.min(1,dt*6);
-  const ax=aim.x/width*2-1,ay=1-aim.y/height*2,bob=motion?Math.sin(state.elapsed*2.2)*.012:0;
+  const ax=aim.x/width*2-1,ay=1-aim.y/height*2;
   for(const h of hands){h.recoil*=Math.max(0,1-dt*14);h.flash*=Math.max(0,1-dt*22);
-   h.group.position.set(h.side*handX-strafe*.03,-.72+bob*h.side+h.recoil*.03,-1.6+h.recoil*.09);
+   h.group.position.set(h.side*handX-strafe*.03,-.72+h.recoil*.03,-1.6+h.recoil*.09);
    h.group.rotation.set(.16+ay*.26+h.recoil*.55,h.side*.07-ax*.32,h.side*-.08);
    h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.setScalar(.15+h.flash*.5);}
   hitFlash=Math.max(0,hitFlash-dt);$('reticle').classList.toggle('hit',hitFlash>0);
@@ -664,6 +665,56 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   outerLayers.push({points,travel,speed});
  }
  // ==== REGION A: camera rig ====
+ // A head on a body: the view turns toward the reticle, each shot kicks it back, impacts shove it away from the blast, and big hits freeze time briefly.
+ // The ray still goes through the reticle pixel of the turned camera, so aim stays exact. Reduced motion keeps the camera level and steady.
+ rig.jitter=false; // this spring replaces the legacy random jitter in frame()
+ let kickVel=0,shakeX=0,shakeY=0,shakeVX=0,shakeVY=0,pitchKick=0,pitchKickVel=0,lean=0,seenPenalties=0;
+ const KICK_DAMP=2*Math.sqrt(140),SHAKE_DAMP=2*Math.sqrt(90)*.7,SHAKE_MAX=.35;
+ // Shared with REGION D's mouse-look: rig.yaw/pitch (plus the damage snap) become real camera rotation before gameplay raycasts.
+ function applyLook(){camera.rotation.x=rig.pitch+(reduced.matches?0:pitchKick);camera.rotation.y=rig.yaw;}
+ // Shortest scale wins and the longest hold wins, so overlapping hits never extend or soften a freeze already running.
+ function hitStop(scale,hold){if(reduced.matches)hold*=.5;timeScale=timeScaleHold>0?Math.min(timeScale,scale):scale;timeScaleHold=Math.max(timeScaleHold,hold);}
+ function shove(x,y,mag){shakeVX+=x*mag*6;shakeVY+=y*mag*6;} // velocity impulse; the spring turns ~6 units/s into ~0.29 of displacement
+ function shoveAway(from,mag){
+  let dx=camera.position.x-from.x,dy=camera.position.y-from.y,n=Math.hypot(dx,dy);
+  if(n<.001){const a=Math.random()*6.283;dx=Math.cos(a);dy=Math.sin(a);n=1;}
+  dx/=n;dy/=n;const side=(Math.random()*2-1)*.2;shove(dx-dy*side,dy+dx*side,mag);
+ }
+ function resetRig(){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.yaw=rig.pitch=rig.roll=rig.kick=rig.fovPunch=0;rig.offset.set(0,0,0);shake=0;seenPenalties=state.penalties;}
+ on('onMode',(m,prev)=>{
+  if(m==='playing'&&(prev==='ready'||prev==='over'))resetRig();
+  else if(m==='over'||m==='ready'){resetRig();if(camera)applyLook();}
+  else if(m==='upgrade'){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=0;rig.kick=rig.fovPunch=0;rig.offset.set(0,0,0);}
+ });
+ on('onShot',()=>{if(reduced.matches)return;kickVel+=.9;if(rig.fovPunch<2.5)rig.fovPunch=Math.min(2.5,rig.fovPunch+.6);});
+ on('onKill',(e,pos,byPulse)=>{
+  const big=e.radius>1.65||e.type==='splitter'||e.hairy;
+  if(!reduced.matches)shoveAway(pos,(big?.9:.55)*Math.max(.35,Math.min(1,1+pos.z/150)));
+  if(big&&!byPulse)hitStop(.12,.055);
+ });
+ on('onDamage',e=>{if(!reduced.matches){shoveAway(e.mesh.position,1.1);pitchKickVel+=.62;}hitStop(.35,.09);});
+ on('onPulse',()=>{hitStop(.05,.12);if(!reduced.matches)rig.fovPunch=Math.min(5,rig.fovPunch+4);});
+ on('preUpdate',dt=>{
+  if(rig.lookMode==='reticle'){
+   if(reduced.matches)rig.yaw=rig.pitch=0;
+   else{const k=Math.min(1,dt*6);rig.yaw+=(-(aim.x/width*2-1)*.105-rig.yaw)*k;rig.pitch+=((1-aim.y/height*2)*.07-rig.pitch)*k;}
+  }
+  applyLook();
+ });
+ on('postUpdate',dt=>{
+  if(reduced.matches){rig.offset.set(0,0,0);rig.roll=rig.kick=rig.fovPunch=0;seenPenalties=state.penalties;return;}
+  if(state.penalties>seenPenalties){seenPenalties=state.penalties;const a=Math.random()*6.283;shove(Math.cos(a),Math.sin(a),.42);} // friendly fire has no hook
+  kickVel+=(-140*rig.kick-KICK_DAMP*kickVel)*dt;rig.kick+=kickVel*dt;
+  if(rig.kick>.08){rig.kick=.08;if(kickVel>0)kickVel=0;}else if(rig.kick<-.08)rig.kick=-.08;
+  shakeVX+=(-90*shakeX-SHAKE_DAMP*shakeVX)*dt;shakeVY+=(-90*shakeY-SHAKE_DAMP*shakeVY)*dt;shakeX+=shakeVX*dt;shakeY+=shakeVY*dt;
+  const mag=Math.hypot(shakeX,shakeY);if(mag>SHAKE_MAX){shakeX*=SHAKE_MAX/mag;shakeY*=SHAKE_MAX/mag;}
+  pitchKickVel+=(-90*pitchKick-SHAKE_DAMP*pitchKickVel)*dt;pitchKick+=pitchKickVel*dt;
+  rig.fovPunch*=Math.max(0,1-dt*18);
+  lean+=(-strafe*.02-lean)*Math.min(1,dt*6);
+  const t=state.elapsed,pant=state.shield<=1?2.5:1,jx=warp>0?(Math.random()-.5)*warp*.05:0,jy=warp>0?(Math.random()-.5)*warp*.05:0; // warp rumble, the old warp*.04 jitter
+  rig.offset.set(shakeX+Math.sin(t*.9)*.003*pant+jx,shakeY+Math.sin(t*1.7)*.006*pant+jy,rig.kick);
+  rig.roll=lean+shakeX*.15;shake=Math.min(1.15,Math.hypot(shakeX,shakeY)/SHAKE_MAX);
+ });
  // ==== END A ====
 
 
@@ -676,6 +727,62 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION D: presentation, dust, enemy light, mouse-look ====
+ // Fullscreen runs (header hidden), near-field dust streaks, a point light that follows the nearest ball onto the hands, and optional pointer-lock mouse-look.
+ try{const r=JSON.parse(localStorage.getItem(SAVE));record.mouselook=!!(r&&r.mouselook);}catch{record.mouselook=false;}
+ const DUST=260,DUST_NEAR=2,DUST_FAR=-34;
+ let dust,dustPos,dustX,dustY,dustZ,enemyLight,lookButton,locked=false;
+ const resetDust=(i,z)=>{const a=Math.random()*6.283,r=1.2+Math.random()*7.8;dustX[i]=Math.cos(a)*r;dustY[i]=Math.sin(a)*r;dustZ[i]=z;};
+ const LIGHT_NAME={splitter:'gold',zigzag:'cyan'};
+ on('onMode',m=>{
+  const app=document.querySelector('.app');app.classList.toggle('in-run',m==='playing'||m==='upgrade');
+  if(m!=='playing'){if(enemyLight)enemyLight.intensity=0;if(document.pointerLockElement)document.exitPointerLock();}
+ });
+ on('onInit',()=>{
+  dustX=new Float32Array(DUST);dustY=new Float32Array(DUST);dustZ=new Float32Array(DUST);dustPos=new Float32Array(DUST*6);
+  for(let i=0;i<DUST;i++)resetDust(i,DUST_FAR+Math.random()*(DUST_NEAR-DUST_FAR));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+  dust=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:token('accent'),transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));dust.frustumCulled=false;scene.add(dust);
+  // In the scene (not on the camera) so the light can sit on the ball; it exists from the first compile, so no shader recompiles mid-run.
+  enemyLight=new THREE.PointLight(colorOf(token('ball-blue')),0,30,1.8);scene.add(enemyLight);
+  lookButton=document.createElement('button');lookButton.type='button';lookButton.id='mouselook';lookButton.hidden=coarse.matches;
+  const sync=()=>{lookButton.textContent='Mouse look: '+(record.mouselook?'on':'off');lookButton.setAttribute('aria-pressed',String(record.mouselook));};sync();
+  lookButton.onclick=()=>{record.mouselook=!record.mouselook;save();sync();if(!record.mouselook&&document.pointerLockElement)document.exitPointerLock();};
+  $('pause').before(lookButton);
+  // Capture on window: while locked, clicks and movement belong to mouse-look, not to the cursor handlers on #scene (their clientX/Y are frozen).
+  addEventListener('pointerdown',e=>{
+   if(locked){if(e.button!==0||state.mode!=='playing')return;e.stopPropagation();e.preventDefault();setAim(width/2,height/2);pointerFiring=true;fire();return;}
+   if(record.mouselook&&state.mode==='playing'&&e.button===0&&$('scene').contains(e.target)){const p=$('scene').requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
+  },true);
+  addEventListener('pointermove',e=>{
+   if(!locked)return;e.stopPropagation();
+   rig.yaw=Math.max(-.6,Math.min(.6,rig.yaw-e.movementX*.0022));rig.pitch=Math.max(-.45,Math.min(.45,rig.pitch-e.movementY*.0022));
+  },true);
+  document.addEventListener('pointerlockchange',()=>{
+   locked=document.pointerLockElement===$('scene');rig.lookMode=locked?'mouse':'reticle';
+   if(locked){pointerFiring=false;setAim(width/2,height/2);}else if(state.mode==='playing')pause();
+  });
+ });
+ on('preUpdate',()=>{
+  if(!locked)return;
+  if(aim.x!==width/2||aim.y!==height/2)setAim(width/2,height/2);
+  applyLook(); // A's shared step: fire() raycasts through this rotation
+ });
+ on('postUpdate',()=>{
+  let near=null;
+  for(const e of enemies)if(!e.resolved&&(!near||e.mesh.position.z>near.mesh.position.z))near=e;
+  if(!near||near.mesh.position.z<=-26){enemyLight.intensity=0;return;}
+  const z=near.mesh.position.z,k=1+z/26;
+  enemyLight.position.copy(near.mesh.position);enemyLight.color.copy(colorOf(token(LIGHT_NAME[near.type]||'ball-blue')));enemyLight.intensity=55*k*k*(near.hairy?1.4:1);
+ });
+ on('preRender',raw=>{
+  const base=(state.mode==='playing'?18+state.wave*1.6:4),travel=base*(1+warp*(reduced.matches?8:22)),step=travel*.9*raw*timeScale,len=Math.min(6,(reduced.matches?base:travel)*.03);
+  const cx=camera.position.x,cy=camera.position.y;
+  for(let i=0;i<DUST;i++){
+   let z=dustZ[i]+step;if(z>DUST_NEAR){resetDust(i,DUST_FAR);z=DUST_FAR;}else dustZ[i]=z;
+   const k=i*6,x=cx+dustX[i],y=cy+dustY[i];dustPos[k]=dustPos[k+3]=x;dustPos[k+1]=dustPos[k+4]=y;dustPos[k+2]=z;dustPos[k+5]=z-len;
+  }
+  dust.geometry.attributes.position.needsUpdate=true;
+ });
  // ==== END D ====
 
 
