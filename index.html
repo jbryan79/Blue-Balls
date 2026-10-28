@@ -51,7 +51,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 .intro .description{color:var(--muted);font-size:15px;line-height:1.75;max-width:43ch;margin:0 auto 26px}.primary{background:var(--cyan);color:var(--bg);border-color:var(--cyan);min-width:180px;padding:14px 22px;font-weight:600}.primary:hover:not(:disabled){color:var(--bg);background:var(--accent);border-color:var(--accent)}
 .primary:disabled{background:var(--panel);color:var(--muted);border-color:var(--border)}
 .instructions{display:flex;justify-content:center;gap:22px;margin:26px auto 0;font-size:12px;color:var(--muted);line-height:1.8;flex-wrap:wrap}.instructions b{display:block;color:var(--ink);font-weight:500}
-.results{font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:15px;margin:22px 0;line-height:2}.overlay-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.menu-settings{margin-top:22px}.menu-settings small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}.menu-settings div{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.menu-settings button{font-size:12px;padding:7px 10px}
+.results{font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:15px;margin:22px 0;line-height:2}.overlay-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .touch-instructions{display:none}.subtle{font-size:12px;color:var(--muted);margin-top:20px;line-height:1.7}#error{background:var(--panel);color:var(--danger);font-size:13px;line-height:1.7;padding:16px;max-width:500px;margin:20px auto}
 /* ==== CSS A ==== */
 /* ==== END CSS A ==== */
@@ -129,7 +129,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 <div class="app">
  <header><h1>BLUE BALLS <span>Alpha vs Beta · First-person shooter</span></h1></header>
  <main id="arena" class="arena" aria-label="BLUE BALLS: Alpha vs Beta first-person shooter">
-  <div id="scene" tabindex="0" role="application" aria-label="3D shooter. Destroy blue BETA balls; clusters labeled BETAS score five times more. Red ALPHAS are friendly and cost 150 points if hit; right-click feeds an ALPHA so it grows a force field that deflects blue balls. Mouse or touch aims; hold to fire. Space fires, WASD moves, arrow keys aim, E uses a pulse, and P or Escape pauses."></div>
+  <div id="scene" tabindex="0" role="application" aria-label="3D shooter. Destroy blue BETA balls; clusters labeled BETAS score five times more. Red ALPHAS are friendly and cost 150 points if hit. Mouse or touch aims; hold to fire. Space fires, WASD moves, arrow keys aim, E uses a pulse, and P or Escape pauses."></div>
   <div id="vignette" aria-hidden="true"></div>
   <!-- ==== HTML A ==== -->
   <!-- ==== END HTML A ==== -->
@@ -173,15 +173,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   <div class="hud"><div class="score-block"><strong id="score">0</strong><span>Score · best <b id="best">0</b></span><div class="shield-wrap"><small>Shield</small><div id="shield" aria-label="5 of 5 shield"></div></div></div><div class="wave-block"><b id="wave">Level 1</b><span id="remaining">Ready for launch</span><span id="weapon-rank">Weapon 0 · Standard</span></div></div>
   <div class="toolbar"><button id="pulse" disabled>Pulse · 2</button><button id="sound" aria-pressed="false">Sound off</button><button id="pause" disabled>Pause</button></div>
   <div id="notice" role="status" hidden></div>
-  <div class="bottom-hud"><div><span class="combo" id="combo">×1</span><small id="combat-stats">0 BETA balls destroyed</small></div><p>Aim + hold to fire · Right-click feeds an ALPHA · WASD to dodge · ALPHA hit = −150<br>E pulse · P pause · Arrow keys aim</p><button id="touch-fire" disabled aria-label="Fire weapon">Fire</button></div>
+  <div class="bottom-hud"><div><span class="combo" id="combo">×1</span><small id="combat-stats">0 BETA balls destroyed</small></div><p>Aim + hold to fire · WASD to dodge · ALPHA hit = −150<br>E pulse · P pause · Arrow keys aim</p><button id="touch-fire" disabled aria-label="Fire weapon">Fire</button></div>
   <section class="overlay" id="menu" aria-label="Start or resume game"><div class="intro">
-   <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Alpha vs Beta. Destroy every BETA to clear the level. Single blue balls are labeled BETA; blue clusters are BETAS and pay 5× points. Red ALPHAS are friendly, so shooting one costs 150 points. Right-click an ALPHA to feed it: it grows a force field that bounces BETAS away, sometimes clean off the lane. Deflected balls score nothing, and a fat ALPHA is easy to hit by mistake. Every 50 kills upgrades your gun. At max rank, fight blue with blue: recycle BETA balls to take down BETAS. SPLITTERS break into three BETAS, ZIGZAGS weave as they close in, and from Level 5 the older, tougher HAIRY BLUE BALLS join the swarm. Your recycler's power grows as they do. Clear a level to pick an upgrade.</p>
+   <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Alpha vs Beta. Destroy every BETA to clear the level. Single blue balls are labeled BETA; blue clusters are BETAS and pay 5× points. Red ALPHAS are friendly, so shooting one costs 150 points. Every 50 kills upgrades your gun. At max rank, fight blue with blue: recycle BETA balls to take down BETAS. SPLITTERS break into three BETAS, ZIGZAGS weave as they close in, and from Level 5 the older, tougher HAIRY BLUE BALLS join the swarm. Your recycler's power grows as they do. Clear a level to pick an upgrade.</p>
    <div class="results" id="results" hidden></div>
    <div class="overlay-actions"><button class="primary" id="start-run" disabled>Loading…</button><button class="primary" id="resume-run" hidden>Resume run</button></div>
-   <div class="menu-settings" id="menu-settings" hidden><small>Settings</small><div id="menu-settings-row"></div></div>
-   <div class="instructions desktop-instructions"><span><b>Mouse + hold</b>Aim and fire</span><span><b>Right-click ALPHA</b>Feed it · force field</span><span><b>WASD / arrows</b>Dodge / aim</span><span><b>E / P</b>Pulse / pause</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
+   <div class="instructions desktop-instructions"><span><b>Mouse + hold</b>Aim and fire</span><span><b>WASD / arrows</b>Dodge / aim</span><span><b>E / P</b>Pulse / pause</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
    <div class="instructions touch-instructions"><span><b>Drag on the arena</b>Aim and fire</span><span><b>Pulse button</b>Clear blue balls</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
-   <p class="subtle" id="menu-hint">Five shield bars. Two pulse charges. Each red ball shot costs 150 points; right-click feeds one instead.<br>Your best score saves on this device.</p><div id="error" role="alert" hidden></div>
+   <p class="subtle" id="menu-hint">Five shield bars. Two pulse charges. Each red ball costs 150 points.<br>Your best score saves on this device.</p><div id="error" role="alert" hidden></div>
   </div></section>
   <section class="overlay" id="upgrade" aria-label="Choose an upgrade" hidden><div class="upgrade-panel">
    <h2 id="upgrade-title">Level cleared</h2><p>Pick one upgrade before the warp. Press 1, 2 or 3, or tap a card.</p>
@@ -213,8 +212,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  let record={best:0,sound:true,soundChosen:false};try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){record.best=Number.isFinite(r.best)&&r.best>=0?Math.floor(r.best):0;record.soundChosen=r.soundChosen===true;record.sound=record.soundChosen?r.sound===true:true;}}catch{}
  const WARP_TIME=3.4,SHARDS=480,FIREBALLS=12,INNER_STARS=800,TUBE_RADIUS=30;
  const freshPerks=()=>({rate:0,damage:0,bore:0,shield:0,pulse:0,pierce:0,combo:0});
- const state={mode:'ready',wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,feeds:0,deflects:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()};
- const hooks={onFeed:[],onDeflect:[],preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[]};
+ const state={mode:'ready',wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()};
+ const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[]};
  // A hook that throws is reported once and skipped, so one feature's bug cannot stop the frame loop.
  const on=(n,f)=>{hooks[n].push(f);return f;},emit=(n,a,b,c)=>{const l=hooks[n];for(let i=0;i<l.length;i++){try{l[i](a,b,c);}catch(err){if(!l[i].failed){l[i].failed=true;console.error('hook '+n+' failed:',err);}}}};
  let timeScale=1,timeScaleHold=0; // hit-stop: frame() multiplies dt by timeScale; hold is seconds remaining
@@ -237,7 +236,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   {id:'pulse',name:'Pulse Capacitor',max:2,desc:'+1 pulse now and +1 pulse capacity.'},
   {id:'combo',name:'Long Fuse',max:2,desc:'Combo lasts 1 second longer between kills.'}];
  let ready=false,renderer,scene,camera,tubeUniforms,streaks,streakPositions,innerStars,outerLayers=[],nebulae=[],particlePoints,particlePositions,particleColors;
- let geometry,blueMaterial,redMaterial,ballWireMaterial,blueGlow,redGlow,fieldMaterial,hitMaterial,hairGeometry,hairMaterial,ringGeometry,pulseMaterial,hands=[],boltGeometry,boltMaterial,glowTexture,zigMaterial,seamGeometry,seamMaterial,upgradeOffers=[];
+ let geometry,blueMaterial,redMaterial,ballWireMaterial,blueGlow,redGlow,hitMaterial,hairGeometry,hairMaterial,ringGeometry,pulseMaterial,hands=[],boltGeometry,boltMaterial,glowTexture,zigMaterial,seamGeometry,seamMaterial,upgradeOffers=[];
  let shardMesh,fireballs=[],shockwaves=[],flashLight,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
  let enemies=[],redBalls=[],bolts=[],pulses=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,redBallIn=0,intermission=0,warp=0,warpSounded=false;
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
@@ -296,8 +295,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    else if(kind==='warp'){noise(t,'bandpass',220,4200,1.3,.42,.7,.9,out);noise(t+1.5,'bandpass',4200,180,1.3,.32,.05,1.5,out);tone(t,'sine',70,560,.2,.6,1.2,out);}
    else if(kind==='nooo'){voice(t,330,128,1.25,[[620,430,6,1.7],[1050,760,8,2.3],[2550,2400,8,.8]],.7,.06,out);}
    else if(kind==='wave'){tone(t,'sine',880,1320,.16,.01,.3,out);}
-   else if(kind==='feed'){tone(t,'sine',arg<0?180:240,arg<0?260:520,.24,.01,.3,out);if(!(arg<0))tone(t+.04,'triangle',480,760,.12,.01,.16,out);}
-   else if(kind==='bounce'){tone(t,'triangle',380,120,.3,.002,.18,out);tone(t,'sine',140,70,.25,.003,.22,boom);}
   }catch{}
  }
 
@@ -320,7 +317,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   $('sound').textContent=record.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(record.sound));
  }
  function removeEnemy(e){scene.remove(e.mesh);e.label.remove();const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);if(e.group){const gi=e.group.members.indexOf(e);if(gi>=0)e.group.members.splice(gi,1);}}
- function removeRedBall(c){scene.remove(c.sprite);if(c.fieldMesh)scene.remove(c.fieldMesh);c.label.remove();const i=redBalls.indexOf(c);if(i>=0)redBalls.splice(i,1);}
+ function removeRedBall(c){scene.remove(c.sprite);c.label.remove();const i=redBalls.indexOf(c);if(i>=0)redBalls.splice(i,1);}
  function burst(position,color,count=25,force=1,life=.5){
   const c=colorOf(color);
   for(let i=0;i<count;i++){const n=particleCursor++%particleCount,k=n*3;particleLife[n]=life+Math.random()*.4;
@@ -365,8 +362,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   target.hp-=damage;hitFlash=.13;target.flash=.1;burst(point,token('white'),7);emit('onHit',target,point,damage);
   if(target.hp<=0)destroy(target);else sound('hit',0,panOf(point));
  }
- function bolt(start,end,target=null,damage=0,red=false,beam=false){
-  if(weaponRank()===5&&!beam){
+ function bolt(start,end,target=null,damage=0,red=false){
+  if(weaponRank()===5){
    const mesh=new THREE.Mesh(geometry,blueMaterial);mesh.scale.setScalar(.34);const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(1.5);mesh.add(glow);
    mesh.position.copy(start);scene.add(mesh);const duration=Math.max(.13,start.distanceTo(end)/230);bolts.push({mesh,life:duration,max:duration,start:start.clone(),end:end.clone(),recycled:true,target,damage,red});return;
   }
@@ -418,48 +415,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   burst(c.sprite.position,token('ball-red'),42,1.1,.65);if(!reduced.matches)shake=Math.max(shake,.42);
   sound('damage',0,panOf(c.sprite.position));notify('FRIENDLY FIRE · −150 points',1.2);removeRedBall(c);hud();
  }
- // Right-click feeds an ALPHA: it grows, slows down and raises a force field that shoves BETAS aside (a deflected ball scores nothing).
- // Feeding is free; the price is a fatter friendly body in your line of fire and walls that steal the kills your gun rank needs.
- const FEED_MAX=5,FEED_SIZE_CAP=3.4,LANE_OUT=24;
- let lastFeed=-10,lastBounceSound=-10;
- function feed(){
-  if(!ready||state.mode!=='playing'||state.elapsed-lastFeed<.22)return;
-  lastFeed=state.elapsed;aimVector.set(aim.x/width*2-1,1-aim.y/height*2);camera.updateMatrixWorld();raycaster.setFromCamera(aimVector,camera);
-  let best=null,bestD=Infinity;
-  for(const c of redBalls){sphere.center.copy(c.sprite.position);sphere.radius=(c.size+c.field*.5)*(coarse.matches?1.5:1.3);
-   const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(camera.position);if(d<bestD){bestD=d;best={c,point:p.clone()};}}}
-  const hand=hands[0];hand.recoil=.5;hand.flash=.6;hand.muzzle.getWorldPosition(muzzlePoint);
-  if(!best){raycaster.ray.at(150,tmp);bolt(muzzlePoint,tmp.clone(),null,0,false,true);sound('feed',-1);return;}
-  bolt(muzzlePoint,best.point,null,0,false,true);feedRedBall(best.c,best.point);
- }
- function feedRedBall(c,point){
-  if(!redBalls.includes(c))return;
-  const at=point||c.sprite.position;
-  if(c.feeds>=FEED_MAX){notify('ALPHA is full',.7);sound('hit',0,panOf(at));return;}
-  c.feeds++;state.feeds++;c.size=Math.min(FEED_SIZE_CAP,c.size*1.2+.1);c.field=.5+c.feeds*.45;c.vz=Math.max(.9,c.vz*.72);c.vx*=.7;
-  c.sprite.scale.setScalar(c.size);c.glow.scale.setScalar(3.1*c.size0); // the glow sprite inherits the body scale, so this keeps it linear in size rather than quadratic
-  if(!c.fieldMesh){c.fieldMesh=new THREE.Mesh(geometry,fieldMaterial);c.fieldMesh.add(new THREE.Mesh(geometry,ballWireMaterial));scene.add(c.fieldMesh);}
-  c.fieldPulse=1;c.label.textContent=`ALPHA · FED ×${c.feeds}`;
-  burst(at,token('ball-red'),16,.6,.45);sound('feed',0,panOf(at));
-  notify(c.feeds===1?'ALPHA fed · force field up':`ALPHA fed ×${c.feeds} · bigger wall`,.9);emit('onFeed',c);hud();
- }
- // Runs for an unresolved enemy once its path position (plus its running deflection) is set: a touch on a force field shoves it
- // sideways out of the field, gives it a lateral impulse that outlives the contact, and knocks it back along its path.
- function deflectEnemy(e,p){
-  for(const c of redBalls){if(!c.field)continue;const q=c.sprite.position,R=c.size+c.field+e.radius,dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z,d2=dx*dx+dy*dy+dz*dz;
-   if(d2>=R*R)continue;
-   const d=Math.sqrt(d2)||.001;let nx=dx/d,ny=dy/d;const lat=Math.hypot(nx,ny);
-   // A head-on contact (normal mostly along z) still has to slide off somewhere: pick a stable per-enemy direction.
-   if(lat<.25){nx=Math.cos(e.phase);ny=Math.sin(e.phase)*.6;const l=Math.hypot(nx,ny);nx/=l;ny/=l;}else{nx/=lat;ny/=lat;}
-   const push=Math.max(0,R-Math.hypot(dx,dy))*.6,imp=4+c.feeds*3;
-   e.dx+=nx*push;e.dy+=ny*push;p.x+=nx*push;p.y+=ny*push;e.dvx+=nx*imp;e.dvy+=ny*imp;
-   e.s=Math.max(0,e.s-(1.5+c.feeds*.8));e.bounceCool=.2;e.deflected=true;e.flash=.06;if(!reduced.matches)e.wobble=1;
-   c.fieldPulse=1;c.vx=Math.max(-4,Math.min(4,c.vx-nx*.35));
-   tmp.set(q.x+nx*(c.size+c.field),q.y+ny*(c.size+c.field),p.z);burst(tmp,token('ball-red'),8,.7,.35);
-   if(state.elapsed-lastBounceSound>.08){lastBounceSound=state.elapsed;sound('bounce',0,panOf(tmp));}
-   emit('onDeflect',e,c);return;
-  }
- }
  function pulse(){
   if(state.mode!=='playing'||state.pulses<=0||!liveEnemies())return;
   state.pulses--;emit('onPulse');for(const e of [...enemies])destroy(e,true);
@@ -491,7 +446,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   mesh.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(mesh);
   const kind=group?'BETAS':LABELS[type];
   const label=document.createElement('span');label.className='node-label'+(type==='hairy'?' hairy-ball':type==='splitter'?' splitter':type==='zigzag'?' zigzag':'');label.textContent=kind;$('labels').appendChild(label);
-  const e={mesh,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(72,13+state.wave*2.2)*(type==='zigzag'?.85:1),flash:0,phase:Math.random()*6.28,weave:type==='zigzag'?4.5+Math.random()*2:0,dx:0,dy:0,dvx:0,dvy:0,bounceCool:0,deflected:false};
+  const e={mesh,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(72,13+state.wave*2.2)*(type==='zigzag'?.85:1),flash:0,phase:Math.random()*6.28,weave:type==='zigzag'?4.5+Math.random()*2:0};
   enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();emit('onSpawn',e);return e;
  }
  function spawn(preview=false){spawnBlueBall(preview);}
@@ -523,35 +478,28 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const glow=new THREE.Sprite(redGlow);glow.scale.setScalar(size*3.1);sprite.add(glow);
   sprite.position.set(-side*(preview?9:12+Math.random()*8),(Math.random()-.5)*12,preview?-30:-48-Math.random()*42);scene.add(sprite);
   const label=document.createElement('span');label.className='node-label red-ball';label.textContent='ALPHA';$('labels').appendChild(label);
-  redBalls.push({sprite,glow,label,size,size0:size,feeds:0,field:0,fieldMesh:null,fieldPulse:0,vx:side*(1.4+Math.random()*2.4),vz:4.5+Math.random()*4+state.wave*.35,spin:(Math.random()-.5)*.9,phase:Math.random()*6,kind:'red'});
+  redBalls.push({sprite,label,size,vx:side*(1.4+Math.random()*2.4),vz:4.5+Math.random()*4+state.wave*.35,spin:(Math.random()-.5)*.9,phase:Math.random()*6,kind:'red'});
  }
  function start(){
   if(!ready)return;clearInput();for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);for(const b of bolts)scene.remove(b.mesh);bolts=[];
   for(const p of pulses)scene.remove(p.mesh);pulses=[];particleLife.fill(0);shardLife.fill(0);
-  Object.assign(state,{wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,feeds:0,deflects:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
+  Object.assign(state,{wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;redBallIn=2+Math.random()*1.5;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.best;
   $('menu').hidden=true;$('reticle').hidden=false;setAim(width/2,height/2);spawn();notify('Level 1 · destroy every BETA',2);sound('wave');hud();$('scene').focus();
- }
- // Settings toggles (Sound, Music, Mouse look, FX) are built by their regions in the toolbar; the pause panel borrows the same elements.
- const SETTINGS_IDS=['sound','music','mouselook','fx-tier'];
- function settingsInMenu(on){
-  const row=$('menu-settings-row'),box=$('menu-settings');
-  for(const id of SETTINGS_IDS){const b=$(id);if(!b)continue;if(on)row.appendChild(b);else $('pause').before(b);}
-  box.hidden=!on;
  }
  function pause(){
   if(state.mode!=='playing')return;setMode('paused');clearInput();$('menu-title').textContent='Paused';$('menu-description').textContent='Your shield and score are safe. Take a breath, then jump back in.';
   $('notice').hidden=true;noticeTime=0;
-  $('results').hidden=true;$('start-run').hidden=true;$('resume-run').hidden=false;$('menu-hint').hidden=true;settingsInMenu(true);for(const l of $('labels').children)l.hidden=true;$('menu').hidden=false;$('reticle').hidden=true;hud();$('resume-run').focus();
+  $('results').hidden=true;$('start-run').hidden=true;$('resume-run').hidden=false;$('menu-hint').hidden=true;$('menu').hidden=false;$('reticle').hidden=true;hud();$('resume-run').focus();
  }
- function resume(){if(state.mode!=='paused')return;setMode('playing');clearInput();settingsInMenu(false);$('menu').hidden=true;$('reticle').hidden=false;hud();$('scene').focus();}
+ function resume(){if(state.mode!=='paused')return;setMode('playing');clearInput();$('menu').hidden=true;$('reticle').hidden=false;hud();$('scene').focus();}
  function gameover(){
   setMode('over');clearInput();const newBest=state.score>initialBest;record.best=Math.max(record.best,state.score);save();
   $('notice').hidden=true;noticeTime=0;
   $('menu-title').textContent=newBest?'New high score':'Signal lost';
   $('menu-description').textContent='The BETAS broke through. Reload your reflexes and try to reach a higher level.';
-  $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave}${newBest?' · new best':''}\n${state.kills} BETA balls destroyed · ${state.penalties} ALPHA penalties · ${state.deflects} deflected by ALPHAS · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`;$('results').style.whiteSpace='pre-line';$('results').hidden=false;
-  settingsInMenu(false);$('start-run').textContent='Play again';$('start-run').hidden=false;$('resume-run').hidden=true;$('menu-hint').hidden=false;$('menu').hidden=false;$('reticle').hidden=true;hud();$('start-run').focus();
+  $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave}${newBest?' · new best':''}\n${state.kills} BETA balls destroyed · ${state.penalties} ALPHA penalties · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`;$('results').style.whiteSpace='pre-line';$('results').hidden=false;
+  $('start-run').textContent='Play again';$('start-run').hidden=false;$('resume-run').hidden=true;$('menu-hint').hidden=false;$('menu').hidden=false;$('reticle').hidden=true;hud();$('start-run').focus();
  }
  // Speed caps out around level 27; past that, allow a slightly bigger swarm on screen.
  const enemyCap=()=>18+Math.min(8,Math.max(0,Math.floor((state.wave-27)/5)));
@@ -599,9 +547,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   else if(enemiesSpawned<quota){spawnIn-=dt;if(spawnIn<=0&&liveEnemies()<enemyCap()){spawnNext();spawnIn=Math.max(.2,1.25-state.wave*.055);}}
   const maxAlphas=Math.min(7,3+Math.floor((state.wave-1)/3));
   if(intermission<=0){redBallIn-=dt;if(redBallIn<=0&&redBalls.length<maxAlphas){spawnRedBall();redBallIn=Math.max(1.4,7-state.wave*.45)+Math.random()*2;}}
-  for(let i=redBalls.length-1;i>=0;i--){const c=redBalls[i],p=c.sprite.position;p.x+=c.vx*dt;p.z+=c.vz*dt*(1+warp*14);p.y+=Math.sin(state.elapsed*1.3+c.phase)*dt*.8;c.sprite.rotation.y+=c.spin*dt;
-   if(c.fieldMesh){c.fieldPulse=Math.max(0,c.fieldPulse-dt*3);c.fieldMesh.position.copy(p);c.fieldMesh.scale.setScalar((c.size+c.field)*(1+.1*c.fieldPulse));c.fieldMesh.rotation.y-=dt*.25;}
-   if(p.z>2||Math.abs(p.x)>TUBE_RADIUS+6)removeRedBall(c);}
+  for(let i=redBalls.length-1;i>=0;i--){const c=redBalls[i],p=c.sprite.position;p.x+=c.vx*dt;p.z+=c.vz*dt*(1+warp*14);p.y+=Math.sin(state.elapsed*1.3+c.phase)*dt*.8;c.sprite.rotation.y+=c.spin*dt;if(p.z>2||Math.abs(p.x)>TUBE_RADIUS+6)removeRedBall(c);}
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],p=e.mesh.position;
    // A missed enemy was judged already: it coasts past the camera, untargetable and uncounted, then leaves.
    if(e.resolved){coastEnemy(e,dt);if(p.z>4)removeEnemy(e);continue;}
@@ -612,12 +558,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    p.x=e.startX*(1-t)+e.targetX*t;p.y=e.startY*(1-t)+e.targetY*t;
    // Zigzags weave hard at range and straighten out for the last stretch, so the dodge stays fair.
    if(e.weave){const fade=Math.min(1,(1-t)*1.6);p.x+=Math.sin(state.elapsed*2.6+e.phase)*e.weave*fade;p.y+=Math.cos(state.elapsed*1.9+e.phase)*e.weave*.35*fade;}
-   // Force-field deflection: the sideways impulse decays but the offset it built stays, so a bounced ball arrives off its line (or leaves the lane).
-   if(e.dvx||e.dvy){const drag=Math.max(0,1-dt*1.4);e.dvx*=drag;e.dvy*=drag;e.dx+=e.dvx*dt;e.dy+=e.dvy*dt;if(Math.abs(e.dvx)+Math.abs(e.dvy)<.02)e.dvx=e.dvy=0;}
-   p.x+=e.dx;p.y+=e.dy;
-   if(e.bounceCool>0)e.bounceCool-=dt;else if(redBalls.length)deflectEnemy(e,p);
-   if(e.deflected){const lx=p.x-camera.position.x,ly=p.y-camera.position.y;
-    if(lx*lx+ly*ly>LANE_OUT*LANE_OUT&&lx*e.dvx+ly*e.dvy>0){e.resolved=true;state.deflects++;e.vx=e.dvx;e.vy=e.dvy;e.vz=e.speed;notify('Deflected off the lane',.6);emit('onPass',e,Math.sign(lx)||1);continue;}}
    e.mesh.rotation.x+=dt*.45;e.mesh.rotation.y+=dt*.65;e.flash=Math.max(0,e.flash-dt);
    e.mesh.material=e.flash>0?hitMaterial:e.baseMaterial;
    if(dt>0){e.vx=(p.x-ox)/dt;e.vy=(p.y-oy)/dt;e.vz=(p.z-oz)/dt;}poseEnemy(e,dt);
@@ -677,7 +617,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function placeLabel(label,visible,x,y){if(label.hidden===visible)label.hidden=!visible;if(visible)label.style.transform=`translate3d(${x}px,${y}px,0)`;}
  function labels(){
   camera.updateMatrixWorld();
-  for(const c of redBalls){projected.copy(c.sprite.position);projected.y+=c.size+c.field+.45;projected.project(camera);
+  for(const c of redBalls){projected.copy(c.sprite.position);projected.y+=c.size+.45;projected.project(camera);
    const visible=state.mode==='playing'&&projected.z<1&&projected.z>-1&&Math.abs(projected.x)<.92&&Math.abs(projected.y)<.85;
    placeLabel(c.label,visible,(projected.x*.5+.5)*width-40,(-projected.y*.5+.5)*height-16);}
   for(const e of enemies){
@@ -1045,9 +985,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   $('pause').before(lookButton);
   // Capture on window: while locked, clicks and movement belong to mouse-look, not to the cursor handlers on #scene (their clientX/Y are frozen).
   addEventListener('pointerdown',e=>{
-   if(locked){if(state.mode!=='playing')return;
-    if(e.button===2){e.stopPropagation();e.preventDefault();setAim(width/2,height/2);feed();return;}
-    if(e.button!==0)return;e.stopPropagation();e.preventDefault();setAim(width/2,height/2);pointerFiring=true;fire();return;}
+   if(locked){if(e.button!==0||state.mode!=='playing')return;e.stopPropagation();e.preventDefault();setAim(width/2,height/2);pointerFiring=true;fire();return;}
    if(record.mouselook&&state.mode==='playing'&&e.button===0&&$('scene').contains(e.target)){const p=$('scene').requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
   },true);
   addEventListener('pointermove',e=>{
@@ -1264,11 +1202,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    },
    setShield(n){if(!debugOn()||!ready)return;state.shield=Math.max(0,Math.min(state.maxShield,Math.floor(Number(n))||0));hud();},
    kill(i){if(!debugOn()||!ready)return;const e=enemies[i];if(e&&!e.resolved)destroy(e);},
-   feed(i=0){if(!debugOn()||!ready)return;const c=redBalls[i];if(c)feedRedBall(c);},
-   // Advance the simulation synchronously (n fixed steps of dt seconds) so a test does not depend on requestAnimationFrame pacing.
-   step(dt=.04,n=1){if(!debugOn()||!ready||state.mode!=='playing')return;for(let k=0;k<n&&state.mode==='playing';k++){update(Math.max(0,Math.min(.04,dt)));effects(dt,dt);labels();}},
-   // A still ALPHA at x,y,z (no drift) when coordinates are given, so a deflection can be set up deterministically.
-   spawnRed(x,y,z){if(!debugOn()||!ready)return -1;spawnRedBall(false);const c=redBalls[redBalls.length-1];if(x!==undefined&&y!==undefined&&z!==undefined){c.sprite.position.set(x,y,z);c.vx=0;c.vz=0;}return redBalls.length-1;},
    warp(){if(!debugOn()||!ready||state.mode!=='playing'||intermission>0)return;beginWarp();},
    setMode(m){
     if(!debugOn()||!ready||m===state.mode)return;
@@ -1290,11 +1223,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  $('start-run').onclick=start;$('resume-run').onclick=resume;$('pause').onclick=pause;$('pulse').onclick=pulse;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
  addEventListener('scroll',locateArena,{passive:true});
  $('scene').addEventListener('pointermove',e=>setAim(e.clientX-arenaX,e.clientY-arenaY));
- // Right button feeds the ALPHA under the cursor (one feed per click); the context menu stays off during a run so it never swallows the click.
- $('scene').addEventListener('contextmenu',e=>{if(state.mode==='playing')e.preventDefault();});
- $('scene').addEventListener('pointerdown',e=>{if(state.mode!=='playing')return;
-  if(e.button===2){e.preventDefault();setAim(e.clientX-arenaX,e.clientY-arenaY);feed();return;}
-  if(e.button!==0)return;e.preventDefault();setAim(e.clientX-arenaX,e.clientY-arenaY);pointerFiring=true;$('scene').setPointerCapture(e.pointerId);fire();});
+ $('scene').addEventListener('pointerdown',e=>{if(e.button!==0||state.mode!=='playing')return;e.preventDefault();setAim(e.clientX-arenaX,e.clientY-arenaY);pointerFiring=true;$('scene').setPointerCapture(e.pointerId);fire();});
  const stopPointer=()=>{pointerFiring=false;};$('scene').addEventListener('pointerup',stopPointer);$('scene').addEventListener('pointercancel',stopPointer);$('scene').addEventListener('lostpointercapture',stopPointer);
  $('touch-fire').addEventListener('pointerdown',e=>{if(state.mode!=='playing')return;e.preventDefault();touchFiring=true;e.currentTarget.setPointerCapture(e.pointerId);fire();});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])$('touch-fire').addEventListener(name,()=>{touchFiring=false;});
@@ -1334,7 +1263,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   hitMaterial=new THREE.MeshBasicMaterial({color:token('white')});
   blueGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-blue'),transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false});
   redGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-red'),transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false});
-  fieldMaterial=new THREE.MeshBasicMaterial({color:token('ball-red'),transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false});
   boltGeometry=new THREE.CylinderGeometry(1,1,1,6,1,true);boltMaterial=new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
   // The transparent tube: scrolling grid ribs and light bands, faded by depth, so the stars outside show through.
   tubeUniforms={uScroll:{value:0},uWarp:{value:0},uTime:{value:0},uLine:{value:new THREE.Color(token('cyan'))},uGlow:{value:new THREE.Color(token('tunnel'))},uBand:{value:new THREE.Color(token('accent'))}};
@@ -1379,8 +1307,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  const gameApi={get ready(){return ready;},get state(){return {...state};},get level(){return state.wave;},get quota(){return quota;},get warp(){return warp;},get weaponRank(){return weaponRank();},get weapon(){return weaponNames[weaponRank()];},
   get spawned(){return enemiesSpawned;},
   get perks(){return {...state.perks};},get offers(){return upgradeOffers.map(p=>p.id);},
-  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,deflected:!!e.deflected,...screen(e.mesh.position),wx:e.mesh.position.x,wy:e.mesh.position.y,z:e.mesh.position.z,radius:e.radius,points:e.points}));},
-  get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:c.label.textContent,...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size,feeds:c.feeds,field:c.field}));},
+  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points}));},
+  get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:'ALPHA',...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size}));},
   get perf(){const n=Math.min(120,perf.frames);let s=0;for(let i=0;i<n;i++)s+=perf.last[i];return {frames:perf.frames,avgMs:n?s/n:0,worstMs:perf.worst,drawCalls:renderer?renderer.info.render.calls:0};},
   resetPerf(){perf.frames=0;perf.ms=0;perf.worst=0;perf.last.fill(0);perf.cursor=0;},
   get timeScale(){return timeScale;},get rig(){return {...rig,offset:rig.offset?rig.offset.toArray():[0,0,0]};},

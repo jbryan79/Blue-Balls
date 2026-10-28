@@ -32,21 +32,8 @@
   else log(true,'debug: API not installed yet (skipped)');
   await sleep(1500);
   const p=api.perf;log(p.frames>=3,'perf: '+p.frames+' frames, avg '+p.avgMs.toFixed(2)+' ms, worst '+p.worstMs.toFixed(1)+' ms, draw calls '+p.drawCalls+' (headless software GPU; informational)');
-  // Feed mechanic (needs the debug API): a still ALPHA fed twice grows and raises a field; a BETA sent straight at it gets shoved off its line.
-  if(api.debug&&typeof api.debug.feed==='function'){
-   const ri=api.debug.spawnRed(0,0,-30),r0=api.redBalls[ri].radius;api.debug.feed(ri);api.debug.feed(ri);await sleep(60);
-   const r=api.redBalls[ri];log(!!r&&r.feeds===2&&r.radius>r0&&r.field>0,'feed: ALPHA fed twice, radius '+r0.toFixed(2)+' -> '+(r?r.radius.toFixed(2):'?')+', field '+(r?r.field.toFixed(2):'?')+', label '+(r?r.label:'?'));
-   // Spawned just outside the shell (contact is at about z -34 to -35) and stepped synchronously: under headless virtual time
-   // requestAnimationFrame barely fires, so the simulation is advanced with debug.step instead of waiting on the clock.
-   const before=api.targets.filter(t=>t.deflected).length;api.debug.spawn('beta',.3,0,-35.5);
-   let bounced=null,steps=0;for(;steps<40&&!bounced;steps++){api.debug.step(.04,1);bounced=api.targets.find(t=>t.deflected)||null;}
-   log(!!bounced&&api.targets.filter(t=>t.deflected).length>before,'deflect: BETA bounced off the fed ALPHA'+(bounced?' (lateral '+Math.hypot(bounced.wx,bounced.wy).toFixed(1)+' units at z '+bounced.z.toFixed(1)+' after '+steps+' steps)':' (none deflected after '+steps+' steps)'));
-  }else log(true,'feed: debug API not installed (skipped)');
   d.getElementById('pause').click();await sleep(100);log(api.state.mode==='paused','pause: mode is paused (got '+api.state.mode+')');
-  const labelsEl=d.getElementById('labels');log([...labelsEl.children].every(l=>l.hidden),'pause: all '+labelsEl.children.length+' enemy labels hidden behind the pause panel');
-  log(d.getElementById('menu-settings-row').contains(d.getElementById('sound'))&&!d.getElementById('menu-settings').hidden,'pause: settings toggles moved into the pause panel');
   d.getElementById('resume-run').click();await sleep(100);log(api.state.mode==='playing','resume: mode is playing (got '+api.state.mode+')');
-  log(d.querySelector('.toolbar').contains(d.getElementById('sound'))&&d.getElementById('menu-settings').hidden,'resume: settings toggles back in the toolbar');
   d.getElementById('sound').click();await sleep(50);d.getElementById('sound').click();log(true,'sound: toggle off/on did not throw');
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}
