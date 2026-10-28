@@ -23,6 +23,27 @@ if not tag.search(html):
 inline = "<script>/*\n" + licence + "\n*/\n" + three + "\n</script>"
 single = tag.sub(lambda _: inline, html, count=1)
 
+
+def minify_script(src: str) -> str:
+    """Strip whole-line comments, blank lines and indentation from the inline game script.
+
+    No renaming and no joining of lines, so strings, regex literals and template
+    literals are untouched (the game script has no multi-line literals)."""
+    out = []
+    for line in src.split("\n"):
+        s = line.strip()
+        if not s or s.startswith("//"):
+            continue
+        out.append(s)
+    return "\n".join(out)
+
+
+game = re.compile(r"(<script>\n)(\(\(\) => \{[\s\S]*?\n\}\)\(\);)(\n</script>)")
+m = game.search(single)
+if not m:
+    raise SystemExit("could not find the inline game script in index.html")
+single = single[: m.start(2)] + minify_script(m.group(2)) + single[m.end(2):]
+
 out_html = DIST / "Blue Balls.html"
 out_html.write_text(single, encoding="utf-8")
 
