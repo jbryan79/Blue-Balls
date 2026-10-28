@@ -27,6 +27,14 @@ Open `index.html` directly or serve this folder with a local static server (for 
 
 Controls: mouse + hold or touch-drag to aim and fire; WASD to dodge; arrows to aim; E to pulse; P or Escape to pause. The pulse destroys all active blue targets, including HAIRY BLUE BALLS, and never affects ALPHAS. On mobile, use the Fire, Pulse, and Pause buttons.
 
+## Android
+
+`python build-android.py` produces `dist/BlueBalls.apk`, a sideloadable app: a full-screen WebView that runs this same `index.html` and `vendor/three.min.js` from the APK assets, locked to portrait, system bars hidden, screen kept on. The Back button pauses a running game and otherwise leaves the app. Best score and settings persist in the WebView's local storage.
+
+It needs a JDK 17+ and an Android SDK with one `build-tools` and one `platforms` package (`sdkmanager "build-tools;35.0.0" "platforms;android-35"`); the script finds them through `JAVA_HOME`, `ANDROID_HOME` or the default install folders and drives `aapt2`, `javac`, `d8`, `zipalign` and `apksigner` directly, so no Gradle or Android Studio is involved. The version code is the commit count, so each new build installs over the last. The signing key `android/keystore/blueballs.jks` is created on the first build and is not committed; keep it, because a phone only updates an app when the new APK carries the same key (otherwise uninstall first). Minimum Android 8.0.
+
+To install: send the APK to the phone (email, Drive, USB), open it, and allow installs from that source when asked. Nothing is uploaded to a store.
+
 ## QA and debugging
 
 - `?perf=1` shows a live stats box (frame avg/worst ms, FPS, enemies, draw calls, triangles, memory, time scale, audio state).

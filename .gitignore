@@ -1,3 +1,5 @@
 ﻿.claude/
 *.patch
 dist/
+build/
+android/keystore/
