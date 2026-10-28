@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BLUE BALLS Android wrapper: one full-screen WebView that loads index.html from the APK assets. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jab.blueballs">
+  <application
+    android:label="@string/app_name"
+    android:icon="@mipmap/ic_launcher"
+    android:theme="@style/Theme.BlueBalls"
+    android:hardwareAccelerated="true"
+    android:allowBackup="true">
+    <activity
+      android:name=".MainActivity"
+      android:exported="true"
+      android:screenOrientation="portrait"
+      android:launchMode="singleTask"
+      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
