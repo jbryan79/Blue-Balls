@@ -8,8 +8,24 @@ Branch `worktree-task-variants`. The worktree was created at `877364f`, behind `
 All four variants live in `// ==== REGION L: blue ball variants ====` and register through `registerVariant`. They share one tick and one
 `reset()`, and a frame guard makes the shared tick run only once per frame.
 
-- **Pools.** Every ball kind has one `InstancedMesh` over fixed typed arrays: primary 48, seekers 160, orbiters 128, minis 64, hives 3 and
-  rain drops 4×18. Slots are reused, and the mesh `count` follows the highest live slot. Nothing is allocated per frame: no vectors, arrays or
+- **Pools.** Every ball kind has one `InstancedMesh` over fixed typed arrays: primary 128, seekers 320, orbiters 400, minis 128, hives 3 and
+  rain drops 4×18.
+- **Pool sizing** (follow-up item 3). Every ball pool is **sized so it cannot fill at the top fire rate**. That rate is Trigger Tuning III
+  plus Hair Trigger ×3, a .0375 s cooldown or 26.7 shots/s. Punch-Through ×2 calls `fire()` for up to 3 targets, so up to 80 calls/s. Flight
+  time is at most .65 s.
+
+  | pool | worst case | size |
+  |---|---|---:|
+  | primary | Sweaty's 2 balls × 80/s × .61 s = 98 | 128 |
+  | seekers | 4 × 80/s × .9 s = 288 | 320 |
+  | orbiters | 3 × 80/s × (.65 s riding + 1.0 s chasing) = 396 | 400 |
+  | minis | one at once per new hive (≤ 80/s) plus 3 hives × 5/s, × 1.0 s = 95 | 128 |
+
+  To make the orbiter bound fit, their chase life was cut from 1.6 s to 1.0 s (70 units of travel, well past the 25-unit search range).
+  The primary pool also keeps its graceful fallback as a safety net. Hives (3) and rain columns (4) are hard caps by design: the oldest one
+  ends early. The arithmetic sits in a comment above the constants. It is not tested at the true max rate, because there is no debug helper
+  for in-run perks; the harness peaks at the default rate were 4/128, 40/320, 30/400 and 5/128.
+- Slots are reused, and the mesh `count` follows the highest live slot. Nothing is allocated per frame: no vectors, arrays or
   closures in the tick, and nearest-target searches write into fixed slots. Each mesh starts with one zero-size instance, so the menu frames
   compile its shader before the first shot. `reset()` (called by the core's `start()`) empties every pool, hive and rain column.
 - **Primary ball.** Same speed and target tracking as the Recycler ball (`max(.13, dist/230)` s). It lands through
@@ -38,7 +54,10 @@ All four variants live in `// ==== REGION L: blue ball variants ====` and regist
   - `spawnAlpha(x,y,z,vx)`: a parked ALPHA.
   - `alphas`: ALPHA positions, moods and labels.
 - **Two small core touches** (outside REGION L, each with an "In plain words" line):
-  - The HUD weapon line names the equipped variant at max rank (`Weapon MAX · Hive Ball · Power 2`) instead of always "Recycler".
+  - The HUD weapon line names the equipped variant at max rank (`Weapon MAX · Hive Ball · Power 2`) instead of always "Recycler". The
+    name is cached in `hudVariant` and only looked up when the equipped id changes. `hud()` is signature-gated, but the signature changes
+    on every score or kill, so the cache avoids a `STORE_ITEMS.find` on each redraw.
+  - The zero-size warm-up beside `mesh()` in REGION L now has its own "In plain words" lines.
   - Enemy HP labels round up (`Math.ceil`), because child and rain damage is fractional (e.g. 0.6) and the label would otherwise show
     long decimals.
 
@@ -59,6 +78,11 @@ All four variants live in `// ==== REGION L: blue ball variants ====` and regist
 - `node qa/check.js`, two runs in a row on the final code:
   - run 1: `exit 0 · 188 PASS · 0 FAIL`
   - run 2: `exit 0 · 188 PASS · 0 FAIL`
+  - After the follow-up (pool resize, orbiter chase 1.0 s, HUD cache, warm-up plain words), two more runs in a row:
+    - run 3: `exit 0 · 188 PASS · 0 FAIL`
+    - run 4: `exit 0 · 188 PASS · 0 FAIL`
+
+    The damage lines were identical in runs 3 and 4.
   (162 existing checks plus 26 new; the console check reports no page errors.)
 - New harness checks (all stepped with `debug.tick`; natural spawns stopped with `variants.arena()`; parked custom/uncounted test balls):
   - **Each variant fires:** 200 rank-5 shots each with no page errors and no failed variant. Peak pool use:
@@ -79,7 +103,7 @@ All four variants live in `// ==== REGION L: blue ball variants ====` and regist
     |---|---:|---:|
     | Recycler | 12.2 | 2.22 |
     | Five-Spread | 31.0 | 3.61 |
-    | Orbiter | 36.7 | 3.89 |
+    | Orbiter | 35.8 (36.7 before the chase life went to 1.0 s) | 3.89 |
     | Hive | 23.8 | 2.78 |
     | Sweaty | 21.8 | 3.61 |
 
@@ -96,7 +120,7 @@ All four variants live in `// ==== REGION L: blue ball variants ====` and regist
 
 ## Open or uncertain
 
-- **First Hive Ball use hitch (SwiftShader):** one 190–255 ms frame early in the first Hive run of a session. Seen with sound on in 5 of 5
+- **First Hive Ball use hitch (SwiftShader):** one 190–255 ms frame early in the first Hive run of a session. Seen with sound on in 5 of 6 (absent in the post-resize re-run)
   sessions and with sound off in 1 of 3. It never repeats in the same session, and the cause is not isolated. The zero-size warm-up should
   rule out its own shaders. Not measured on a real GPU; worth a check with DevTools Performance on desktop and Android.
 - **Not measured on devices:** desktop FX ultra and Android FX low with Hive Balls and 4 TRAITORS (`qa/smoke.md` item 33). The headless

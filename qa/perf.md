@@ -88,12 +88,24 @@ Sound off (`BB_MUTE=1`):
 | Hive Ball | 1.02 | 1.6 | 10.2 | 146.8 | 3 | 3 |
 | Sweaty Balls | 1.16 | 4.4 | 10.0 | 151.0 | 4 | 0 |
 
+Re-run after the pool resize (primary 128, seekers 320, orbiters 400, minis 128; orbiter chase life 1.0 s), sound on, default order:
+
+| weapon | CPU avg ms | CPU worst ms | fps | frame gap p95 ms | TRAITORS live (min) | hives (max) |
+|---|---:|---:|---:|---:|---:|---:|
+| Recycler | 1.51 | 5.7 | 9.8 | 151.8 | 4 | 0 |
+| Five-Spread | 1.52 | 6.9 | 10.2 | 146.6 | 3 | 0 |
+| Orbiter | 1.63 | 3.4 | 9.6 | 156.3 | 2 | 0 |
+| Hive Ball | 1.46 | 2.6 | 10.2 | 148.7 | 3 | 3 |
+| Sweaty Balls | 1.33 | 6.8 | 9.6 | 154.9 | 4 | 0 |
+
+The bigger pools cost nothing measurable. The mesh `count` follows the highest live slot, so empty capacity is never drawn or walked.
+
 "TRAITORS live (min)" is sampled after the frame, so a TRAITOR killed by a child ball that frame shows as 3. Each frame starts with 4.
 
 - **Steady state:** every variant costs about the same as the Recycler (1.0–1.7 ms CPU per frame) with 4 TRAITORS and, for the Hive, 3
   live hives. The pools draw 6 instanced meshes (primary, seekers, orbiters, minis, hives, rain drops) with no per-frame allocation.
 - **One-off hitch on the first Hive Ball use (open):** the first few seconds of the first Hive run in a session show one long frame
-  (190–255 ms). With sound on it appeared in 5 of 5 sessions, including one where the Hive ran first. With sound off it appeared in 1 of 3
+  (190–255 ms). With sound on it appeared in 5 of 6 sessions, including one where the Hive ran first; it did not appear in the post-resize re-run. With sound off it appeared in 1 of 3
   sessions (`BB_MUTE=1 BB_ORDER=recycler,hive,hive`: 203 ms, then 5.5 ms). It never repeats on a second or third Hive run in the same session. The cause is not isolated. Shader warm-up is ruled out as far
   as tested: every instanced mesh is drawn once, zero-size, behind the menu. Not yet measured on a real GPU, where it may be much shorter.
 - Before the pixel ratio was settled, the first two variant rows also showed 400–700 ms frames. Those were the adaptive pixel ratio stepping
