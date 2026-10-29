@@ -93,6 +93,11 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 /* ==== END CSS J ==== */
 
 /* ==== CSS K ==== */
+/* In plain words: this gives TRAITORS their own look. Their name tag is lime green, so you can tell it from the red ALPHA tag without reading,
+   and the tag is bold and underlined with dots. The small line on the start menu uses the same green. */
+:root{--traitor:#c6ff5e}
+.node-label.traitor{color:var(--traitor);font-weight:700;letter-spacing:.09em;text-decoration:underline dotted;text-underline-offset:3px}
+.traitor-note{color:var(--traitor);margin-top:10px}
 /* ==== END CSS K ==== */
 
 
@@ -169,7 +174,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 <div class="app">
  <header><h1>BLUE BALLS <span>Alpha vs Beta · First-person shooter</span></h1></header>
  <main id="arena" class="arena" aria-label="BLUE BALLS: Alpha vs Beta first-person shooter">
-  <div id="scene" tabindex="0" role="application" aria-label="3D shooter. Destroy blue BETA balls; clusters labeled BETAS score five times more. Red ALPHAS are friendly and cost 150 points if hit. Mouse or touch aims; hold to fire. Space fires, WASD moves, arrow keys aim, E uses a pulse, and P or Escape pauses."></div>
+  <div id="scene" tabindex="0" role="application" aria-label="3D shooter. Destroy blue BETA balls; clusters labeled BETAS score five times more. Red ALPHAS are friendly and cost 150 points if hit. From Level 9, TRAITORS start red with a green label and a blue glow but are enemies: shoot them while red or flashing for triple points, before they turn blue and attack. They never cost points. Mouse or touch aims; hold to fire. Space fires, WASD moves, arrow keys aim, E uses a pulse, and P or Escape pauses."></div>
   <div id="vignette" aria-hidden="true"></div>
   <!-- ==== HTML A ==== -->
   <!-- ==== END HTML A ==== -->
@@ -249,7 +254,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    <div class="overlay-actions"><button class="primary" id="start-run" disabled>Loading…</button><button class="primary" id="resume-run" hidden>Resume run</button><button id="exit-run" hidden>Exit run</button></div>
    <div class="instructions desktop-instructions"><span><b>Mouse + hold</b>Aim and fire</span><span><b>WASD / arrows</b>Dodge / aim</span><span><b>E / P</b>Pulse / pause</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
    <div class="instructions touch-instructions"><span><b>Drag on the arena</b>Aim and fire</span><span><b>Pulse button</b>Clear blue balls</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
-   <p class="subtle" id="menu-hint">Five shield bars. Two pulse charges. Each red ball costs 150 points.<br>Your best score saves on this device.</p><div id="error" role="alert" hidden></div>
+   <p class="subtle" id="menu-hint">Five shield bars. Two pulse charges. Each red ball costs 150 points.<br>Your best score saves on this device.</p>
+   <!-- In plain words: one line on the start menu that warns about TRAITORS, the red balls that turn into enemies from Level 9. -->
+   <p class="subtle traitor-note" id="traitor-note">TRAITORS start red but are enemies. Shoot them before they turn blue.</p><div id="error" role="alert" hidden></div>
   </div></section>
   <section class="overlay" id="upgrade" aria-label="Choose an upgrade" hidden><div class="upgrade-panel">
    <h2 id="upgrade-title">Level cleared</h2><p>Pick one upgrade before the warp. Press 1, 2 or 3, or tap a card.</p>
@@ -1967,6 +1974,130 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION K: traitors ====
+ // TRAITORS are red balls that defect. They drift in the lane like an ALPHA (red phase), flash red and blue for exactly one second (warn phase),
+ // then turn into a hostile BETA that approaches, lunges and hits the shield through contactHit (blue phase). They are members of `enemies`
+ // (type 'traitor', kind 'TRAITOR', phase 'red'|'warn'|'blue', custom, uncounted), so shooting one in any phase can never cost the ALPHA penalty.
+ // In plain words: a TRAITOR looks like a red friendly ball, but it is secretly an enemy. It has a blue glow around it, a green label that says
+ // TRAITORS, and it wears a red coat for a few seconds. Then it flashes for one second as a warning and turns blue and attacks you. If you
+ // shoot it while it is still red or flashing, you get triple points and extra Blue Bucks. It never costs you the red-ball penalty, and it
+ // never stops a level from ending. When the level ends, any TRAITOR still flying around just flies away.
+ {
+  const TRADER_FIRST_STAGE=2; // 0-based stage index: 2 = Event Horizon (levels 9-12); set 3 to start at Molten Core
+  const TRAITOR_MAX=6,LIVE_MAX=4,POOL=8,WARN_TIME=1,FLASH_HALF=.25,BETA_POINTS=100,BASE_RADIUS=1.22,RIM_HZ=.7,LANE=TUBE_RADIUS-6;
+  const RED_TIME={beginner:7,intermediate:5.5,hard:4.5,expert:3.5}; // seconds spent red, by difficulty
+  // Stage step counts up with the level and never wraps, so after level 21 the numbers keep growing (until the caps).
+  const stageStep=wave=>Math.floor((wave-1)/STAGE_LEVELS)-TRADER_FIRST_STAGE;
+  const traitorCount=wave=>{const s=stageStep(wave);return s<0?0:Math.min(TRAITOR_MAX,s+1);}; // per level: 1, 2, 3, then +1 per stage, max 6
+  const traitorCap=wave=>{const s=stageStep(wave);return s<0?0:Math.min(LIVE_MAX,s+2);}; // live at once: 2, then +1 per stage, max 4
+  const pool=[],plan={count:0,cap:0,done:0};let told=false,cRed,cBlue;
+  const resetPlan=()=>{plan.count=traitorCount(state.wave);plan.cap=traitorCap(state.wave);plan.done=0;};
+  // The cue is two rising beeps a second, built from the shared tone helper (so the sound switch and mix apply).
+  function warnCue(e){if(!ctx())return;try{const t=audio.currentTime+.005,out=panned(panOf(e.mesh.position));
+   tone(t,'square',440,440,.16,.004,.11,out);tone(t+.25,'square',660,660,.16,.004,.11,out);tone(t+.5,'square',440,440,.16,.004,.11,out);tone(t+.75,'square',660,660,.16,.004,.11,out);}catch{}}
+  // Meshes, glow materials, rim shells and labels are built once and reused: a spawn only picks a free slot, so play never allocates scene objects.
+  on('onInit',()=>{
+   cRed=new THREE.Color(token('ball-red'));cBlue=new THREE.Color(token('ball-blue'));
+   for(let i=0;i<POOL;i++){
+    const mesh=new THREE.Mesh(geometry,redMaterial),shell=new THREE.Mesh(geometry,ballWireMaterial);shell.scale.setScalar(1.04);mesh.add(shell);
+    const glow=new THREE.Sprite(redGlow);mesh.add(glow);
+    // The blue rim: a slightly bigger back-facing shell that only shows as a ring around the red ball, pulsing slowly.
+    const rim=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:token('ball-blue'),transparent:true,opacity:.45,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending}));rim.scale.setScalar(1.16);mesh.add(rim);
+    const label=document.createElement('span');label.className='node-label traitor';label.textContent='TRAITORS';label.hidden=true;
+    // Own materials for the steady red-to-blue blend used under reduced motion (the flashing path swaps the shared red and blue ones).
+    pool.push({mesh,glow,rim,label,warnMat:redMaterial.clone(),warnGlow:redGlow.clone(),e:null});
+   }
+  });
+  function setPhase(e,it,phase){
+   e.phase=phase;
+   if(phase==='red'){e.baseMaterial=redMaterial;e.color=token('ball-red');e.points=BETA_POINTS*3;it.glow.material=redGlow;it.rim.visible=true;}
+   else if(phase==='warn'){e.points=BETA_POINTS*3;it.rim.visible=true;warnCue(e);}
+   else{ // blue: from here it is a BETA on the core's own approach, lunge and contact rules
+    const p=e.mesh.position;e.baseMaterial=blueMaterial;e.color=token('ball-blue');e.points=BETA_POINTS;it.glow.material=blueGlow;it.rim.visible=false;e.mesh.material=blueMaterial;
+    e.startX=p.x;e.startY=p.y;e.startZ=p.z;e.s=0;e.lunged=false;e.targetX=camera.position.x;e.targetY=camera.position.y;
+   }
+  }
+  function spawnTraitor(x,y,z){
+   let it=null;for(let i=0;i<pool.length;i++)if(!pool[i].e||!enemies.includes(pool[i].e)){it=pool[i];break;} // a slot whose ball is gone is free
+   if(!it||!ready)return null;
+   const side=Math.random()<.5?-1:1,radius=BASE_RADIUS*(1+Math.min(.16,(state.wave-1)*.015)),m=it.mesh;
+   m.scale.setScalar(radius);m.position.set(x!==undefined?x:-side*(9+Math.random()*6),y!==undefined?y:(Math.random()-.5)*8,z!==undefined?z:-55-Math.random()*15);
+   m.rotation.set(Math.random()*3,Math.random()*3,0);m.material=redMaterial;it.glow.material=redGlow;it.glow.scale.setScalar(radius*3.1);it.rim.visible=true;
+   scene.add(m);$('labels').appendChild(it.label);it.label.hidden=true;
+   const e={mesh:m,label:it.label,color:token('ball-red'),radius,hp:1,maxHp:1,shownHp:1,hairy:false,type:'traitor',baseMaterial:redMaterial,points:BETA_POINTS*3,kind:'TRAITOR',group:null,
+    startX:m.position.x,startY:m.position.y,startZ:m.position.z,targetX:0,targetY:0,speed:Math.min(72,13+state.wave*2.2)*diff().speed*.85,flash:0,phase:'red',custom:true,uncounted:true,
+    clock:0,dx:-Math.sign(m.position.x||side)*(1.2+Math.random()*1.4),dz:2+Math.random()*2,baseY:m.position.y,seed:Math.random()*6.28,spin:(Math.random()-.5)*.9,leaving:false,leave:0};
+   it.e=e;enemies.push(e);hud();emit('onSpawn',e);
+   if(!told){told=true;notify('TRAITOR · shoot it while it is red',2);}
+   return e;
+  }
+  registerSpawner('TRAITOR',spawnTraitor);registerSpawner('traitor',spawnTraitor);
+  // Spread the level's TRAITORS across its quota: the k-th one is due after about (k+1)/(count+1) of the level, and only while a live slot is free.
+  function trySpawn(live){
+   if(plan.done>=plan.count||live>=plan.cap||intermission>0||enemiesSpawned>=quota)return;
+   if(enemiesSpawned<Math.max(1,Math.floor(quota*(plan.done+1)/(plan.count+1)*.85)))return;
+   if(spawnTraitor())plan.done++;
+  }
+  function tickTraitors(dt){
+   const cam=camera.position,red=RED_TIME[record.difficulty]||5.5,calm=reduced.matches;let live=0;
+   for(let i=0;i<pool.length;i++){
+    const it=pool[i],e=it.e;if(!e)continue;
+    if(!enemies.includes(e)){it.e=null;continue;} // killed, hit the shield or cleared elsewhere: the slot is free again
+    const p=e.mesh.position;
+    if(e.leaving){e.leave+=dt;p.x+=e.vx*dt;p.y+=e.vy*dt;p.z+=e.vz*dt;if(e.leave>.9)removeEnemy(e);continue;} // flying off after a level clear
+    if(e.resolved){coastEnemy(e,dt);if(p.z>4)removeEnemy(e);continue;} // a blue TRAITOR that missed the player, like a dodged BETA
+    live++;e.clock+=dt;e.flash=Math.max(0,e.flash-dt);
+    if(e.phase==='red'&&e.clock>=red)setPhase(e,it,'warn');
+    if(e.phase==='warn'&&e.clock>=red+WARN_TIME)setPhase(e,it,'blue');
+    const m=e.mesh;
+    if(e.phase!=='blue'){
+     // Drift sideways in the lane, bounce off its edges, creep forward, stop short of the player, bob up and down.
+     p.x+=e.dx*dt;if(Math.abs(p.x)>LANE){p.x=Math.sign(p.x)*LANE;e.dx=-e.dx;}
+     p.z=Math.min(-22,p.z+e.dz*dt);p.y=e.baseY+Math.sin(state.elapsed*1.3+e.seed)*1.1;m.rotation.y+=e.spin*dt;
+     it.rim.material.opacity=e.phase==='warn'?.9:calm?.5:.28+.3*(.5+.5*Math.sin(e.clock*RIM_HZ*6.2832));
+     if(e.phase==='red')m.material=redMaterial; // undo a hit flash
+     if(e.phase==='warn'){
+      const w=Math.min(1,(e.clock-red)/WARN_TIME);
+      if(calm){it.warnMat.color.copy(cRed).lerp(cBlue,w);it.warnMat.emissive.copy(it.warnMat.color);it.warnGlow.color.copy(it.warnMat.color);m.material=it.warnMat;it.glow.material=it.warnGlow;}
+      else{const blue=Math.floor((e.clock-red)/FLASH_HALF)%2===1;m.material=blue?blueMaterial:redMaterial;it.glow.material=blue?blueGlow:redGlow;} // 2 flashes a second
+     }
+    }else{
+     const ox=p.x,oy=p.y,oz=p.z;
+     e.s+=e.speed*dt;const u=e.s/Math.max(.01,-e.startZ);p.z=e.startZ*(1-lungeEase(u));
+     if(!e.lunged&&u>=.8){e.lunged=true;emit('onLunge',e);}
+     if(e.startZ+e.s<-18){e.targetX+=(cam.x-e.targetX)*Math.min(1,dt*3);e.targetY+=(cam.y-e.targetY)*Math.min(1,dt*3);}
+     const t=Math.min(1,Math.max(0,u));p.x=e.startX*(1-t)+e.targetX*t;p.y=e.startY*(1-t)+e.targetY*t;
+     m.rotation.x+=dt*.45;m.rotation.y+=dt*.65;m.material=blueMaterial;
+     if(dt>0){e.vx=(p.x-ox)/dt;e.vy=(p.y-oy)/dt;e.vz=(p.z-oz)/dt;}poseEnemy(e,dt);
+     if(e.startZ+e.s>=-.8){
+      const d=Math.hypot(p.x-cam.x,p.y-cam.y);e.resolved=true;
+      if(d<e.radius+1.3){if(contactHit(e))return;}
+      else{if(d<e.radius+4){emit('onDodge',e);notify('Dodged',.5);}emit('onPass',e,Math.sign(p.x-cam.x)||1);}
+      continue;
+     }
+    }
+    if(e.flash>0)m.material=hitMaterial;
+   }
+   trySpawn(live);
+  }
+  on('postUpdate',dt=>{if(state.mode==='playing'&&pool.length)tickTraitors(dt);});
+  // A cleared level never waits for a TRAITOR: the ones still live are marked resolved (so nothing can hit them or count them) and fly off.
+  on('onLevelClear',()=>{for(const it of pool){const e=it.e;if(!e||e.leaving||!enemies.includes(e))continue;
+   const s=Math.sign(e.mesh.position.x)||1;e.leaving=true;e.resolved=true;e.leave=0;e.vx=s*26;e.vy=6;e.vz=-30;}});
+  on('onLevel',resetPlan);
+  on('onMode',(m,prev)=>{if(m==='playing'&&(prev==='ready'||prev==='over')){for(const it of pool)it.e=null;resetPlan();told=false;}}); // start() already removed the old balls
+  if(debugApi){
+   // Test helpers. plan(w) is the pure table; setLevel(n,quota) jumps to a fresh level n (clearing the field) so a stage can be tested without warping.
+   debugApi.traitors={
+    constants:{warnSeconds:WARN_TIME,flashesPerSecond:1/(2*FLASH_HALF),firstStage:TRADER_FIRST_STAGE,redSeconds:{...RED_TIME}},
+    plan(wave){const w=Math.max(1,Math.floor(Number(wave))||1);return {count:traitorCount(w),cap:traitorCap(w),step:stageStep(w)};},
+    get state(){let live=0,free=0;for(const it of pool){if(!it.e||!enemies.includes(it.e))free++;else if(!it.e.resolved)live++;}return {live,free,size:pool.length,spawned:plan.done,count:plan.count,cap:plan.cap};},
+    setLevel(n,q){if(!debugOn()||!ready||state.mode!=='playing')return null;
+     for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);
+     state.wave=Math.max(1,Math.floor(Number(n))||1);quota=q>0?Math.floor(q):6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;intermission=0;warp=0;pendingSpawn=null; // q: a huge quota keeps a test level from clearing
+     emit('onLevel',state.wave);hud();return {wave:state.wave,quota};}
+   };
+  }
+ }
  // ==== END K ====
 
 

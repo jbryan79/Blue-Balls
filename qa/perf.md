@@ -49,6 +49,16 @@ Reported: after a full Expert run, the game felt like it slowed down at high lev
 
 Rendering never dropped below the 180 Hz cap, so the GPU was not the cause. The cause was hit-stop: every big kill (hairy, splitter, cluster member) slows game time to 0.45 for 40 ms, and at late levels big kills land every few frames, so the holds chained into half-speed play. Big-kill hit-stop now fires at most once per 0.4 s. Shield hits and pulses are unchanged. The test fired 163 big kills in 8 s, far above human pace; real play sits well under 12%.
 
+## 2026-10-29, desktop, TRAITORS
+
+Chrome on Windows 11, `?debug&perf=1`, FX high, devicePixelRatio 1.13, Intermediate, `debug.traitors.setLevel(17,999)`, 4 TRAITORS kept live, about 10 other enemies, shield pinned, 10 s sample, real GPU.
+
+| load | CPU avg ms | CPU worst ms | fps | draw calls |
+|------|-----------:|-------------:|----:|-----------:|
+| 4 live TRAITORS | 0.69 | 7.3 | ~150 | 1 (post pass) |
+
+The perf overlay alone read 0.47-0.58 ms avg at 150-162 fps in the stage screenshots. Meshes, rim shells, glow materials and labels are pooled (8 slots); nothing is allocated per frame. FX ultra and Android were not measured.
+
 ## Not yet measured
 
 - Android build (FX low) at level 3 and level 6, plus level 17 to confirm the palette-only stage costs nothing. Read `blueballs.perf` through `chrome://inspect` on the phone, or use `?perf=1`.

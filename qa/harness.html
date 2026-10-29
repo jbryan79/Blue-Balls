@@ -329,6 +329,125 @@
    A2.debug.setBank(null);
    log(emptyBank(A2.bank),'bank: default bank restored (empty owned, Recycler equipped)');
   }
+  // ---- TRAITORS (REGION K, task traitors). Everything is stepped with debug.tick, so no real timers decide an outcome.
+  // In plain words: these checks play short scripted runs with TRAITORS, the red balls that secretly turn blue. They check that none show up
+  // too early, that each level gets the right number, that the colour changes happen on time, that shooting one never costs the red-ball
+  // penalty, that catching one red pays triple, that a blue one really hurts, that they fly off when a level ends, and that their name tag
+  // looks different from the ALPHA tag. At the end the run is closed and the difficulty put back.
+  {
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),T=A.debug.traitors;
+   let armed=true; // hooks cannot be removed, so they go quiet at the end
+   const seen={spawned:0,damage:[],clears:[],kills:[]};
+   A.debug.hook('onSpawn',e=>{if(armed&&e.type==='traitor')seen.spawned++;});
+   A.debug.hook('onDamage',e=>{if(armed)seen.damage.push({type:e.type,shield:A.state.shield});});
+   A.debug.hook('onLevelClear',()=>{if(armed)seen.clears.push(A.targets.filter(t=>t.kind==='TRAITOR').length);});
+   A.debug.hook('onKill',e=>{if(armed)seen.kills.push({type:e.type,phase:e.phase,by:e.killedBy,points:e.points});});
+   const traitorsNow=()=>A.targets.filter(t=>t.kind==='TRAITOR');
+   // Kill every non-TRAITOR enemy (highest index first so earlier indexes stay valid); optionally keep the shield full.
+   const hold=keepShield=>{const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(ts[i].type!=='traitor'&&!ts[i].resolved)A.debug.kill(i);if(keepShield)A.debug.setShield(99);};
+   const toOver=async()=>{
+    if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+    if(A.state.mode==='playing'){E('pause').click();await sleep(60);}
+    if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}
+   };
+   const freshRun=async k=>{await toOver();A.setDifficulty(k);E('start-run').click();await sleep(150);hold(true);};
+   const tickUntil=(test,max,keep)=>{for(let i=0;i<max;i++){if(test())return i;hold(keep);A.debug.tick(.04,1);}return test()?max:-1;};
+   const phaseOf=()=>{const t=traitorsNow()[0];return t?t.phase:null;};
+   const near=(a,b,tol)=>Math.abs(a-b)<=tol;
+   A.debug.setQuality('off');
+   // 1. The table: nothing before stage 3 (levels 1-8), then 1, 2, 3, +1 per stage up to 6; live caps 2, 3, 4 (max 4). Levels 21+ are past the stage wrap.
+   const table=[[1,0,0],[4,0,0],[8,0,0],[9,1,2],[12,1,2],[13,2,3],[16,2,3],[17,3,4],[20,3,4],[21,4,4],[24,4,4],[25,5,4],[28,5,4],[29,6,4],[33,6,4],[60,6,4]];
+   const bad=table.filter(([w,c,k])=>{const p=T.plan(w);return p.count!==c||p.cap!==k;});
+   log(bad.length===0&&T.constants.firstStage===2,'traitors: plan table matches (none before level 9; 1/2/3 per level, caps 2/3/4; level 25 -> 5 and 4; max 6 and 4)'+(bad.length?' BAD '+JSON.stringify(bad):''));
+   // 2. Played counts: BETAs are killed as they spawn so each level reaches its quota; TRAITORS are left alone so the live cap is tested.
+   await freshRun('intermediate');
+   // (a) Left alone they pile up to the live cap (a level may end before a slot frees, so the count can fall short of 'count' only when count > cap).
+   // (b) Shot as soon as they appear, a level gets exactly its full count.
+   const killTraitors=()=>{const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(ts[i].kind==='TRAITOR'&&!ts[i].resolved)A.debug.kill(i);};
+   for(const [w,stage] of [[8,'stage 2'],[9,'stage 3'],[13,'stage 4'],[17,'stage 5'],[25,'stage 7, past the wrap']]){
+    if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+    T.setLevel(w);const want=T.plan(w);seen.spawned=0;let maxLive=0;
+    const ticks=tickUntil(()=>{maxLive=Math.max(maxLive,T.state.live);return A.state.mode==='upgrade';},6000,true);
+    const lo=Math.min(want.count,want.cap);
+    log(ticks>=0&&seen.spawned>=lo&&seen.spawned<=want.count&&maxLive<=want.cap&&(want.count===0||maxLive===lo),'traitors: level '+w+' ('+stage+') left alone: spawned '+seen.spawned+' (count '+want.count+'), most live at once '+maxLive+' (cap '+want.cap+'), level cleared in '+ticks+' ticks');
+   }
+   for(const [w,stage] of [[8,'stage 2'],[9,'stage 3'],[13,'stage 4'],[17,'stage 5'],[25,'stage 7, past the wrap']]){
+    if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+    T.setLevel(w);const want=T.plan(w);seen.spawned=0;
+    const ticks=tickUntil(()=>{killTraitors();return A.state.mode==='upgrade';},6000,true);
+    log(ticks>=0&&seen.spawned===want.count,'traitors: level '+w+' ('+stage+') shot on sight: spawned '+seen.spawned+' of '+want.count+', level cleared in '+ticks+' ticks');
+   }
+   // 3. Timing per difficulty: red for the set time, then exactly 1.0 s of warning, then blue, each within one 0.04 s tick.
+   log(T.constants.warnSeconds===1&&T.constants.flashesPerSecond<=3,'traitors: warn phase is '+T.constants.warnSeconds+' s at '+T.constants.flashesPerSecond+' flashes per second (limit 3)');
+   for(const [k,red] of [['beginner',7],['intermediate',5.5],['hard',4.5],['expert',3.5]]){
+    await freshRun(k);
+    T.setLevel(1,999);const idx=A.debug.spawn('TRAITOR',0,0,-40),t0=A.debug.elapsed;let tWarn=null,tBlue=null;const start=phaseOf();
+    tickUntil(()=>{const ph=phaseOf();if(ph==='warn'&&tWarn===null)tWarn=A.debug.elapsed-t0;if(ph==='blue'&&tBlue===null)tBlue=A.debug.elapsed-t0;return tBlue!==null;},400,true);
+    log(idx>=0&&start==='red'&&tWarn!==null&&tBlue!==null&&near(tWarn,red,.0401)&&near(tBlue-tWarn,1,.0401),'traitors: '+k+' red '+(tWarn&&tWarn.toFixed(2))+' s (want '+red+'), warn '+(tWarn!==null&&tBlue!==null?(tBlue-tWarn).toFixed(2):'?')+' s (want 1.00)');
+    const tg=traitorsNow()[0];
+    log(!!tg&&tg.kind==='TRAITOR'&&tg.type==='traitor'&&tg.phase==='blue'&&tg.uncounted===true,'traitors: '+k+' targets entry carries kind TRAITOR, phase "'+(tg&&tg.phase)+'" and uncounted');
+   }
+   // 4. Shooting a red TRAITOR with the real gun path: no ALPHA penalty, triple points, 4 Blue Bucks in the hopper.
+   await freshRun('expert');T.setLevel(1,999);hold(true);
+   {
+    const ar=E('arena').getBoundingClientRect(),idx=A.debug.spawn('TRAITOR',0,0,-35),tg=A.targets[idx],h0=A.debug.hopper,sc0=A.state.score,pen0=A.state.penalties;seen.kills.length=0;
+    E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:ar.left+tg.x,clientY:ar.top+tg.y,bubbles:true}));
+    A.debug.key(' ',true);A.debug.key(' ',false);
+    const k=seen.kills[seen.kills.length-1],gain=A.state.score-sc0;
+    log(A.state.penalties===pen0&&!!k&&k.type==='traitor'&&k.phase==='red'&&gain>0,'traitors: shooting a red TRAITOR with the gun charged no ALPHA penalty (penalties '+pen0+' -> '+A.state.penalties+', score +'+gain+')');
+    log(gain===300*A.state.combo&&near(A.debug.hopper-h0,4,1e-9),'traitors: Caught (red) kill paid 3x BETA points ('+gain+' = 300 x combo '+A.state.combo+') and the hopper gained '+(A.debug.hopper-h0));
+   }
+   // Warn-phase kill is Caught too; blue-phase kill pays normal BETA points and 2 bucks.
+   for(const [want,pts,bucks] of [['warn',300,4],['blue',100,2]]){
+    T.setLevel(1,999);hold(true);A.debug.spawn('TRAITOR',0,0,-40);
+    tickUntil(()=>phaseOf()===want,400,true);
+    const h0=A.debug.hopper,sc0=A.state.score,i=A.targets.findIndex(t=>t.kind==='TRAITOR');A.debug.kill(i);const gain=A.state.score-sc0;
+    log(phaseOf()===null&&gain===pts*A.state.combo&&near(A.debug.hopper-h0,bucks,1e-9),'traitors: a '+want+'-phase kill paid '+gain+' ('+pts+' x combo '+A.state.combo+') and '+(A.debug.hopper-h0)+' bucks');
+   }
+   // Pulse destroys TRAITORS in any phase at pulse value (50 points each).
+   {
+    T.setLevel(1,999);hold(true);A.debug.spawn('TRAITOR',-6,0,-40);tickUntil(()=>phaseOf()==='blue',400,true);A.debug.spawn('TRAITOR',6,0,-40);
+    const phases=traitorsNow().map(t=>t.phase).sort().join('+'),sc0=A.state.score;seen.kills.length=0;
+    E('pulse').click();
+    log(phases==='blue+red'&&traitorsNow().length===0&&A.state.score-sc0===100&&seen.kills.every(x=>x.by==='pulse'),'traitors: a pulse destroyed a '+phases+' pair at 50 points each (score +'+(A.state.score-sc0)+')');
+   }
+   // 5. A blue TRAITOR damages the shield on contact, through the same shield-hit path as a BETA.
+   await freshRun('expert');T.setLevel(1,999);
+   {
+    const shield0=A.state.shield;seen.damage.length=0;A.debug.spawn('TRAITOR',0,0,-40);
+    const n=tickUntil(()=>traitorsNow().length===0,600,false);
+    log(n>=0&&A.state.shield===shield0-1&&seen.damage.length===1&&seen.damage[0].type==='traitor','traitors: a blue TRAITOR hit the shield on contact (shield '+shield0+' -> '+A.state.shield+', onDamage by "'+(seen.damage[0]&&seen.damage[0].type)+'", '+n+' ticks)');
+   }
+   // 6. Level clear: TRAITORS still live (late spawns here) never block the clear, fly off, and cost nothing.
+   await freshRun('intermediate');T.setLevel(9);seen.clears.length=0;
+   {
+    let placed=0;const pen0=A.state.penalties;
+    const n=tickUntil(()=>{if(!placed&&A.spawned>=A.quota-2){A.debug.spawn('TRAITOR',-8,0,-60);A.debug.spawn('TRAITOR',8,0,-60);placed=1;}return A.state.mode==='upgrade';},6000,true);
+    log(n>=0&&seen.clears.length===1&&seen.clears[0]>=2&&traitorsNow().length===0&&A.state.penalties===pen0,'traitors: the level cleared with '+seen.clears[0]+' TRAITORS still live, then none remain, no penalty ('+n+' ticks)');
+    log(T.state.live===0,'traitors: pool slots free after the clear (live '+T.state.live+')');
+   }
+   // 7. Labels: the TRAITORS label has its own class and colour, different from ALPHA and BETA labels.
+   await freshRun('intermediate');T.setLevel(1,999);
+   {
+    A.debug.spawn('TRAITOR',0,0,-40);A.debug.tick(.04,2);
+    const lab=D.querySelector('#labels .node-label.traitor'),probe=cls=>{const n=D.createElement('span');n.className='node-label '+cls;E('labels').appendChild(n);const c=W.getComputedStyle(n).color;n.remove();return c;};
+    const cT=lab&&W.getComputedStyle(lab).color,cA=probe('red-ball'),cB=probe('');
+    const lum=c=>{const m=c.match(/[\d.]+/g).map(Number).slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*m[0]+.7152*m[1]+.0722*m[2];};
+    const bg=[[15,15,26],[19,13,34],[7,6,11],[23,11,5],[16,10,28]].map(([r,g,b])=>lum('rgb('+r+','+g+','+b+')')); // the five stage backgrounds
+    const lt=lum(cT||'rgb(0,0,0)'),contrast=Math.min(...bg.map(b=>(lt+.05)/(b+.05)));
+    log(!!lab&&lab.textContent==='TRAITORS'&&cT!==cA&&cT!==cB&&lab.className.includes('traitor'),'traitors: label reads TRAITORS, class "'+(lab&&lab.className)+'", colour '+cT+' vs ALPHA '+cA+' vs BETA '+cB);
+    log(contrast>=7,'traitors: label contrast against all five stage backgrounds is at least '+contrast.toFixed(1)+':1');
+   }
+   // 8. Pool: the ninth live TRAITOR is refused, nothing breaks, and every slot comes back after they are cleared.
+   {
+    T.setLevel(1,999);let made=0,refused=0;for(let i=0;i<10;i++){const r=A.debug.spawn('TRAITOR',-9+i*2,0,-45);if(r>=0)made++;else refused++;}
+    const st1=T.state;hold(true);const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(ts[i].kind==='TRAITOR')A.debug.kill(i);A.debug.tick(.04,2);const st2=T.state;
+    log(made===8&&refused===2&&st1.size===8&&st2.free===8&&st2.live===0,'traitors: pool of '+st1.size+' (made '+made+', refused '+refused+'), all '+st2.free+' slots free again after the kills');
+   }
+   // Put things back: close the run, restore the difficulty, quiet the hooks.
+   await toOver();A.setDifficulty('intermediate');armed=false;
+   log(A.state.mode==='over','traitors: run closed and difficulty restored (mode '+A.state.mode+')');
+  }
   if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}
