@@ -312,7 +312,7 @@
    const rIdx=A.debug.spawn('beta',0,0,-35),rT=A.targets[rIdx],ar=E('arena').getBoundingClientRect();
    E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:ar.left+rT.x,clientY:ar.top+rT.y,bubbles:true}));
    for(let i=0;i<6&&ks===null;i++){A.debug.key(' ',true);A.debug.key(' ',false);A.debug.tick(.04,5);}
-   log(A.bank.equipped==='fivespread'&&ks==='recycled','store: with Five-Spread equipped and no variant built yet, a rank-5 shot falls back to the Recycler (kill source '+ks+')');
+   log(A.bank.equipped==='fivespread'&&ks==='recycled','store: with Five-Spread equipped, a rank-5 kill by the aimed (primary) ball reads as recycled (kill source '+ks+')');
    // Neither screen opens during a run or on the pause menu, and the menu buttons are hidden.
    E('open-store').click();E('open-vault').click();
    log(E('store').hidden&&E('vault').hidden&&E('menu-bank').hidden,'store: Store and Vault stay closed during a run and their buttons are hidden');
@@ -447,6 +447,104 @@
    // Put things back: close the run, restore the difficulty, quiet the hooks.
    await toOver();A.setDifficulty('intermediate');armed=false;
    log(A.state.mode==='over','traitors: run closed and difficulty restored (mode '+A.state.mode+')');
+  }
+  // ---- Blue ball variants (REGION L, task variants). Everything is stepped with debug.tick; the damage test seeds Math.random so every
+  // weapon meets the same field, and debug.variants.arena() stops natural spawns so nothing random walks in.
+  // In plain words: these checks buy all four special blue balls and use each one at the best gun level. They count how much damage each
+  // one does next to the plain blue ball, and each must do more. They put red friendly ALPHAS right beside enemies and make sure the extra
+  // little balls and the rain never hurt them or cost points, and that rain only makes an ALPHA glow and drift faster. They check there are
+  // never more than three hives, that every group of balls stays inside its fixed size, and that a new run clears them all. They also time
+  // drawn frames (in the software renderer, so only as a rough guide). At the end the plain blue ball is put back and the shop is emptied.
+  {
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),V=A.debug.variants,IDS=['fivespread','orbiter','hive','sweaty'];
+   const POOLS=['primary','seekers','orbits','minis'],realRandom=W.Math.random,near=(a,b,tol)=>Math.abs(a-b)<=tol;
+   let armed=true,eff=0,childHits=0,kills=0;
+   // Effective damage: overkill on the last hit is not counted (hp is already reduced when onHit fires).
+   A.debug.hook('onHit',(e,p,dmg)=>{if(!armed)return;eff+=dmg+Math.min(0,e.hp);if(e.hitBy==='child')childHits++;});
+   A.debug.hook('onKill',e=>{if(armed&&e.killedBy!=='pulse')kills++;});
+   const toOver=async()=>{
+    if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+    if(A.state.mode==='playing'){E('pause').click();await sleep(60);}
+    if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}
+   };
+   const begin=async id=>{await toOver();A.debug.setOwned({fivespread:1,orbiter:1,hive:1,sweaty:1});A.debug.equip(id);A.setDifficulty('beginner');E('start-run').click();await sleep(120);V.arena();A.debug.setRank(5);};
+   const aimAt=t=>{const ar=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:ar.left+t.x,clientY:ar.top+t.y,bubbles:true}));};
+   const shoot=()=>{A.debug.key(' ',true);A.debug.key(' ',false);};
+   const liveTargets=()=>A.targets.map((t,i)=>({...t,i})).filter(t=>!t.resolved&&t.kind!=='TRAITOR');
+   // A parked grid of test balls (custom, so the core never moves them; uncounted, so a level never clears). Every hairyEvery-th one is a BETA.
+   const field=(cols,rows,z,gap,hairyEvery)=>{for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const n=r*cols+c,type=hairyEvery&&n%hairyEvery!==0?'hairy':'beta';A.debug.spawn(type,(c-(cols-1)/2)*gap,(r-(rows-1)/2)*gap,z,{custom:true,uncounted:true});}};
+   const centreMost=ts=>{const ar=E('arena').getBoundingClientRect(),cx=ar.width/2,cy=ar.height/2;let b=ts[0];for(const t of ts)if(Math.hypot(t.x-cx,t.y-cy)<Math.hypot(b.x-cx,b.y-cy))b=t;return b;};
+   const mulberry=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+   A.debug.setQuality('off');
+   // 1. Each variant fires 200 rank-5 shots with no page errors; every pool stays within its capacity; a new run empties them all.
+   for(const id of IDS){
+    await begin(id);
+    const s0=A.state.shots,peak={hives:0,columns:0};let inCap=true;for(const k of POOLS)peak[k]=0;
+    for(let n=0;n<600&&A.state.shots-s0<200;n++){
+     let ts=liveTargets();if(ts.length<6){field(4,2,-40,6,0);ts=liveTargets();}
+     aimAt(ts[n%ts.length]);shoot();A.debug.tick(.04,2);
+     const st=V.state;for(const k of POOLS){peak[k]=Math.max(peak[k],st[k].used);if(st[k].used>st[k].cap||st[k].used<0)inCap=false;}
+     peak.hives=Math.max(peak.hives,st.hives);peak.columns=Math.max(peak.columns,st.columns);if(st.hives>st.hiveCap||st.columns>st.columnCap)inCap=false;
+    }
+    const fired=A.state.shots-s0,st=V.state;
+    log(A.bank.equipped===id&&A.weaponRank===5&&fired===200&&inCap&&st.failed.length===0&&errors.length===0,'variants: '+id+' fired '+fired+' rank-5 shots, pools within capacity (peak '+POOLS.map(k=>k+' '+peak[k]+'/'+st[k].cap).join(', ')+', hives '+peak.hives+'/3, rain '+peak.columns+'/4), failed ['+st.failed+'], page errors '+errors.length);
+    await toOver();E('start-run').click();await sleep(120);
+    const r=V.state;
+    log(POOLS.every(k=>r[k].used===0)&&r.hives===0&&r.columns===0,'variants: '+id+' reset() on a new run empties every pool ('+POOLS.map(k=>k+' '+r[k].used).join(', ')+', hives '+r.hives+', rain '+r.columns+')');
+   }
+   // 2. Damage: the same seeded field (30 hairies, 10 BETAS), the same aim script (always the target nearest the screen centre, fire every
+   // frame the cooldown allows), 75 frames of shooting plus 15 to let balls land. Effective damage per game second must beat the Recycler.
+   const dps={};
+   for(const id of ['recycler',...IDS]){
+    await begin(id);W.Math.random=mulberry(20261029);
+    field(8,5,-42,4.6,4);eff=0;kills=0;childHits=0;const t0=A.debug.elapsed;
+    for(let n=0;n<75;n++){const ts=liveTargets();if(!ts.length)break;aimAt(centreMost(ts));shoot();A.debug.tick(.04,1);}
+    A.debug.tick(.04,15);
+    const secs=A.debug.elapsed-t0;W.Math.random=realRandom;
+    dps[id]={dps:eff/secs,kps:kills/secs,eff,kills,secs,child:childHits,left:liveTargets().length};
+   }
+   const fmt=id=>{const r=dps[id];return id+' '+r.dps.toFixed(1)+' dmg/s, '+r.kps.toFixed(2)+' kills/s ('+r.eff.toFixed(1)+' dmg, '+r.kills+' kills, '+r.child+' child hits, '+r.secs.toFixed(2)+' s, '+r.left+' left)';};
+   log(dps.recycler.eff>0,'damage: baseline '+fmt('recycler'));
+   for(const id of IDS)log(dps[id].dps>dps.recycler.dps,'damage: '+fmt(id)+' > Recycler '+dps.recycler.dps.toFixed(1)+' dmg/s');
+   // 3. ALPHAS parked 2.8 units above five BETAS (outside every ALPHA hit sphere on the aim ray). Children and rain run for 4 s: no penalty,
+   // no ALPHA lost, and the children really fired.
+   for(const id of IDS){
+    await begin(id);const pen0=A.state.penalties,spots=[-12,-6,0,6,12];let excited=0;childHits=0;
+    const place=()=>{for(const x of spots)A.debug.spawn('beta',x,0,-34,{custom:true,uncounted:true});};
+    place();for(const x of spots)V.spawnAlpha(x,2.8,-34,0);
+    const alphas0=V.alphas.length;
+    for(let n=0;n<100;n++){let ts=liveTargets();if(ts.length<2){place();ts=liveTargets();}aimAt(ts[n%ts.length]);shoot();A.debug.tick(.04,1);excited=Math.max(excited,V.state.excited);}
+    const al=V.alphas;
+    log(A.state.penalties===pen0&&al.length===alphas0&&al.every(a=>a.label==='ALPHA')&&childHits>0,'alpha safety: '+id+' ran 4 s beside '+alphas0+' ALPHAS: penalties '+pen0+' -> '+A.state.penalties+', ALPHAS left '+al.length+', child hits '+childHits);
+    if(id==='sweaty')log(excited>0&&al.length===alphas0,'alpha safety: sweaty rain excited '+excited+' ALPHA(s) and harmed none');
+   }
+   // 4. Excited drift: an ALPHA drifting at 1 unit/s inside the rain moves 30% faster (1.3 units per game second) and keeps its label.
+   {
+    await begin('sweaty');const bi=A.debug.spawn('beta',0,0,-34,{custom:true,uncounted:true});V.spawnAlpha(1.5,2.8,-34,1);
+    aimAt(A.targets[bi]);shoot();let n=0;while(n++<20&&!V.alphas[0].excited)A.debug.tick(.04,1);
+    const x0=V.alphas[0].x,e0=A.debug.elapsed;A.debug.tick(.04,10);const a=V.alphas[0],rate=(a.x-x0)/(A.debug.elapsed-e0);
+    log(a.excited&&near(rate,1.3,.05)&&a.label==='ALPHA'&&A.state.penalties===0,'alpha safety: an excited ALPHA drifts at '+rate.toFixed(3)+' units/s (vx 1, want 1.3), label '+a.label+', penalties '+A.state.penalties);
+   }
+   // 5. Hive cap: firing every frame the cooldown allows for 5 s never shows more than 3 hives (and does reach 3).
+   {
+    await begin('hive');let maxH=0;
+    for(let n=0;n<125;n++){let ts=liveTargets();if(ts.length<4){field(4,2,-40,6,0);ts=liveTargets();}aimAt(ts[n%ts.length]);shoot();A.debug.tick(.04,1);maxH=Math.max(maxH,V.state.hives);}
+    log(maxH===3,'hive: at most 3 hives at once (peak '+maxH+')');
+   }
+   // 6. Render smoke on FX high: each weapon with 4 TRAITORS kept live (children kill them, so they are topped up) draws 40 frames with no
+   // error. Virtual time freezes performance.now() here, so frame times come from qa/perf-variants.js instead (qa/perf.md).
+   A.debug.setQuality('high');
+   for(const id of ['recycler',...IDS]){
+    await begin(id);field(5,2,-40,6,0);let maxH=0,minT=9;const e0=errors.length;
+    const traitors=()=>A.targets.filter(t=>t.kind==='TRAITOR'&&!t.resolved).length;
+    for(let n=0;n<40;n++){for(let k=traitors();k<4;k++)A.debug.spawn('TRAITOR',-12+k*8,7,-50);minT=Math.min(minT,traitors());
+     const ts=liveTargets();if(ts.length<3)field(5,2,-40,6,0);else aimAt(centreMost(ts));shoot();A.debug.setShield(99);A.debug.tick(.04,1,true);maxH=Math.max(maxH,V.state.hives);}
+    log(minT===4&&errors.length===e0&&V.state.failed.length===0,'render: '+id+' drew 40 FX-high frames with 4 TRAITORS live before each frame'+(id==='hive'?' and up to '+maxH+' hives':'')+', no errors');
+   }
+   A.debug.setQuality('off');
+   // Put things back: Recycler equipped, nothing owned, difficulty restored, hooks quiet, Math.random real again.
+   await toOver();A.debug.setOwned({});A.setDifficulty('intermediate');armed=false;W.Math.random=realRandom;
+   log(A.state.mode==='over'&&A.bank.equipped==='recycler'&&JSON.stringify(A.bank.owned)==='{"recycler":1}','variants: put back (equipped '+A.bank.equipped+', owned '+JSON.stringify(A.bank.owned)+')');
   }
   if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));

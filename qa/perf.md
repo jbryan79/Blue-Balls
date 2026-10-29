@@ -59,6 +59,48 @@ Chrome on Windows 11, `?debug&perf=1`, FX high, devicePixelRatio 1.13, Intermedi
 
 The perf overlay alone read 0.47-0.58 ms avg at 150-162 fps in the stage screenshots. Meshes, rim shells, glow materials and labels are pooled (8 slots); nothing is allocated per frame. FX ultra and Android were not measured.
 
+## 2026-10-29, headless, Blue Ball variants (SwiftShader)
+
+**These numbers come from headless Chrome on SwiftShader, a software renderer with no GPU.** Use them only to compare the weapons with each
+other, not as player frame rates. Produced by `node qa/perf-variants.js 5`: `index.html?debug&perf=1`, FX high, window 1300x760 at device
+scale 1.5, Beginner, rank 5, fire held, 10 parked BETAS/hairies topped up, 4 TRAITORS spawned and topped up before every frame (children
+kill them), shield pinned. The adaptive pixel ratio is first stepped to its floor (1.0) with fake slow frames, so every row runs at the same
+ratio. 5 s per weapon after a 1 s warm-up. CPU = the game's own `blueballs.perf` step cost (update plus render submission), averaged over the
+sample. fps = real animation frames per second (SwiftShader tops out near 10 here, whatever the weapon).
+
+Sound on, default order:
+
+| weapon | CPU avg ms | CPU worst ms | fps | frame gap p95 ms | TRAITORS live (min) | hives (max) |
+|---|---:|---:|---:|---:|---:|---:|
+| Recycler | 1.70 | 9.2 | 10.2 | 146.7 | 4 | 0 |
+| Five-Spread | 1.51 | 4.4 | 10.2 | 147.1 | 3 | 0 |
+| Orbiter | 1.57 | 3.7 | 9.8 | 157.4 | 3 | 0 |
+| Hive Ball | 5.26 | 189.5 | 9.8 | 145.4 | 3 | 3 |
+| Sweaty Balls | 1.35 | 3.4 | 9.8 | 147.5 | 4 | 0 |
+
+Sound off (`BB_MUTE=1`):
+
+| weapon | CPU avg ms | CPU worst ms | fps | frame gap p95 ms | TRAITORS live (min) | hives (max) |
+|---|---:|---:|---:|---:|---:|---:|
+| Recycler | 1.25 | 5.1 | 10.2 | 142.8 | 4 | 0 |
+| Five-Spread | 1.11 | 2.1 | 10.2 | 150.2 | 3 | 0 |
+| Orbiter | 1.52 | 6.1 | 9.6 | 147.1 | 2 | 0 |
+| Hive Ball | 1.02 | 1.6 | 10.2 | 146.8 | 3 | 3 |
+| Sweaty Balls | 1.16 | 4.4 | 10.0 | 151.0 | 4 | 0 |
+
+"TRAITORS live (min)" is sampled after the frame, so a TRAITOR killed by a child ball that frame shows as 3. Each frame starts with 4.
+
+- **Steady state:** every variant costs about the same as the Recycler (1.0–1.7 ms CPU per frame) with 4 TRAITORS and, for the Hive, 3
+  live hives. The pools draw 6 instanced meshes (primary, seekers, orbiters, minis, hives, rain drops) with no per-frame allocation.
+- **One-off hitch on the first Hive Ball use (open):** the first few seconds of the first Hive run in a session show one long frame
+  (190–255 ms). With sound on it appeared in 5 of 5 sessions, including one where the Hive ran first. With sound off it appeared in 1 of 3
+  sessions (`BB_MUTE=1 BB_ORDER=recycler,hive,hive`: 203 ms, then 5.5 ms). It never repeats on a second or third Hive run in the same session. The cause is not isolated. Shader warm-up is ruled out as far
+  as tested: every instanced mesh is drawn once, zero-size, behind the menu. Not yet measured on a real GPU, where it may be much shorter.
+- Before the pixel ratio was settled, the first two variant rows also showed 400–700 ms frames. Those were the adaptive pixel ratio stepping
+  down (1.5 → 1.25 → 1.0, each step resizes the render targets), not the variants.
+- Desktop FX ultra and Android FX low with Hive Balls and 4 TRAITORS were **not measured** (no real device in this task). `qa/smoke.md`
+  item 33 covers it.
+
 ## Not yet measured
 
 - Android build (FX low) at level 3 and level 6, plus level 17 to confirm the palette-only stage costs nothing. Read `blueballs.perf` through `chrome://inspect` on the phone, or use `?perf=1`.

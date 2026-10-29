@@ -13,10 +13,11 @@ const m=html.match(/<script>([\s\S]*?)<\/script>/);
 if(!m)report(false,'syntax: inline <script> not found');
 else{try{new vm.Script(m[1],{filename:'index.html'});report(true,'syntax: inline script parses');}catch(e){report(false,'syntax: '+e.message);}}
 
-// 2. Region markers: every workstream block exists exactly once with matching start/end. J (store and vault) and K (traitors) were added by core-seams.
-// In plain words: the game file is split into labelled parts, one per feature. This check makes sure every part, including the new shop
-// and traitor parts, is there once and in order, and that the game still offers its read-only bank info, so later work has a place to go.
-for(const L of 'ABCDEFGHIJK'){
+// 2. Region markers: every workstream block exists exactly once with matching start/end. J (store and vault) and K (traitors) were added by core-seams,
+// L (blue ball variants) by the variants task.
+// In plain words: the game file is split into labelled parts, one per feature. This check makes sure every part, including the shop, the
+// traitor part and the new part for the special blue balls, is there once and in order, and that the game still offers its read-only bank info.
+for(const L of 'ABCDEFGHIJKL'){
  const pairs=[[`// ==== REGION ${L}:`,`// ==== END ${L} ====`],[`/* ==== CSS ${L} ==== */`,`/* ==== END CSS ${L} ==== */`],[`<!-- ==== HTML ${L} ==== -->`,`<!-- ==== END HTML ${L} ==== -->`]];
  for(const [a,b] of pairs){const na=html.split(a).length-1,nb=html.split(b).length-1,ia=html.indexOf(a),ib=html.indexOf(b);
   if(na!==1||nb!==1||ia>ib)report(false,`regions: ${a} / ${b} must appear once each, in order (found ${na}/${nb})`);}
