@@ -530,6 +530,13 @@
     await begin('hive');let maxH=0;
     for(let n=0;n<125;n++){let ts=liveTargets();if(ts.length<4){field(4,2,-40,6,0);ts=liveTargets();}aimAt(ts[n%ts.length]);shoot();A.debug.tick(.04,1);maxH=Math.max(maxH,V.state.hives);}
     log(maxH===3,'hive: at most 3 hives at once (peak '+maxH+')');
+    log(V.state.hoverPeak>=1,'hive: under constant fire a hive still hovers '+V.state.hoverPeak.toFixed(2)+' s (needs >= 1 s before the oldest may pop early)');
+   }
+   // 5b. Sweaty pair: one shot leaves two rain columns, one per ball (the twin never just refreshes its partner's column).
+   {
+    await begin('sweaty');field(3,2,-40,6,0);const ts=liveTargets();aimAt(ts[0]);shoot();let maxC=0;
+    for(let n=0;n<20;n++){A.debug.tick(.04,1);maxC=Math.max(maxC,V.state.columns);}
+    log(maxC===2,'sweaty: one shot opens '+maxC+' rain columns (want 2)');
    }
    // 6. Render smoke on FX high: each weapon with 4 TRAITORS kept live (children kill them, so they are topped up) draws 40 frames with no
    // error. Virtual time freezes performance.now() here, so frame times come from qa/perf-variants.js instead (qa/perf.md).

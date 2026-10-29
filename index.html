@@ -2137,8 +2137,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const PRIMARY=128,SEEKERS=320,ORBITS=400,MINIS=128,HIVES=3,COLUMNS=4,DROPS_PER=18;
   const SPREAD=1,ORBITER=2,HIVE=3,SWEATY=4,ATTACHED=1,CHASE=2; // primary kinds; orbiter states
   const FAN=[-12,-6,6,12].map(d=>d*Math.PI/180),SEEK_COS=Math.cos(8*Math.PI/180); // outer Five-Spread balls; their 8° seek cone
-  const HIVE_LIFE=2.5,HIVE_GAP=.2,HIVE_RANGE=35,ORBIT_RANGE=25,RAIN_LIFE=1.2,RAIN_TICK=.25,RAIN_R=3,RAIN_H=5,EXCITE=2,MISS_RANGE=60;
-  let M=null,hitPoint=null,serial=0,lastTick=-1,dropMesh=null,hiveMesh=null;
+  const HIVE_LIFE=2.5,HIVE_MIN=1,HIVE_GAP=.2,HIVE_RANGE=35,ORBIT_RANGE=25,RAIN_LIFE=1.2,RAIN_TICK=.25,RAIN_R=3,RAIN_H=5,EXCITE=2,MISS_RANGE=60;
+  let M=null,hitPoint=null,serial=0,lastTick=-1,hoverPeak=0,dropMesh=null,hiveMesh=null;
   // One fixed pool per small-ball kind: slot-indexed typed arrays, drawn by one InstancedMesh whose count follows the highest live slot.
   const pools=[];
   function makePool(name,cap){
@@ -2155,7 +2155,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    p.hi=hi;p.mesh.count=hi;p.mesh.instanceMatrix.needsUpdate=true;}
   // Hives (at most 3) and rain columns (at most 4) are tiny fixed tables; the oldest one ends early when a new one needs its place.
   const hive={alive:new Uint8Array(HIVES),x:new Float32Array(HIVES),y:new Float32Array(HIVES),z:new Float32Array(HIVES),life:new Float32Array(HIVES),cool:new Float32Array(HIVES),dmg:new Float32Array(HIVES),serial:new Uint32Array(HIVES)};
-  const rain={alive:new Uint8Array(COLUMNS),x:new Float32Array(COLUMNS),y:new Float32Array(COLUMNS),z:new Float32Array(COLUMNS),life:new Float32Array(COLUMNS),tick:new Float32Array(COLUMNS),dmg:new Float32Array(COLUMNS),age:new Float32Array(COLUMNS),serial:new Uint32Array(COLUMNS)};
+  const rain={alive:new Uint8Array(COLUMNS),x:new Float32Array(COLUMNS),y:new Float32Array(COLUMNS),z:new Float32Array(COLUMNS),life:new Float32Array(COLUMNS),tick:new Float32Array(COLUMNS),dmg:new Float32Array(COLUMNS),age:new Float32Array(COLUMNS),serial:new Uint32Array(COLUMNS),src:new Uint32Array(COLUMNS)};
+  const mate=new Uint32Array(PRIMARY); // a Sweaty ball's twin (its serial), so the pair opens two columns instead of one refreshing the other
   const dropA=new Float32Array(DROPS_PER),dropR=new Float32Array(DROPS_PER),dropP=new Float32Array(DROPS_PER);
   for(let k=0;k<DROPS_PER;k++){dropA[k]=k*2.39996;dropR[k]=RAIN_R*Math.sqrt((k+.5)/DROPS_PER);dropP[k]=(k*.618)%1;} // even sunflower spread inside the column
   const oldest=t=>{let j=0;for(let i=1;i<t.alive.length;i++)if(t.serial[i]<t.serial[j])j=i;return j;};
@@ -2194,7 +2195,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   // (Sweaty's side-by-side pair). A full pool lands the hit at once, so a shot is never lost.
   function primary(kind,start,end,target,damage,size,ox,oy,oz){
    const i=take(P);if(i<0){if(target){hitPoint.copy(end);damageEnemy(target,damage,hitPoint,'recycled');}return -1;}
-   P.kind[i]=kind;P.ref[i]=target;P.dmg[i]=damage;P.size[i]=size;P.serial[i]=++serial;P.vx[i]=ox;P.vy[i]=oy;P.vz[i]=oz; // v* hold the side offset
+   mate[i]=0;P.kind[i]=kind;P.ref[i]=target;P.dmg[i]=damage;P.size[i]=size;P.serial[i]=++serial;P.vx[i]=ox;P.vy[i]=oy;P.vz[i]=oz; // v* hold the side offset
    P.sx[i]=P.x[i]=start.x+ox;P.sy[i]=P.y[i]=start.y+oy;P.sz[i]=P.z[i]=start.z+oz;P.ex[i]=end.x+ox;P.ey[i]=end.y+oy;P.ez[i]=end.z+oz;
    P.life[i]=P.max[i]=Math.max(.13,start.distanceTo(end)/230);return i;
   }
@@ -2229,31 +2230,34 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
     const a=O.spin[j];O.kind[j]=CHASE;O.ref[j]=pick[c++%n];O.life[j]=O.max[j]=1;O.vx[j]=Math.cos(a)*30;O.vy[j]=Math.sin(a)*30;O.vz[j]=-10;}
   }
   // ---- Hive Ball: flies to its target (or 60 units out), hovers 2.5 s firing a 30% mini ball at the nearest enemy within 35 units every
-  // 0.2 s (the first at once), then pops. At most 3 hives; the oldest pops early to make room.
+  // 0.2 s (the first at once), then pops. At most 3 hives; the oldest pops early to make room once it has hovered 1 s, otherwise the ball lands as a plain hit.
   function fireHive(start,end,target,damage){primary(HIVE,start,clampMiss(start,end,target),target,damage,.42,0,0,0);}
   function popHive(i){hive.alive[i]=0;hitPoint.set(hive.x[i],hive.y[i],hive.z[i]);burst(hitPoint,token('ball-blue'),14,.7,.35);}
+  // In plain words: a hive gets to hover at least one second. If all three are still young, the new ball just hits like a normal blue ball.
   function spawnHive(x,y,z,damage){
-   let i=freeSlot(hive);if(i<0){i=oldest(hive);popHive(i);}
+   let i=freeSlot(hive);if(i<0){i=oldest(hive);if(HIVE_LIFE-hive.life[i]<HIVE_MIN)return;popHive(i);}
    hive.alive[i]=1;hive.x[i]=x;hive.y[i]=y;hive.z[i]=z;hive.life[i]=HIVE_LIFE;hive.cool[i]=0;hive.dmg[i]=damage;hive.serial[i]=++serial;
   }
   // ---- Sweaty Balls: two 100% balls ±0.6 units apart. Each leaves a rain column (radius 3, 1.2 s) where it lands: 25% to every enemy inside
-  // every 0.25 s (the first at once). A ball landing inside a live column refreshes it instead. At most 4 columns; the oldest ends early.
+  // every 0.25 s (the first at once). The pair's two balls open two columns; a later ball landing inside a live column refreshes it instead. At most 4 columns; the oldest ends early.
   function fireSweaty(start,end,target,damage){
    const e=clampMiss(start,end,target),ex=e.x,ey=e.y,ez=e.z;let rx=-(ez-start.z),rz=ex-start.x;const l=Math.sqrt(rx*rx+rz*rz)||1;rx=rx/l*.6;rz=rz/l*.6;
    hitPoint.set(ex,ey,ez); // primary() reads end before anything else writes hitPoint
-   primary(SWEATY,start,hitPoint,target,damage,.3,rx,0,rz);hitPoint.set(ex,ey,ez);primary(SWEATY,start,hitPoint,target,damage,.3,-rx,0,-rz);
+   const a=primary(SWEATY,start,hitPoint,target,damage,.3,rx,0,rz);hitPoint.set(ex,ey,ez);const b=primary(SWEATY,start,hitPoint,target,damage,.3,-rx,0,-rz);
+   if(a>=0&&b>=0){mate[a]=P.serial[b];mate[b]=P.serial[a];}
   }
-  function spawnRain(x,y,z,damage){
-   for(let i=0;i<COLUMNS;i++)if(rain.alive[i]){const dx=x-rain.x[i],dz=z-rain.z[i];if(dx*dx+dz*dz<RAIN_R*RAIN_R&&Math.abs(y-rain.y[i])<RAIN_H){rain.life[i]=RAIN_LIFE;rain.dmg[i]=Math.max(rain.dmg[i],damage);return;}}
+  // In plain words: each of the two sweaty balls makes its own rain cloud. A later shot landing in an old cloud just makes that cloud last longer.
+  function spawnRain(x,y,z,damage,ser,twin){
+   for(let i=0;i<COLUMNS;i++)if(rain.alive[i]&&!(twin&&rain.src[i]===twin)){const dx=x-rain.x[i],dz=z-rain.z[i];if(dx*dx+dz*dz<RAIN_R*RAIN_R&&Math.abs(y-rain.y[i])<RAIN_H){rain.life[i]=RAIN_LIFE;rain.dmg[i]=Math.max(rain.dmg[i],damage);return;}}
    let i=freeSlot(rain);if(i<0)i=oldest(rain);
-   rain.alive[i]=1;rain.x[i]=x;rain.y[i]=y;rain.z[i]=z;rain.life[i]=RAIN_LIFE;rain.tick[i]=0;rain.dmg[i]=damage;rain.age[i]=0;rain.serial[i]=++serial;
+   rain.alive[i]=1;rain.x[i]=x;rain.y[i]=y;rain.z[i]=z;rain.life[i]=RAIN_LIFE;rain.tick[i]=0;rain.dmg[i]=damage;rain.age[i]=0;rain.serial[i]=++serial;rain.src[i]=ser||0;
   }
   const inColumn=(i,q)=>{const dx=q.x-rain.x[i],dz=q.z-rain.z[i];return dx*dx+dz*dz<RAIN_R*RAIN_R&&Math.abs(q.y-rain.y[i])<RAIN_H;};
   // ---- The shared tick: primaries, then orbiters riding them, child balls, hives, rain and excited ALPHAS, then the instance matrices.
   function land(i){
-   const t=P.ref[i],x=P.ex[i],y=P.ey[i],z=P.ez[i],kind=P.kind[i],dmg=P.dmg[i],ser=P.serial[i];free(P,i);
+   const t=P.ref[i],x=P.ex[i],y=P.ey[i],z=P.ez[i],kind=P.kind[i],dmg=P.dmg[i],ser=P.serial[i],twin=mate[i];free(P,i);
    hitPoint.set(x,y,z);if(t)damageEnemy(t,dmg,hitPoint,'recycled'); // damageEnemy itself refuses a target that is already gone
-   if(kind===ORBITER)releaseOrbiters(i,ser,x,y,z,t);else if(kind===HIVE)spawnHive(x,y,z,dmg);else if(kind===SWEATY)spawnRain(x,y,z,dmg);
+   if(kind===ORBITER)releaseOrbiters(i,ser,x,y,z,t);else if(kind===HIVE)spawnHive(x,y,z,dmg);else if(kind===SWEATY)spawnRain(x,y,z,dmg,ser,twin);
   }
   function tickChildren(p,dt,speed,turn,range,pad){
    const k=Math.min(1,turn*dt);
@@ -2279,7 +2283,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
     const a=O.spin[j]+=9*dt;O.x[j]=P.x[i]+Math.cos(a)*1.1;O.y[j]=P.y[i]+Math.sin(a)*1.1;O.z[j]=P.z[i]+Math.sin(a*2)*.3;}
    tickChildren(S,dt,150,4,0,.45);tickChildren(O,dt,70,8,ORBIT_RANGE,.45);tickChildren(N,dt,90,10,HIVE_RANGE,.4);
    for(let i=0;i<HIVES;i++){if(!hive.alive[i])continue;hive.life[i]-=dt;if(hive.life[i]<=0){popHive(i);continue;}
-    hive.cool[i]-=dt;if(hive.cool[i]<=0){hive.cool[i]+=HIVE_GAP;const t=nearestEnemy(hive.x[i],hive.y[i],hive.z[i],HIVE_RANGE,null);
+    hoverPeak=Math.max(hoverPeak,HIVE_LIFE-hive.life[i]);hive.cool[i]-=dt;if(hive.cool[i]<=0){hive.cool[i]+=HIVE_GAP;const t=nearestEnemy(hive.x[i],hive.y[i],hive.z[i],HIVE_RANGE,null);
      if(t){const q=t.mesh.position,dx=q.x-hive.x[i],dy=q.y-hive.y[i],dz=q.z-hive.z[i],d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;child(N,0,hive.x[i],hive.y[i],hive.z[i],dx/d*90,dy/d*90,dz/d*90,t,hive.dmg[i]*.3,1,.14);}}}
    for(let i=0;i<COLUMNS;i++){if(!rain.alive[i])continue;rain.life[i]-=dt;rain.age[i]+=dt;if(rain.life[i]<=0){rain.alive[i]=0;continue;}
     rain.tick[i]-=dt;if(rain.tick[i]<=0){rain.tick[i]+=RAIN_TICK;const d=rain.dmg[i]*.25;
@@ -2303,7 +2307,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   }
   function resetAll(){
    for(const p of pools){p.alive.fill(0);p.ref.fill(null);p.used=0;p.hi=0;p.cursor=0;if(p.mesh)p.mesh.count=0;}
-   hive.alive.fill(0);rain.alive.fill(0);lastTick=-1;if(hiveMesh)hiveMesh.count=0;if(dropMesh)dropMesh.count=0;
+   hive.alive.fill(0);rain.alive.fill(0);lastTick=-1;hoverPeak=0;if(hiveMesh)hiveMesh.count=0;if(dropMesh)dropMesh.count=0;
   }
   const impl=fire=>({fire,update:tickAll,reset:resetAll});
   const VARIANTS={fivespread:registerVariant('fivespread',impl(fireSpread)),orbiter:registerVariant('orbiter',impl(fireOrbiter)),hive:registerVariant('hive',impl(fireHive)),sweaty:registerVariant('sweaty',impl(fireSweaty))};
@@ -2311,7 +2315,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    // Test helpers. state: pool use against capacity, hives, rain columns, excited ALPHAS and any variant that failed. arena(): a clean field
    // with no natural spawns (and no level clear) for scripted tests. spawnAlpha(x,y,z,vx): a parked ALPHA. alphas: their positions and moods.
    debugApi.variants={
-    get state(){const o={hives:0,hiveCap:HIVES,columns:0,columnCap:COLUMNS,excited:0,failed:[]};for(const p of pools)o[p.name]={used:p.used,cap:p.cap};
+    get state(){const o={hoverPeak,hives:0,hiveCap:HIVES,columns:0,columnCap:COLUMNS,excited:0,failed:[]};for(const p of pools)o[p.name]={used:p.used,cap:p.cap};
      for(let i=0;i<HIVES;i++)o.hives+=hive.alive[i];for(let i=0;i<COLUMNS;i++)o.columns+=rain.alive[i];for(const c of redBalls)if(c.excite>0)o.excited++;
      for(const id in VARIANTS)if(VARIANTS[id].failed)o.failed.push(id);return o;},
     arena(){if(!debugOn()||!ready||state.mode!=='playing')return false;for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);

@@ -140,3 +140,28 @@ All four variants live in `// ==== REGION L: blue ball variants ====` and regist
 - The failed-variant fallback in `bolt()` still has no harness check. Forcing a variant to throw logs `console.error`, and the gate counts
   console errors as FAIL.
 - Worktree started behind `main` (fast-forwarded, see top).
+
+## Orchestrator follow-up (after the worker's two retries)
+
+The worker didn't make two of the review fixes, so the orchestrator made them in this branch:
+- **Sweaty pair:** each ball of a pair now opens its own rain column. The new `mate[]` array records
+  each ball's twin, and `rain.src` records which ball made each column, so a twin never just
+  refreshes its partner's column. A later shot landing in a live column still refreshes it. New
+  harness check: one shot opens 2 columns.
+- **Hive hover:** the oldest hive pops early only once it has hovered `HIVE_MIN` = 1 s. Otherwise the
+  landing ball is just its 100% primary hit, with no new hive. New harness check: under constant fire,
+  a hive still hovers ≥ 1 s (measured 1.12 s).
+- **Damage table after the change** (seeded, same field as above):
+
+  | weapon | dmg/s |
+  |---|---:|
+  | Recycler | 12.2 |
+  | Five-Spread | 31.0 |
+  | Orbiter | 35.8 |
+  | Hive | 19.7 |
+  | Sweaty | 21.1 |
+
+  Sweaty doesn't gain much in this packed-field test, because the 4-column cap means two shots' worth
+  of columns under constant fire. Balance is still an open item: the 15,000-buck Sweaty Balls is not
+  the strongest variant.
+- `node qa/check.js`: 190 PASS, 0 FAIL.
