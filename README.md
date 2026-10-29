@@ -12,6 +12,17 @@ Pick **Beginner, Intermediate, Hard or Expert** on the start screen. Harder tier
 
 BETA balls are full of white paint. Hits splash it, damaged balls turn blotchy, and kills burst into white shrapnel. When you kill a ball close to you, paint can hit your visor and hide what is behind it. Beginner never gets paint on the visor. Expert gets the most, in the biggest blotches. When you stop firing, your free hand wipes the visor one half at a time. Hard needs two passes per half and Expert three.
 
+## Store and Vault
+
+Every ball you pop drops **Blue Bucks** into a run hopper. When the run ends (game over or Exit run) the hopper is traded in for the **Wallet**, and your gun upgrades stay with you for good.
+
+- **Earning:** BETA 1, cluster member 2, zigzag 2, hairy 5, splitter shard 1 (a splitter itself pays like a BETA), TRAITOR 4 while red and 2 once blue. A pulse kill pays half; a kill by a recycled blue ball or a variant's child ball pays +50%. Each cleared level adds 5 × the level. Each ALPHA hit takes 10 back (never below 0).
+- **Trade-in:** the hopper is rounded down, then multiplied by the difficulty (Beginner ×0.75, Intermediate ×1, Hard ×1.25, Expert ×1.5) and rounded down again. The results screen shows it, for example `142 balls → 213 Blue Bucks (Expert ×1.5) · Vault interest +40`.
+- **Vault:** deposit or withdraw any whole amount between runs (quick buttons for 100, half and all, plus a number box). After a run that reaches level 3 or higher, the Vault earns 5% interest, rounded down and capped at 500. Pin an item in the Store as your goal and the Vault shows a progress bar of (Wallet + Vault) toward its next tier.
+- **Store:** four tabs. Guns: Trigger Tuning I–III, Fast Promotion I–II. Rounds: Dense Rounds I–III, Seeker Tips. Shields: Shield Plating I–III, Pulse Cell. Blue Balls: the Recycler (owned), Five-Spread, Orbiter, Hive Ball, Sweaty Balls. Tiers are bought in order; the Wallet pays first, then the Vault. Exactly one Blue Ball is equipped (the Recycler by default). The new variants are built in a later step; until then equipping one still fires the Recycler.
+- **Between runs only:** the Store and Vault buttons and the Wallet sit on the start and results screens, and are hidden during a run and on the pause menu. Both screens work by keyboard (Tab, arrow keys between tabs, Escape to go back) and by touch.
+- Everything is saved under `record.bank` in the same `jab-bluefall-v1` save. Old saves start with an empty bank.
+
 ## Stages
 
 Every four levels the run moves to a new stage, and the change crossfades during the warp: **Deep Space** (levels 1–4), **Nebula Storm** (5–8), **Event Horizon** (9–12), **Molten Core** (13–16), **Neon Megacity** (17–20), then around again. The new level's banner names the stage. Stages change how the game looks, not how it plays.

@@ -198,6 +198,137 @@
   a2=await reload(JSON.stringify({...oldSave,bank:{wallet:'500',vault:-40,goal:'nope',owned:{trigger:99,bogus:2,dense:-1,seeker:'1',plating:2.7,hive:null},equipped:'hive',lifetime:null}}));
   const gb=a2.bank;
   log(gb.wallet===0&&gb.vault===0&&gb.goal===null&&gb.equipped==='recycler'&&gb.lifetime===0&&JSON.stringify(gb.owned)==='{"trigger":3,"plating":2,"recycler":1}'&&sameBests(a2),'save: garbage bank clamped '+JSON.stringify(gb)+', bests and difficulty kept');
+  // ---- Economy, Vault and Store (REGION J, task economy-store). From here the live game is the page the last reload produced.
+  // In plain words: these checks play short scripted runs and make sure the coins add up. They check the cash-in on every difficulty, the
+  // Vault's interest and its limits, and that the Store only sells what you can pay for, in order. They also check that nothing opens
+  // during a run, that the keyboard works, and that what you bought is still there after a reload. At the end the money is put back to empty.
+  {
+   let W=f.contentWindow,D=W.document,A=W.blueballs;
+   const E=id=>D.getElementById(id),untilA=(test,frames)=>{for(let i=0;i<frames;i++){if(test())return true;A.debug.tick(.04,1);}return test();};
+   const MULT={beginner:.75,intermediate:1,hard:1.25,expert:1.5},LABEL={beginner:'Beginner',intermediate:'Intermediate',hard:'Hard',expert:'Expert'};
+   // The test's own price list for a kill, written out again here so it does not just echo the game's code.
+   const val=e=>{let v=e.type==='traitor'?(e.phase==='blue'?2:4):e.group?2:({zigzag:2,hairy:5})[e.type]||1;if(e.killedBy==='pulse')v*=.5;else if(e.killedBy==='recycled'||e.killedBy==='child')v*=1.5;return v;};
+   A.debug.setQuality('off');A.debug.setBank(null);
+   let tally=0,clears=0,penalties=0;A.debug.hook('onKill',e=>{tally+=val(e);});A.debug.hook('onLevelClear',()=>clears++);A.debug.hook('onPenalty',()=>penalties++);
+   const startRun=async k=>{A.setDifficulty(k);E('start-run').click();await sleep(150);tally=0;clears=0;penalties=0;};
+   const endRun=async()=>{E('pause').click();await sleep(60);E('exit-run').click();await sleep(60);};
+   const clearField=()=>{const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved)A.debug.kill(i);};
+   const killOf=type=>A.debug.kill(A.debug.spawn(type,0,0,-45));
+   // 1. Trade-in maths on each difficulty: scripted kills, a pulse, an ALPHA penalty, then Exit run. Intermediate also clears level 1.
+   for(const k of ['beginner','hard','expert','intermediate']){
+    A.debug.setBank(null);await startRun(k);
+    log(A.debug.hopper===0&&A.state.mode==='playing','trade-in '+k+': hopper starts at 0 (got '+A.debug.hopper+')');
+    clearField();const h0=A.debug.hopper;
+    for(let i=0;i<10;i++)killOf('beta');for(let i=0;i<2;i++)killOf('zigzag');killOf('hairy');for(let i=0;i<2;i++)killOf('shard');
+    const h1=A.debug.hopper;
+    log(h1-h0===21,'trade-in '+k+': 10 BETA + 2 zigzag + 1 hairy + 2 shards pay 10+4+5+2 = 21 (got '+(h1-h0)+')');
+    for(let i=0;i<3;i++)A.debug.spawn('beta',0,0,-45);A.debug.key('e');A.debug.key('e',false);
+    log(A.debug.hopper-h1===1.5,'trade-in '+k+': a pulse on 3 BETAS pays half each, 1.5 (got '+(A.debug.hopper-h1)+')');
+    // Wait for an ALPHA, clear the swarm, aim at it and fire: the penalty takes exactly 10 from the hopper.
+    const alpha=untilA(()=>A.redBalls.length>0,400);clearField();
+    const before=A.debug.hopper,rb=A.redBalls[0],arena=E('arena').getBoundingClientRect();
+    if(rb){E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:arena.left+rb.x,clientY:arena.top+rb.y,bubbles:true}));A.debug.key(' ',true);A.debug.key(' ',false);}
+    log(alpha&&penalties===1&&before-A.debug.hopper===10,'trade-in '+k+': one ALPHA hit costs 10 (penalties '+penalties+', hopper '+before+' -> '+A.debug.hopper+')');
+    if(k==='intermediate'){
+     const t0=tally,h2=A.debug.hopper;
+     const cleared=untilA(()=>{clearField();return clears>0;},900);
+     log(cleared&&clears===1&&A.debug.hopper-h2===(tally-t0)+5,'trade-in intermediate: clearing level 1 adds 5 x 1 on top of its kills (clears '+clears+', hopper +'+(A.debug.hopper-h2)+', kills +'+(tally-t0)+')');
+     A.debug.key('1');A.debug.key('1',false);await sleep(60); // pick the first upgrade; the run goes on
+    }
+    const H=A.debug.hopper,expectH=tally+(k==='intermediate'?5:0)-10;
+    log(H===expectH,'trade-in '+k+': hopper '+H+' equals kills '+tally+(k==='intermediate'?' + level bonus 5':'')+' - 10 (expected '+expectH+')');
+    const balls=Math.floor(H),pay=Math.floor(balls*MULT[k]);await endRun();
+    const res=E('results').textContent,line=balls+' balls → '+pay+' Blue Bucks ('+LABEL[k]+' ×'+MULT[k]+')';
+    log(A.state.mode==='over'&&A.bank.wallet===pay&&A.bank.lifetime===pay&&res.includes(line)&&!res.includes('interest'),'trade-in '+k+': Exit run pays '+pay+' ("'+line+'"), wallet '+A.bank.wallet+', lifetime '+A.bank.lifetime+', no interest at level '+A.level);
+   }
+   // 2. Interest: level 3+ pays floor(5%) of the vault, capped at 500; level 2 pays none. The Expert case also checks the sample line from the spec.
+   for(const [name,k,vault,warps,kills,want] of [['level 3','intermediate',1000,2,0,50],['level 2','intermediate',1000,1,0,0],['cap','intermediate',20000,2,0,500],['spec line','expert',800,2,142,40]]){
+    A.debug.setBank({vault});await startRun(k);
+    for(let i=0;i<kills;i++)killOf('beta');
+    for(let i=0;i<warps;i++){A.debug.setShield(A.state.maxShield);A.debug.warp();untilA(()=>false,100);}
+    const lvl=A.level;await endRun();
+    const res=E('results').textContent,pay=Math.floor(kills*MULT[k]),line=want?' · Vault interest +'+want:'';
+    log(lvl===warps+1&&A.bank.vault===vault+want&&A.bank.wallet===pay&&(want?res.includes(line):!res.includes('interest')),'interest '+name+': level '+lvl+', vault '+vault+' -> '+A.bank.vault+' (expected +'+want+')'+(want?', line "'+res.split('\n').pop()+'"':', no interest line'));
+    if(name==='spec line')log(res.includes('142 balls → 213 Blue Bucks (Expert ×1.5) · Vault interest +40'),'interest: results line matches the spec example');
+   }
+   // 3. Vault: bounds, bad input, quick amounts, goal bar, Escape.
+   A.debug.setBank({wallet:500,vault:200});
+   E('open-vault').click();
+   log(!E('vault').hidden&&E('menu').hidden&&E('vault-wallet').textContent==='500'&&E('vault-balance').textContent==='200','vault: opens from the menu and shows the balances');
+   const amount=E('vault-amount'),snap=()=>A.bank.wallet+'/'+A.bank.vault;
+   for(const [v,btn] of [['9999','vault-deposit'],['9999','vault-withdraw'],['-5','vault-deposit'],['-5','vault-withdraw'],['abc','vault-deposit'],['','vault-deposit'],['0','vault-withdraw'],['1e999','vault-deposit']]){amount.value=v;E(btn).click();}
+   log(snap()==='500/200','vault: over-balance, negative, NaN, empty and zero input move nothing ('+snap()+')');
+   const bad=[['deposit',NaN],['deposit',-5],['withdraw',Infinity],['deposit','12abc'],['deposit',true],['deposit',null],['transfer',5],['deposit',501],['withdraw',201]].map(([d,a])=>A.debug.vault(d,a));
+   log(bad.every(r=>r&&r.ok===false)&&bad[7].reason==='over'&&bad[0].reason==='invalid'&&snap()==='500/200','vault: debug.vault refuses NaN, negatives, Infinity, text, booleans and overdrafts');
+   amount.value='150';E('vault-deposit').click();const s1=snap();amount.value='50';E('vault-withdraw').click();const s2=snap();
+   log(s1==='350/350'&&s2==='400/300'&&amount.value==='','vault: a typed deposit of 150 then withdraw of 50 ('+s1+' then '+s2+')');
+   const quick=(dir,q)=>E('vault').querySelector('[data-dir="'+dir+'"][data-q="'+q+'"]').click();
+   quick('deposit','100');const q1=snap();quick('withdraw','half');const q2=snap();quick('deposit','all');const q3=snap();quick('deposit','100');const q4=snap();quick('withdraw','all');const q5=snap();
+   log(q1==='300/400'&&q2==='500/200'&&q3==='0/700'&&q4==='0/700'&&q5==='700/0','vault: quick amounts 100 / half / all, and 100 with an empty wallet is refused ('+[q1,q2,q3,q4,q5].join(' ')+')');
+   A.debug.setBank({wallet:300,vault:400,goal:'hive'});
+   let bar=E('vault-goal-bar');
+   log(bar.getAttribute('aria-valuenow')==='9'&&E('vault-goal-label').textContent.includes('Hive Ball')&&E('vault-goal-label').textContent.includes('7,500'),'vault: goal bar shows (300+400)/7500 = 9% ("'+E('vault-goal-label').textContent+'")');
+   A.debug.setBank({wallet:200,owned:{trigger:1},goal:'trigger'});
+   log(bar.getAttribute('aria-valuenow')==='50'&&E('vault-goal-label').textContent.includes('Trigger Tuning II'),'vault: the goal uses the next tier\'s price (200 of 400 = 50%)');
+   W.document.body.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   log(E('vault').hidden&&!E('menu').hidden&&D.activeElement===E('open-vault'),'vault: Escape closes it and focus returns to the Vault button');
+   // 4. Store: not during a run, funds, tier order, wallet then vault, equip, pin, keyboard.
+   const card=id=>D.querySelector('[data-item="'+id+'"]'),buyBtn=id=>card(id).querySelector('.j-buy');
+   A.debug.setBank({wallet:100});E('open-store').click();
+   log(!E('store').hidden&&E('menu').hidden&&D.querySelectorAll('#store-tabs [role=tab]').length===4&&D.querySelectorAll('#store-list .j-item:not([hidden])').length===2,'store: opens with 4 tabs and the 2 Guns items showing');
+   buyBtn('trigger').click();
+   log(A.bank.wallet===100&&!A.bank.owned.trigger&&E('store-status').textContent.includes('Not enough')&&buyBtn('trigger').getAttribute('aria-disabled')==='true','store: Trigger Tuning I (150) is refused with 100 Blue Bucks ("'+E('store-status').textContent+'")');
+   A.debug.setBank({wallet:1500});
+   const o1=A.debug.buy('trigger',2),o2=A.debug.buy('dense',3),o3=A.debug.buy('trigger',0);
+   log(o1==='order'&&o2==='order'&&o3==='order'&&!A.bank.owned.trigger&&A.bank.wallet===1500,'store: tier 2 or 3 cannot be bought first ('+[o1,o2,o3].join(', ')+')');
+   buyBtn('trigger').click();const t1=A.bank.owned.trigger+'/'+A.bank.wallet;buyBtn('trigger').click();const t2=A.bank.owned.trigger+'/'+A.bank.wallet;buyBtn('trigger').click();const t3=A.bank.owned.trigger+'/'+A.bank.wallet;
+   log(t1==='1/1350'&&t2==='2/950'&&t3==='3/50','store: Trigger Tuning I, II, III cost 150, 400, 900 in order (owned/wallet '+[t1,t2,t3].join(' ')+')');
+   log(buyBtn('trigger').textContent==='Owned'&&buyBtn('trigger').disabled&&A.debug.buy('trigger')==='owned'&&A.bank.owned.trigger===3,'store: a maxed item shows Owned and cannot be bought again');
+   A.debug.setBank({wallet:100,vault:500});
+   const p1=A.debug.buy('dense',1),b1=A.bank.wallet+'/'+A.bank.vault,p2=A.debug.buy('trigger',1),b2=A.bank.wallet+'/'+A.bank.vault;
+   log(p1==='ok'&&b1==='0/350'&&p2==='ok'&&b2==='0/200','store: payment takes the Wallet first, then the Vault (250: 100+150 -> '+b1+', then 150 -> '+b2+')');
+   A.debug.setBank({wallet:100,vault:40});
+   log(A.debug.buy('dense',1)==='funds'&&A.bank.wallet===100&&A.bank.vault===40,'store: wallet + vault below the price is refused and nothing is spent');
+   A.debug.setBank({wallet:3500,vault:100});
+   D.getElementById('tab-BlueBalls').click();
+   log(D.querySelectorAll('#store-list .j-item:not([hidden])').length===5&&card('recycler').querySelector('.j-equip').getAttribute('aria-pressed')==='true'&&card('fivespread').querySelector('.j-equip').disabled,'store: Blue Balls tab lists 5, the Recycler is equipped by default and unowned variants cannot be equipped');
+   buyBtn('fivespread').click();
+   const eq=card('fivespread').querySelector('.j-equip');eq.click();
+   log(A.bank.owned.fivespread===1&&A.bank.wallet===500&&A.bank.equipped==='fivespread'&&eq.getAttribute('aria-pressed')==='true'&&card('recycler').querySelector('.j-equip').getAttribute('aria-pressed')==='false','store: Five-Spread bought (3,000) and equipped; exactly one variant is equipped');
+   log(A.debug.equip('orbiter')==='locked'&&A.bank.equipped==='fivespread','store: an unowned variant cannot be equipped');
+   const pinBtn=card('hive').querySelector('.j-pin');pinBtn.click();const pinned=A.bank.goal+'/'+pinBtn.getAttribute('aria-pressed');pinBtn.click();
+   log(pinned==='hive/true'&&A.bank.goal===null&&pinBtn.getAttribute('aria-pressed')==='false','store: Pin as goal toggles the goal on and off ('+pinned+', then '+A.bank.goal+')');
+   // Keyboard: arrow keys move between tabs, Tab wraps inside the dialog, Escape closes and returns focus.
+   const tabsKey=k=>D.getElementById('tab-BlueBalls').dispatchEvent(new W.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+   tabsKey('ArrowRight');const afterRight=D.querySelector('#store-tabs [aria-selected=true]').textContent;tabsKey('ArrowLeft');const afterLeft=D.querySelector('#store-tabs [aria-selected=true]').textContent;
+   log(afterRight==='Guns'&&afterLeft==='Blue Balls'&&D.activeElement.getAttribute('role')==='tab','store: Left/Right arrows move between tabs and wrap (Right -> '+afterRight+', Left -> '+afterLeft+')');
+   const focusable=[...E('store').querySelectorAll('button,input')].filter(n=>n.tabIndex>=0&&!n.disabled&&!n.hidden&&n.offsetParent!==null),lastF=focusable[focusable.length-1];
+   lastF.focus();lastF.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));
+   log(D.activeElement===focusable[0]&&focusable[0]===E('store-close'),'store: Tab on the last control wraps to the first (Back)');
+   D.body.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+   log(E('store').hidden&&!E('menu').hidden&&D.activeElement===E('open-store'),'store: Escape closes it and focus returns to the Store button');
+   // Equipping a variant before REGION L exists is harmless: a rank-5 shot still flies as the core Recycler ball.
+   await startRun('beginner');A.debug.setRank(5);let ks=null;A.debug.hook('onKill',e=>{ks=e.killedBy;});
+   const rIdx=A.debug.spawn('beta',0,0,-35),rT=A.targets[rIdx],ar=E('arena').getBoundingClientRect();
+   E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:ar.left+rT.x,clientY:ar.top+rT.y,bubbles:true}));
+   for(let i=0;i<6&&ks===null;i++){A.debug.key(' ',true);A.debug.key(' ',false);A.debug.tick(.04,5);}
+   log(A.bank.equipped==='fivespread'&&ks==='recycled','store: with Five-Spread equipped and no variant built yet, a rank-5 shot falls back to the Recycler (kill source '+ks+')');
+   // Neither screen opens during a run or on the pause menu, and the menu buttons are hidden.
+   E('open-store').click();E('open-vault').click();
+   log(E('store').hidden&&E('vault').hidden&&E('menu-bank').hidden,'store: Store and Vault stay closed during a run and their buttons are hidden');
+   E('pause').click();await sleep(60);E('open-store').click();E('open-vault').click();
+   log(A.state.mode==='paused'&&E('store').hidden&&E('vault').hidden&&E('menu-bank').hidden&&A.debug.buy('dense',1)==='run'&&A.debug.vault('deposit',1).reason==='run','store: closed on the pause menu too, and buying or moving money is refused mid-run');
+   E('exit-run').click();await sleep(60);
+   log(A.state.mode==='over'&&!E('menu-bank').hidden,'store: the Wallet row comes back on the results screen');
+   // 5. Persistence: what was bought, equipped and pinned survives a real reload (the one reload in this section).
+   A.debug.setBank({wallet:4000,vault:55,goal:'orbiter',lifetime:321});A.debug.buy('trigger',1);A.debug.buy('seeker',1);A.debug.buy('fivespread',1);A.debug.equip('fivespread');
+   const savedRaw=W.localStorage.getItem(KEY),flat=b=>JSON.stringify({...b,owned:Object.entries(b.owned).sort()}),saved=flat(A.bank);
+   const A2=await reload(savedRaw);
+   log(flat(A2.bank)===saved&&A2.bank.owned.trigger===1&&A2.bank.owned.seeker===1&&A2.bank.equipped==='fivespread'&&A2.bank.goal==='orbiter'&&A2.bank.lifetime===321&&A2.bank.wallet===4000-150-800-3000,'persist: purchases, equipped variant, goal, balances and lifetime survive a reload ('+JSON.stringify(A2.bank)+')');
+   // Put the default bank back so nothing later is affected.
+   A2.debug.setBank(null);
+   log(emptyBank(A2.bank),'bank: default bank restored (empty owned, Recycler equipped)');
+  }
   if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}

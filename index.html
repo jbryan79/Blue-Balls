@@ -66,6 +66,30 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 /* ==== END CSS I ==== */
 
 /* ==== CSS J ==== */
+/* In plain words: this styles the money line on the start menu and the Store and Vault screens. It reuses the game's own colours and
+   button looks. Buttons you tab onto get a bright outline, and everything stacks into one column on a phone. */
+.bank-row{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 18px}.bank-row .wallet{font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:13px;margin-right:6px;font-variant-numeric:tabular-nums}.bank-row button{font-size:13px;padding:8px 14px;min-height:38px}
+.j-overlay{z-index:5;place-items:start center;background:color-mix(in srgb,var(--bg) 94%,transparent)}.j-panel{width:min(720px,100%);margin-block:auto;padding:16px 4px;text-align:left}
+.j-overlay :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.j-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.j-head h2{font-size:clamp(26px,5vw,38px);letter-spacing:-.03em;font-weight:500;margin:0;outline-offset:6px}.j-head button{margin-left:auto}
+.j-money{font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums}
+.j-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}.j-tabs button{padding:8px 2px;min-height:44px;font-size:13px}
+.j-tabs button[aria-selected="true"],.j-tabs button[aria-selected="true"]:hover{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+.j-list{display:grid;gap:10px}.j-item{display:grid;gap:8px;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:8px}.j-item[hidden]{display:none}
+.j-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.j-item h3{margin:0;font-size:16px;font-weight:600;color:var(--white)}
+.j-tier{display:flex;align-items:center;gap:6px;font:12px 'JetBrains Mono',monospace;color:var(--muted)}.j-pips{display:flex;gap:4px}.j-pips i{width:10px;height:10px;border-radius:50%;border:1px solid var(--cyan)}.j-pips i.on{background:var(--cyan)}
+.j-desc{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}.j-afford{margin:0;font:12px 'JetBrains Mono',monospace}.j-afford.yes{color:var(--good)}.j-afford.no{color:var(--danger)}.j-afford.done{color:var(--cyan)}
+.j-acts{display:flex;gap:8px;flex-wrap:wrap}.j-acts button{font-size:13px;padding:8px 14px}
+.j-buy[aria-disabled="true"]{color:var(--muted);border-style:dashed;cursor:not-allowed}
+.j-status{min-height:1.6em;margin:12px 0 0;font-size:13px;color:var(--gold);line-height:1.6}
+.j-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}.j-stats div{padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:8px}.j-stats dt{font-size:12px;color:var(--muted)}.j-stats dd{margin:4px 0 0;font:500 20px 'JetBrains Mono',monospace;color:var(--white);font-variant-numeric:tabular-nums}
+.j-note{margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--muted)}
+.j-goal{margin:0 0 16px}.j-goal-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}.j-goal-top span:last-child{font-family:'JetBrains Mono',monospace;color:var(--cyan)}
+.j-bar{height:10px;border-radius:5px;background:var(--border);overflow:hidden}.j-bar i{display:block;height:100%;width:0;background:var(--cyan)}
+.j-move{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.j-move label{font-size:13px;color:var(--muted)}
+.j-move input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;min-height:42px;width:9em;font-variant-numeric:tabular-nums}.j-move input:focus-visible{border-color:var(--cyan)}
+.j-quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.j-quick button{font-size:13px;padding:8px 12px}
+@media(max-width:640px){.j-stats{grid-template-columns:1fr}.j-stats div{display:flex;justify-content:space-between;align-items:baseline}.j-stats dd{margin:0}.j-move input{flex:1;min-width:0}}
 /* ==== END CSS J ==== */
 
 /* ==== CSS K ==== */
@@ -188,6 +212,24 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   <!-- ==== HTML I ==== -->
   <!-- ==== END HTML I ==== -->
   <!-- ==== HTML J ==== -->
+  <!-- In plain words: these are the two shop screens, the Store and the Vault. They stay hidden until you press their buttons on the start
+       menu. The buttons themselves and your money total are added by the script, right under the difficulty buttons. -->
+  <section class="overlay j-overlay" id="store" role="dialog" aria-modal="true" aria-labelledby="store-title" hidden><div class="j-panel">
+   <div class="j-head"><h2 id="store-title" tabindex="-1">Store</h2><span class="j-money" id="store-money"></span><button type="button" id="store-close">Back</button></div>
+   <div class="j-tabs" id="store-tabs" role="tablist" aria-label="Store sections"></div>
+   <div class="j-list" id="store-list" role="tabpanel"></div>
+   <p class="j-status" id="store-status" role="status" aria-live="polite"></p>
+  </div></section>
+  <section class="overlay j-overlay" id="vault" role="dialog" aria-modal="true" aria-labelledby="vault-title" hidden><div class="j-panel">
+   <div class="j-head"><h2 id="vault-title" tabindex="-1">Vault</h2><button type="button" id="vault-close">Back</button></div>
+   <dl class="j-stats"><div><dt>Wallet</dt><dd id="vault-wallet">0</dd></div><div><dt>Vault</dt><dd id="vault-balance">0</dd></div><div><dt>Earned from runs</dt><dd id="vault-lifetime">0</dd></div></dl>
+   <p class="j-note">After a run that reaches level 3 or higher, the Vault earns 5% interest (up to 500). Store purchases use the Wallet first, then the Vault.</p>
+   <div class="j-goal"><div class="j-goal-top"><span id="vault-goal-label">No goal pinned</span><span id="vault-goal-pct"></span></div><div class="j-bar" id="vault-goal-bar" role="progressbar" aria-labelledby="vault-goal-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
+   <div class="j-move"><label for="vault-amount">Amount</label><input id="vault-amount" type="number" inputmode="numeric" min="0" step="1" placeholder="0" autocomplete="off"><button type="button" id="vault-deposit">Deposit</button><button type="button" id="vault-withdraw">Withdraw</button></div>
+   <div class="j-quick" role="group" aria-label="Quick deposit"><button type="button" data-dir="deposit" data-q="100">Deposit 100</button><button type="button" data-dir="deposit" data-q="half">Deposit half</button><button type="button" data-dir="deposit" data-q="all">Deposit all</button></div>
+   <div class="j-quick" role="group" aria-label="Quick withdraw"><button type="button" data-dir="withdraw" data-q="100">Withdraw 100</button><button type="button" data-dir="withdraw" data-q="half">Withdraw half</button><button type="button" data-dir="withdraw" data-q="all">Withdraw all</button></div>
+   <p class="j-status" id="vault-status" role="status" aria-live="polite"></p>
+  </div></section>
   <!-- ==== END HTML J ==== -->
   <!-- ==== HTML K ==== -->
   <!-- ==== END HTML K ==== -->
@@ -1740,6 +1782,187 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION J: store and vault ====
+ // Earning (the hopper), the Wallet and Vault, and the Store. All money lives in record.bank; every change goes through save().
+ // In plain words: while you play, every ball you pop drops a few coins into a hopper (a bucket). Good shots pay extra, and shooting a
+ // friendly red ball takes some back. When the run ends, the bucket is cashed in for Blue Bucks, a little more on harder levels. The
+ // Vault is a piggy bank that grows a bit after good runs. The Store sells permanent upgrades. Both are only open between runs.
+ {
+  // Pay per kill (contract table): BETA 1, cluster member 2, zigzag 2, hairy 5, shard 1, TRAITOR 4 red/warn or 2 blue. A splitter is not in the
+  // table, so it pays like a BETA (its shards pay on top). Pulse pays half; a recycled or child kill pays +50%.
+  const TRADE_MULT={beginner:.75,intermediate:1,hard:1.25,expert:1.5},BASE_PAY={zigzag:2,hairy:5},ROMAN=['I','II','III'],TABS=['Guns','Rounds','Shields','Blue Balls'];
+  const killValue=e=>{
+   let v=e.type==='traitor'?(e.phase==='blue'?2:4):e.group?2:BASE_PAY[e.type]||1;
+   if(e.killedBy==='pulse')v*=.5;else if(e.killedBy==='recycled'||e.killedBy==='child')v*=1.5;
+   return v;
+  };
+  let hop=0,traded=false,openId=null,opener=null,tab=TABS[0];
+  const money=n=>n.toLocaleString(),canOpen=()=>state.mode==='ready'||state.mode==='over',itemOf=id=>STORE_ITEMS.find(i=>i.id===id),ownedOf=id=>record.bank.owned[id]||0;
+  const tierName=(it,n)=>it.prices.length>1?`${it.name} ${ROMAN[n-1]}`:it.name;
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const say=(id,text)=>{$(id).textContent=text;};
+  // -- Hopper: a fresh one for each run (not on resume from pause or the upgrade screen). It keeps fractions; the trade-in rounds down.
+  on('onKill',e=>{hop+=killValue(e);});
+  on('onLevelClear',wave=>{hop+=5*wave;});
+  on('onPenalty',()=>{hop=Math.max(0,hop-10);});
+  on('onMode',(m,prev)=>{
+   if(m==='playing'&&(prev==='ready'||prev==='over')){hop=0;traded=false;}
+   menuRow.hidden=!(m==='ready'||m==='over');
+   if(openId&&!canOpen())closePanel(false); // a run started behind an open panel (debug): drop it, and leave the menu to the core
+   if(m==='ready'||m==='over')refreshAll();
+  });
+  // -- Trade-in at run end (game over and Exit run both reach gameover()): payout = floor(hopper) x difficulty multiplier, rounded down.
+  // Interest comes after a run that reached level 3+: 5% of the vault, rounded down, at most 500. Interest does not count toward lifetime.
+  on('onRunEnd',lines=>{
+   if(traded)return;traded=true;
+   const key=record.difficulty,mult=TRADE_MULT[key],balls=Math.floor(hop),pay=Math.floor(balls*mult),b=record.bank;
+   b.wallet+=pay;b.lifetime+=pay;
+   let line=`${money(balls)} balls → ${money(pay)} Blue Bucks (${DIFF[key].label} ×${mult})`;
+   const interest=state.wave>=3?Math.min(500,Math.floor(b.vault*.05)):0;
+   if(interest>0){b.vault+=interest;line+=` · Vault interest +${money(interest)}`;}
+   lines.push(line);save();refreshAll();
+  });
+  // -- Menu row: Wallet balance plus Store and Vault buttons, under the difficulty buttons. Hidden during a run and on the pause menu.
+  const menuRow=el('div','bank-row'),walletText=el('span','wallet'),btnStore=el('button','','Store'),btnVault=el('button','','Vault');
+  menuRow.id='menu-bank';walletText.id='menu-wallet';btnStore.id='open-store';btnVault.id='open-vault';btnStore.type=btnVault.type='button';
+  menuRow.append(walletText,btnStore,btnVault);$('menu-difficulty').after(menuRow);
+  btnStore.onclick=()=>openPanel('store',btnStore);btnVault.onclick=()=>openPanel('vault',btnVault);
+  // -- Panels: only between runs. The menu hides while one is open, and Escape or Back returns to the button that opened it.
+  function openPanel(id,from){
+   if(!canOpen()||openId)return false;
+   openId=id;opener=from;$('menu').hidden=true;refreshAll();say(id+'-status','');$(id).hidden=false;$(id+'-title').focus();return true;
+  }
+  function closePanel(restore=true){
+   if(!openId)return;
+   const id=openId;openId=null;$(id).hidden=true;
+   if(restore){$('menu').hidden=false;opener.focus();}
+  }
+  $('store-close').onclick=$('vault-close').onclick=()=>closePanel();
+  // Capture phase, so Escape here wins over the core's pause key. Tab wraps inside the open panel (a modal dialog).
+  addEventListener('keydown',e=>{
+   if(!openId)return;
+   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePanel();return;}
+   if(e.key!=='Tab')return;
+   const list=[...$(openId).querySelectorAll('button,input,h2')].filter(n=>n.tabIndex>=0&&!n.disabled&&!n.hidden&&n.offsetParent!==null);
+   if(!list.length)return;
+   const first=list[0],last=list[list.length-1],at=document.activeElement;
+   if(e.shiftKey&&(at===first||at===$(openId+'-title')||!$(openId).contains(at))){e.preventDefault();last.focus();}
+   else if(!e.shiftKey&&(at===last||!$(openId).contains(at))){e.preventDefault();first.focus();}
+  },true);
+  // -- Store logic. Tiers go in order; payment takes the Wallet first, then the Vault. Returns a reason string; 'ok' means it happened.
+  function buy(id,tier){
+   const it=itemOf(id);if(!it)return 'unknown';if(!canOpen())return 'run';
+   const b=record.bank,t=ownedOf(id);
+   if(t>=it.prices.length)return 'owned';
+   if(tier!==undefined&&tier!==t+1)return 'order';
+   const price=it.prices[t];
+   if(b.wallet+b.vault<price)return 'funds';
+   const fromWallet=Math.min(b.wallet,price);b.wallet-=fromWallet;b.vault-=price-fromWallet;b.owned[id]=t+1;
+   if(b.goal===id&&t+1>=it.prices.length)b.goal=null; // a finished goal unpins itself
+   applyMods();save();refreshAll();return 'ok';
+  }
+  function equip(id){
+   const it=itemOf(id);if(!it||it.tab!=='Blue Balls')return 'unknown';if(!ownedOf(id))return 'locked';
+   record.bank.equipped=id;save();refreshAll();return 'ok'; // a variant that is not built yet is harmless: the core falls back to the Recycler
+  }
+  function pin(id){
+   const it=itemOf(id);if(!it)return 'unknown';const b=record.bank;
+   if(b.goal===id)b.goal=null;else if(ownedOf(id)>=it.prices.length)return 'owned';else b.goal=id;
+   save();refreshAll();return 'ok';
+  }
+  // -- Vault logic. The amount must be a finite whole number of 1 or more and no more than what is in the source. Typed text, NaN,
+  // negatives, booleans and overdrafts are refused with a reason and move nothing.
+  function move(dir,amount){
+   if(!canOpen())return {ok:false,reason:'run'};
+   const n=typeof amount==='boolean'||amount===null?NaN:Number(amount),b=record.bank,from=dir==='deposit'?'wallet':dir==='withdraw'?'vault':null;
+   if(!from||!Number.isFinite(n)||n<1)return {ok:false,reason:'invalid'};
+   const amt=Math.floor(n);
+   if(amt>b[from])return {ok:false,reason:'over',have:b[from]};
+   b[from]-=amt;b[dir==='deposit'?'vault':'wallet']+=amt;save();refreshAll();return {ok:true,amount:amt};
+  }
+  // -- Goal: (wallet + vault) / price of the pinned item's next tier.
+  function goalInfo(){
+   const b=record.bank,it=b.goal&&itemOf(b.goal);if(!it)return null;
+   const t=ownedOf(it.id);if(t>=it.prices.length)return {it,done:true,pct:100};
+   const price=it.prices[t],have=b.wallet+b.vault;return {it,tier:t+1,price,have,pct:Math.min(100,Math.floor(have/price*100))};
+  }
+  // -- Store UI: built once. Cards are updated in place so keyboard focus survives a purchase.
+  const tabButtons=[],cards=new Map();
+  for(const name of TABS){
+   const b=el('button','',name);b.type='button';b.id='tab-'+name.replace(/\s/g,'');b.setAttribute('role','tab');b.setAttribute('aria-controls','store-list');
+   b.onclick=()=>setTab(name);$('store-tabs').appendChild(b);tabButtons.push(b);
+  }
+  $('store-tabs').addEventListener('keydown',e=>{
+   const i=TABS.indexOf(tab),to=e.key==='ArrowRight'?(i+1)%TABS.length:e.key==='ArrowLeft'?(i+TABS.length-1)%TABS.length:e.key==='Home'?0:e.key==='End'?TABS.length-1:-1;
+   if(to<0)return;e.preventDefault();setTab(TABS[to]);tabButtons[to].focus();
+  });
+  function setTab(name){tab=name;refreshStore();}
+  for(const it of STORE_ITEMS){
+   const root=el('article','j-item'),head=el('div','j-item-head'),tierBox=el('span','j-tier'),pips=el('span','j-pips'),tierText=el('span'),acts=el('div','j-acts');
+   const afford=el('p','j-afford'),bBuy=el('button','j-buy'),bPin=el('button','j-pin'),bEquip=it.tab==='Blue Balls'?el('button','j-equip'):null;
+   root.dataset.item=it.id;pips.setAttribute('aria-hidden','true');for(let i=0;i<it.prices.length&&it.prices.length>1;i++)pips.appendChild(el('i'));
+   tierBox.append(pips,tierText);head.append(el('h3','',it.name),tierBox);
+   bBuy.type=bPin.type='button';acts.append(bBuy,bPin);
+   if(bEquip){bEquip.type='button';acts.append(bEquip);}
+   root.append(head,el('p','j-desc',it.desc),afford,acts);$('store-list').appendChild(root);
+   cards.set(it.id,{root,pips,tierText,afford,bBuy,bPin,bEquip});
+   bBuy.onclick=()=>{
+    const c=cards.get(it.id),had=document.activeElement===c.bBuy,t=ownedOf(it.id),r=buy(it.id,t+1);
+    say('store-status',r==='ok'?`Bought ${tierName(it,t+1)}.`:r==='funds'?`Not enough Blue Bucks: ${tierName(it,t+1)} costs ${money(it.prices[t])}, you have ${money(record.bank.wallet+record.bank.vault)}.`:r==='owned'?`${it.name} is already owned.`:'That cannot be bought right now.');
+    if(had&&c.bBuy.disabled)(c.bEquip&&!c.bEquip.disabled?c.bEquip:!c.bPin.disabled?c.bPin:tabButtons[TABS.indexOf(tab)]).focus(); // keep focus on something live
+   };
+   bPin.onclick=()=>{const r=pin(it.id);say('store-status',r!=='ok'?`${it.name} is already owned.`:record.bank.goal===it.id?`${it.name} pinned as your goal.`:`${it.name} unpinned.`);};
+   if(bEquip)bEquip.onclick=()=>{const r=equip(it.id);say('store-status',r==='ok'?`${it.name} equipped. It replaces the Recycler at max rank.`:`Buy ${it.name} first.`);};
+  }
+  function refreshStore(){
+   const b=record.bank,total=b.wallet+b.vault;
+   say('store-money',`Wallet ${money(b.wallet)} · Vault ${money(b.vault)}`);
+   tabButtons.forEach((btn,i)=>{const on=TABS[i]===tab;btn.setAttribute('aria-selected',String(on));btn.tabIndex=on?0:-1;if(on)$('store-list').setAttribute('aria-labelledby',btn.id);});
+   for(const it of STORE_ITEMS){
+    const c=cards.get(it.id),t=ownedOf(it.id),max=it.prices.length,maxed=t>=max,price=maxed?0:it.prices[t],can=!maxed&&total>=price,variant=it.tab==='Blue Balls';
+    c.root.hidden=it.tab!==tab;
+    c.tierText.textContent=variant?(t?'Owned':'Not owned'):`Tier ${t} of ${max}`;
+    [...c.pips.children].forEach((p,i)=>p.className=i<t?'on':'');
+    c.afford.textContent=maxed?'Owned':can?`Next: ${tierName(it,t+1)} · ${money(price)} · you can afford this`:`Next: ${tierName(it,t+1)} · ${money(price)} · need ${money(price-total)} more`;
+    c.afford.className='j-afford '+(maxed?'done':can?'yes':'no');
+    c.bBuy.textContent=maxed?'Owned':`Buy · ${money(price)}`;c.bBuy.disabled=maxed;c.bBuy.setAttribute('aria-disabled',String(!maxed&&!can));
+    c.bBuy.setAttribute('aria-label',maxed?`${it.name}: owned`:`Buy ${tierName(it,t+1)} for ${money(price)} Blue Bucks${can?'':', not enough yet'}`);
+    const pinned=b.goal===it.id;c.bPin.textContent=pinned?'Goal pinned':'Pin as goal';c.bPin.setAttribute('aria-pressed',String(pinned));c.bPin.disabled=maxed&&!pinned;
+    c.bPin.setAttribute('aria-label',(pinned?'Unpin ':'Pin ')+it.name+' as goal');
+    if(c.bEquip){const on=b.equipped===it.id;c.bEquip.textContent=on?'Equipped':'Equip';c.bEquip.setAttribute('aria-pressed',String(on));c.bEquip.disabled=!t;c.bEquip.setAttribute('aria-label',on?`${it.name} is equipped`:t?`Equip ${it.name}`:`${it.name}: buy it first`);}
+   }
+  }
+  // -- Vault UI.
+  const amountInput=$('vault-amount');
+  const moveSay=(dir,r)=>say('vault-status',r.ok?`${dir==='deposit'?'Deposited':'Withdrew'} ${money(r.amount)}. Wallet ${money(record.bank.wallet)}, Vault ${money(record.bank.vault)}.`
+   :r.reason==='over'?`You only have ${money(r.have)} in your ${dir==='deposit'?'Wallet':'Vault'}.`:'Enter a whole number of Blue Bucks, 1 or more.');
+  function typedMove(dir){const r=move(dir,amountInput.value);moveSay(dir,r);if(r.ok)amountInput.value='';}
+  $('vault-deposit').onclick=()=>typedMove('deposit');$('vault-withdraw').onclick=()=>typedMove('withdraw');
+  for(const q of $('vault').querySelectorAll('[data-q]'))q.onclick=()=>{
+   const dir=q.dataset.dir,have=record.bank[dir==='deposit'?'wallet':'vault'],amt=q.dataset.q==='all'?have:q.dataset.q==='half'?Math.max(have?1:0,Math.floor(have/2)):Math.min(100,have);
+   moveSay(dir,amt>0?move(dir,amt):{ok:false,reason:'over',have});
+  };
+  function refreshVault(){
+   const b=record.bank,g=goalInfo(),bar=$('vault-goal-bar');
+   say('vault-wallet',money(b.wallet));say('vault-balance',money(b.vault));say('vault-lifetime',money(b.lifetime));
+   say('vault-goal-label',!g?'No goal pinned. Pin one in the Store.':g.done?`Goal complete: ${g.it.name}`:`Goal: ${tierName(g.it,g.tier)} · ${money(Math.min(g.have,g.price))} of ${money(g.price)}${g.pct>=100?' · ready to buy':''}`);
+   say('vault-goal-pct',g?g.pct+'%':'');bar.setAttribute('aria-valuenow',String(g?g.pct:0));bar.setAttribute('aria-valuetext',g?g.pct+'%':'no goal');bar.firstChild.style.width=(g?g.pct:0)+'%';
+  }
+  function refreshAll(){
+   const b=record.bank;walletText.textContent=`Wallet ${money(b.wallet)} Blue Bucks`+(b.vault?` · Vault ${money(b.vault)}`:'');
+   refreshStore();refreshVault();
+  }
+  menuRow.hidden=!canOpen();refreshAll();
+  // Test helpers (debug mode only): read the hopper, value a kill, replace the whole bank, and call the logic without the screens.
+  if(debugApi){
+   Object.defineProperty(debugApi,'hopper',{get(){return debugOn()?hop:null;},enumerable:true});
+   Object.assign(debugApi,{
+    killValue(e){return debugOn()?killValue(e):null;},
+    setBank(raw){if(!debugOn())return null;record.bank=loadBank(raw);applyMods();save();refreshAll();return {...record.bank,owned:{...record.bank.owned}};},
+    buy(id,tier){return debugOn()?buy(id,tier):null;},equip(id){return debugOn()?equip(id):null;},pin(id){return debugOn()?pin(id):null;},
+    vault(dir,amount){return debugOn()?move(dir,amount):null;}
+   });
+  }
+ }
  // ==== END J ====
 
 
