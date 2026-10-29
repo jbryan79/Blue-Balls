@@ -59,8 +59,10 @@
   // Expert: a BETA killed 6 units out splashes the visor; the idle hand then wipes it clean over several swipes.
   api.setDifficulty('expert');d.getElementById('start-run').click();await sleep(200);
   let wipeStarts=0,wipeEnds=0,lastCoverage=-1;api.debug.hook('onWipeStart',()=>wipeStarts++);api.debug.hook('onWipeEnd',(side,c)=>{wipeEnds++;lastCoverage=c;});
-  const f0=api.perf.frames,killed=until(()=>{const i=api.debug.spawn('beta',0,0,-6);if(i<0)return false;api.debug.kill(i);return true;},20);
-  const painted=until(()=>api.state.visor>0,40);let peak=api.state.visor;
+  // Expert's visor chance is .8 per kill, so one kill can miss: try up to six before calling it a failure.
+  const f0=api.perf.frames;let killed=false,painted=false;
+  for(let k=0;k<6&&!painted;k++){killed=until(()=>{const i=api.debug.spawn('beta',0,0,-6);if(i<0)return false;api.debug.kill(i);return true;},20)||killed;painted=until(()=>api.state.visor>0,40);}
+  let peak=api.state.visor;
   log(killed&&painted,'paint expert: visor coverage '+(peak*100).toFixed(1)+'% after a kill at z=-6 ('+(api.perf.frames-f0)+' frames)');
   const wiped=until(()=>{peak=Math.max(peak,api.state.visor);return wipeStarts>0;},40);
   log(wiped,'wipe expert: onWipeStart fired ('+wipeStarts+', '+(api.perf.frames-f0)+' frames)');
@@ -184,7 +186,9 @@
   const vb=api.debug.loadBank({wallet:1e3,vault:250.9,owned:{hive:5},equipped:'hive',goal:'orbiter'});
   log(vb.wallet===1000&&vb.vault===250&&vb.owned.hive===1&&vb.equipped==='hive'&&vb.goal==='orbiter'&&api.bank.equipped==='recycler','save: a valid bank passes loadBank intact (equipped '+vb.equipped+', vault '+vb.vault+'), live bank untouched');
   const reload=async raw=>{w.localStorage.setItem(KEY,raw);await new Promise(r=>{f.onload=()=>{f.onload=null;r();};f.contentWindow.location.reload();});
-   for(let n=0;n<600;n++){const cw=f.contentWindow;if(cw.blueballs&&cw.blueballs.ready){cw.addEventListener('error',e=>errors.push(String(e.message)));return cw.blueballs;}await sleep(50);}const cw=f.contentWindow,eb=cw.document&&cw.document.getElementById('error');
+   for(let n=0;n<600;n++){const cw=f.contentWindow;if(cw.blueballs&&cw.blueballs.ready){cw.addEventListener('error',e=>errors.push(String(e.message)));return cw.blueballs;}
+    // Wait on the child's own frames, not timers: ready lands two rAFs after init, and virtual-time timers can outrun those frames.
+    await new Promise(r=>{const cw=f.contentWindow;cw&&cw.requestAnimationFrame?cw.requestAnimationFrame(()=>r()):setTimeout(r,50);});}const cw=f.contentWindow,eb=cw.document&&cw.document.getElementById('error');
    throw new Error('game never became ready after reload (api '+!!cw.blueballs+', start "'+(cw.document.getElementById('start-run')||{}).textContent+'", error "'+(eb&&!eb.hidden?eb.textContent:'')+'")');};
   const oldSave={best:4321,sound:true,soundChosen:true,difficulty:'hard',bestBy:{hard:4321,beginner:7}};
   const sameBests=a=>a.difficulty==='hard'&&a.difficulties.find(x=>x.key==='hard').best===4321&&a.difficulties.find(x=>x.key==='beginner').best===7;
