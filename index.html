@@ -65,6 +65,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 /* ==== CSS I ==== */
 /* ==== END CSS I ==== */
 
+/* ==== CSS J ==== */
+/* ==== END CSS J ==== */
+
+/* ==== CSS K ==== */
+/* ==== END CSS K ==== */
+
 
 /* ==== CSS B ==== */
 #threat-layer{position:absolute;inset:0;pointer-events:none;overflow:clip}
@@ -181,6 +187,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
   <!-- ==== HTML I ==== -->
   <!-- ==== END HTML I ==== -->
+  <!-- ==== HTML J ==== -->
+  <!-- ==== END HTML J ==== -->
+  <!-- ==== HTML K ==== -->
+  <!-- ==== END HTML K ==== -->
 
 
   <div id="labels" aria-hidden="true"></div><div id="reticle" hidden aria-hidden="true"></div>
@@ -219,6 +229,20 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  //  onPulse  onLevel(wave)  onWarp  onMode(mode,prev)  onQuality(tier): FX tier chosen via settings or debug
  //  onDifficulty(key,prev)  onSplash(x,y,z): a paint droplet reached the visor depth   onWipeStart(side)  onWipeEnd(side,coverageAfter)
  //  (stages, REGION I, listen to onWarp/onLevel/onMode and write the palette and the post pass's uLens/uHaze; they emit nothing)
+ //  onPenalty(redBall): an ALPHA was hit and the 150 points were charged   onRunEnd(lines): gameover() (lost or Exit run) is building the
+ //  results; push extra lines onto `lines`   onLevelClear(wave): the quota was met, once, as the upgrade screen or warp starts
+ // ---- Core seams for the store, vault, TRAITORS and variant regions (J, K, L). All are outer-scope consts/functions of this IIFE:
+ //  STORE_ITEMS: frozen catalogue {id,tab,name,prices,desc}; tier n costs prices[n-1]. loadBank(raw): clamped bank from any value.
+ //  record.bank={wallet,vault,goal,owned:{id:tier},equipped,lifetime}, persisted by save(). mods + applyMods(): perks rebuilt from owned.
+ //  registerVariant(id,{fire(start,end,target,damage),update(dt),reset()}): rank-5 shots at BETAS/misses go to the equipped variant;
+ //   a shot stopped by an ALPHA always flies as a core Recycler ball, so friendly fire stays in core.
+ //  damageEnemy(e,damage,point,src='child'): hit an `enemies` member only; e.killedBy ('gun'|'recycled'|'child'|'pulse') is set before onKill.
+ //  e.custom: the core loop leaves its motion to its region. e.uncounted: off the level clear and "targets left". contactHit(e): core shield hit.
+ //  registerSpawner(type,fn(x,y,z,opts)->enemy): debug.spawn(type,...) falls back to it. debug.grant(n), debug.setRank(r), debug.setOwned(o).
+ //  blueballs.bank: a deep copy of record.bank.
+ // In plain words: this part is the set of plugs that the shop, the bank and new enemies will use. It remembers your money and what you
+ // bought, and it turns what you bought into small boosts when a run starts. Bad or old save data is fixed up so the game never breaks.
+ // Nothing changes for a player yet: with nothing bought, the game plays exactly as before.
  // Workstream code lives only inside its '// ==== REGION X' ... '// ==== END X' block (plus the CSS X / HTML X blocks).
  // Render-only camera offsets go through rig (offset, roll, fovPunch) and are removed before gameplay reads the camera;
  // rig.yaw/pitch are applied in preUpdate so fire() raycasts through the turned view. frame() scales dt by timeScale (hit-stop).
@@ -236,13 +260,36 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   expert:{label:'Expert',speed:1.3,spawnGap:.7,capOffset:4,visorChance:.8,visorSize:'large',wipesToClear:3,wipeSpeed:.8}};
  const DIFF_KEYS=Object.keys(DIFF),diff=()=>DIFF[record.difficulty];
  // Sound starts on until the player picks a setting; older saves stored the old off default without a choice. record.best stays the all-tier best.
- let record={best:0,sound:true,soundChosen:false,difficulty:'intermediate',bestBy:{}};
- try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){record.best=Number.isFinite(r.best)&&r.best>=0?Math.floor(r.best):0;record.soundChosen=r.soundChosen===true;record.sound=record.soundChosen?r.sound===true:true;
+ // Permanent store items. Tiers are bought in order; tier n costs prices[n-1]. The Recycler is free and always owned.
+ const STORE_ITEMS=Object.freeze([
+  {id:'trigger',tab:'Guns',name:'Trigger Tuning',prices:[150,400,900],desc:'+6% fire rate per tier, every rank.'},
+  {id:'promotion',tab:'Guns',name:'Fast Promotion',prices:[600,1500],desc:'Rank up every 45, then every 40 kills.'},
+  {id:'dense',tab:'Rounds',name:'Dense Rounds',prices:[250,700,1600],desc:'+1 damage per tier on ranks 0–4.'},
+  {id:'seeker',tab:'Rounds',name:'Seeker Tips',prices:[800],desc:'Hit area +10%.'},
+  {id:'plating',tab:'Shields',name:'Shield Plating',prices:[300,900,2000],desc:'+1 starting and max shield bar per tier.'},
+  {id:'pulsecell',tab:'Shields',name:'Pulse Cell',prices:[700],desc:'Start each run with +1 pulse (cap +1).'},
+  {id:'recycler',tab:'Blue Balls',name:'Recycler',prices:[0],desc:'Max rank recycles BETA balls into blue shots.'},
+  {id:'fivespread',tab:'Blue Balls',name:'Five-Spread',prices:[3000],desc:'Five blue balls in a fan; the outer four curve toward BETAS.'},
+  {id:'orbiter',tab:'Blue Balls',name:'Orbiter',prices:[4500],desc:'A big blue ball whose three orbiters chase nearby enemies on impact.'},
+  {id:'hive',tab:'Blue Balls',name:'Hive Ball',prices:[7500],desc:'Hovers and fires mini blue balls at nearby enemies.'},
+  {id:'sweaty',tab:'Blue Balls',name:'Sweaty Balls',prices:[15000],desc:'Twin blue balls that leave a sizzling rain column.'}
+ ].map(i=>Object.freeze({...i,prices:Object.freeze(i.prices)})));
+ // Money and tiers must be finite whole numbers >= 0: strings, NaN, Infinity and negatives all read as 0.
+ const bankInt=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?Math.floor(v):0;
+ // Any saved value (missing, old, hand-edited) becomes a valid bank: unknown ids dropped, tiers capped, equipped falls back to the Recycler.
+ function loadBank(raw){
+  const b=raw&&typeof raw==='object'?raw:{},src=b.owned&&typeof b.owned==='object'?b.owned:{},owned={};
+  for(const it of STORE_ITEMS){const t=Math.min(it.prices.length,bankInt(src[it.id]));if(t)owned[it.id]=t;}owned.recycler=1;
+  const known=typeof b.goal==='string'&&STORE_ITEMS.some(it=>it.id===b.goal);
+  return {wallet:bankInt(b.wallet),vault:bankInt(b.vault),goal:known?b.goal:null,owned,equipped:typeof b.equipped==='string'&&owned[b.equipped]&&STORE_ITEMS.some(it=>it.id===b.equipped&&it.tab==='Blue Balls')?b.equipped:'recycler',lifetime:bankInt(b.lifetime)};
+ }
+ let record={best:0,sound:true,soundChosen:false,difficulty:'intermediate',bestBy:{},bank:loadBank(null)};
+ try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){record.bank=loadBank(r.bank);record.best=Number.isFinite(r.best)&&r.best>=0?Math.floor(r.best):0;record.soundChosen=r.soundChosen===true;record.sound=record.soundChosen?r.sound===true:true;
   record.difficulty=DIFF[r.difficulty]?r.difficulty:'intermediate';if(r.bestBy&&typeof r.bestBy==='object')for(const k of DIFF_KEYS){const v=Number(r.bestBy[k]);if(Number.isFinite(v)&&v>=0)record.bestBy[k]=Math.floor(v);}}}catch{}
  const WARP_TIME=3.4,SHARDS=480,FIREBALLS=12,INNER_STARS=800,TUBE_RADIUS=30;
  const freshPerks=()=>({rate:0,damage:0,bore:0,shield:0,pulse:0,pierce:0,combo:0});
  const state={mode:'ready',wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks(),visor:0,pixelRatio:1};
- const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[]};
+ const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[],onPenalty:[],onRunEnd:[],onLevelClear:[]};
  // A hook that throws is reported once and skipped, so one feature's bug cannot stop the frame loop.
  const on=(n,f)=>{hooks[n].push(f);return f;},emit=(n,a,b,c)=>{const l=hooks[n];for(let i=0;i<l.length;i++){try{l[i](a,b,c);}catch(err){if(!l[i].failed){l[i].failed=true;console.error('hook '+n+' failed:',err);}}}};
  let timeScale=1,timeScaleHold=0; // hit-stop: frame() multiplies dt by timeScale; hold is seconds remaining
@@ -250,10 +297,25 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  const perf={frames:0,ms:0,worst:0,last:new Float32Array(120),cursor:0};
  let compressor,debugApi=null; // compressor is exposed so an audio region can insert a filter before it; debugApi is filled by REGION G
  const weaponNames=['Standard','Rapid Fire','Heavy Rounds','Overdrive','Impact Core','Blue Ball Recycler'];
- const weaponRank=()=>Math.min(5,Math.floor(state.kills/50));
+ // Store modifiers, rebuilt from record.bank.owned at each run start and after each purchase. All-zero tiers give exactly the base game.
+ const mods={cooldown:1,damage:0,hitArea:1,killsPerRank:50,shield:0,pulses:0};
+ function applyMods(){const o=record.bank.owned,t=id=>o[id]||0;
+  mods.cooldown=1/(1+.06*t('trigger'));mods.damage=t('dense');mods.hitArea=t('seeker')?1.1:1;mods.killsPerRank=50-5*t('promotion');mods.shield=t('plating');mods.pulses=t('pulsecell');return mods;}
+ applyMods();
+ const weaponRank=()=>Math.min(5,Math.floor(state.kills/mods.killsPerRank));
  // Hairy HP and Recycler power share one curve, so a hairy ball always takes about four Recycler hits.
  const hairyHp=(wave=state.wave)=>8+Math.min(88,Math.floor(Math.max(0,wave-5)/5));
- const weaponDamage=()=>{const r=weaponRank();return (r<2?1:r===5?Math.max(2,Math.ceil(hairyHp()/4)):2)+state.perks.damage;};
+ // Dense Rounds stops at rank 4: the Recycler's power already scales with level.
+ const weaponDamage=()=>{const r=weaponRank();return (r<2?1:r===5?Math.max(2,Math.ceil(hairyHp()/4)):2)+(r<5?mods.damage:0)+state.perks.damage;};
+ const COOLDOWNS=[.135,.105,.105,.085,.065,.065]; // per rank, seconds between shots
+ const weaponCooldown=(rank=weaponRank())=>COOLDOWNS[rank]*Math.pow(.88,state.perks.rate)*mods.cooldown;
+ // Blue Ball variants (REGION L) and region-owned enemy types (REGION K) plug in here; see the seam list at the top.
+ const variants={},spawners={};
+ function registerVariant(id,impl){if(id!=='recycler'&&STORE_ITEMS.some(it=>it.id===id&&it.tab==='Blue Balls'))variants[id]=impl;return impl;}
+ const equippedVariant=()=>{const id=record.bank.equipped;return id!=='recycler'&&Object.prototype.hasOwnProperty.call(variants,id)?variants[id]:null;};
+ // A variant that throws is reported once and skipped, like a failing hook.
+ function variantCall(v,name,a){try{v[name](a);}catch(err){if(!v.failed){v.failed=true;console.error('variant '+name+' failed:',err);}}}
+ function registerSpawner(type,fn){spawners[type]=fn;return fn;}
  const comboWindow=()=>3+state.perks.combo;
  // Between-level upgrades. Each stacks up to `max`; offers are drawn from those not yet maxed.
  const PERKS=[
@@ -334,11 +396,11 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function clearInput(){pointerFiring=false;keyFiring=false;touchFiring=false;keys.clear();}
  function setAim(x,y){aim.x=Math.max(2,Math.min(width-2,x));aim.y=Math.max(2,Math.min(height-2,y));$('reticle').style.transform=`translate3d(${aim.x-18}px,${aim.y-18}px,0)`;}
  function hud(){
-  const live=liveEnemies(),signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.penalties,state.shots,state.hits,state.pulses,state.maxShield,state.mode,enemies.length,live,enemiesSpawned,intermission>0,record.sound,record.difficulty].join('/');
+  const live=liveEnemies(),counted=countedEnemies(),signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.penalties,state.shots,state.hits,state.pulses,state.maxShield,state.mode,enemies.length,live,counted,enemiesSpawned,intermission>0,record.sound,record.difficulty].join('/');
   if(signature===lastHud)return;lastHud=signature;
   $('score').textContent=state.score.toLocaleString();$('best').textContent=Math.max(record.bestBy[record.difficulty]||0,state.score).toLocaleString();$('wave').textContent='Level '+state.wave+' · '+diff().label;
-  $('remaining').textContent=state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,live+quota-enemiesSpawned)} targets left`;
-  const rank=weaponRank();$('weapon-rank').textContent=rank===5?`Weapon MAX · Recycler · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()} · ${50-state.kills%50} kills to upgrade`;
+  $('remaining').textContent=state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,counted+quota-enemiesSpawned)} targets left`;
+  const rank=weaponRank();$('weapon-rank').textContent=rank===5?`Weapon MAX · Recycler · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()} · ${mods.killsPerRank-state.kills%mods.killsPerRank} kills to upgrade`;
   const shieldKey=state.shield+'/'+state.maxShield;
   if(shieldKey!==lastShield){lastShield=shieldKey;$('shield').replaceChildren();for(let i=0;i<state.maxShield;i++){const p=document.createElement('span');p.className='shield-cell'+(i>=state.shield?' empty':'');$('shield').appendChild(p);}
    $('shield').setAttribute('aria-label',`${state.shield} of ${state.maxShield} shield`);}
@@ -396,18 +458,24 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(state.score>(record.bestBy[record.difficulty]||0)){record.bestBy[record.difficulty]=state.score;record.best=Math.max(record.best,state.score);save();}
   const pos=e.mesh.position.clone(),split=e.type==='splitter'&&!byPulse&&pos.z<-12;
   // BETA balls are full of white paint: the shrapnel is paint-coloured (the splash itself is REGION H's).
+  e.killedBy=byPulse?'pulse':e.hitBy||'gun'; // emit passes 3 args, so the kill source rides on the enemy
   explode(pos,e.color,e.radius>1.65||e.type==='splitter',byPulse,token('white'));removeEnemy(e);emit('onKill',e,pos,byPulse);
   if(split)for(let i=0;i<3;i++){const a=i/3*Math.PI*2+Math.random();spawnBlueBall(false,null,0,0,'shard',{x:pos.x+Math.cos(a)*1.9,y:pos.y+Math.sin(a)*1.9,z:pos.z,counted:false});}
   hud();
  }
  // One shot's damage landing on one target (instantly for beams, on arrival for Recycler balls).
- function applyHit(target,point,damage){
+ // src: 'gun' (ranks 0-4), 'recycled' (a Recycler or variant primary ball), 'child' (variant seekers, orbiters, mini balls, rain).
+ function applyHit(target,point,damage,src='gun'){
   if(!enemies.includes(target)||target.resolved)return;
-  target.hp-=damage;hitFlash=.13;target.flash=.1;burst(point,token('white'),7);emit('onHit',target,point,damage);
+  target.hitBy=src;target.hp-=damage;hitFlash=.13;target.flash=.1;burst(point,token('white'),7);emit('onHit',target,point,damage);
   if(target.hp<=0)destroy(target);else sound('hit',0,panOf(point));
  }
+ // The variants' hit path for their child balls. Only members of `enemies` can take it, so a red ball can never be hit this way.
+ function damageEnemy(e,damage,point,src='child'){if(!enemies.includes(e)||e.resolved||state.mode!=='playing')return false;applyHit(e,point||e.mesh.position,damage,src);return true;}
  function bolt(start,end,target=null,damage=0,red=false){
   if(weaponRank()===5){
+   // An equipped variant fires instead of the Recycler, except at an ALPHA: that ball stays core so the penalty rule never moves.
+   const v=red?null:equippedVariant();if(v){try{v.fire(start,end,target,damage);}catch(err){if(!v.failed){v.failed=true;console.error('variant fire failed:',err);}}return;}
    const mesh=new THREE.Mesh(geometry,blueMaterial);mesh.scale.setScalar(.34);const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(1.5);mesh.add(glow);
    mesh.position.copy(start);scene.add(mesh);const duration=Math.max(.13,start.distanceTo(end)/230);bolts.push({mesh,life:duration,max:duration,start:start.clone(),end:end.clone(),recycled:true,target,damage,red});return;
   }
@@ -419,10 +487,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function landRecycled(b){
   if(!b.target||state.mode!=='playing')return;
   if(b.red){if(redBalls.includes(b.target))penalizeRedBall(b.target);}
-  else applyHit(b.target,b.end,b.damage);
+  else applyHit(b.target,b.end,b.damage,'recycled');
  }
  function fire(){
-  const rank=weaponRank(),cooldown=[.135,.105,.105,.085,.065,.065][rank]*Math.pow(.88,state.perks.rate);
+  const rank=weaponRank(),cooldown=weaponCooldown(rank);
   if(!ready||state.mode!=='playing'||state.elapsed-lastShot<cooldown)return;
   const side=state.shots%2?1:-1,hand=hands[side>0?1:0],bore=1+state.perks.bore*.15;
   lastShot=state.elapsed;state.shots++;aimVector.set(aim.x/width*2-1,1-aim.y/height*2);
@@ -430,7 +498,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const bodyX=camera.position.x,bodyY=camera.position.y;camera.position.x=rig.bodyX;camera.position.y=rig.bodyY;
   camera.updateMatrixWorld();raycaster.setFromCamera(aimVector,camera);camera.position.x=bodyX;camera.position.y=bodyY;camera.updateMatrixWorld();
   const hits=[];let redHit=null,redDistance=Infinity;
-  for(const e of enemies){if(e.resolved)continue;sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18)*bore;
+  // Seeker Tips (mods.hitArea) widens BETA hitboxes only; ALPHAS keep theirs, so the upgrade never adds friendly fire.
+  for(const e of enemies){if(e.resolved)continue;sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18)*bore*mods.hitArea;
    const p=raycaster.ray.intersectSphere(sphere,impact);if(p)hits.push({e,d:p.distanceTo(raycaster.ray.origin),point:p.clone()});
   }
   // Floaters get a tight hitbox, but anything in front of a node still takes the shot.
@@ -460,7 +529,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(!redBalls.includes(c))return;
   state.score=Math.max(0,state.score-150);state.penalties++;state.combo=1;lastKill=-10;
   burst(c.sprite.position,token('ball-red'),42,1.1,.65);if(!reduced.matches)shake=Math.max(shake,.42);
-  sound('damage',0,panOf(c.sprite.position));notify('FRIENDLY FIRE · −150 points',1.2);removeRedBall(c);hud();
+  sound('damage',0,panOf(c.sprite.position));notify('FRIENDLY FIRE · −150 points',1.2);removeRedBall(c);emit('onPenalty',c);hud();
  }
  function pulse(){
   if(state.mode!=='playing'||state.pulses<=0||!liveEnemies())return;
@@ -530,7 +599,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function start(){
   if(!ready)return;clearInput();for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);for(const b of bolts)scene.remove(b.mesh);bolts=[];
   for(const p of pulses)scene.remove(p.mesh);pulses=[];resetFeedback();
-  Object.assign(state,{wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
+  applyMods();for(const id in variants)variantCall(variants[id],'reset'); // store perks apply from the first frame; variants drop old balls
+  Object.assign(state,{wave:1,score:0,shield:5+mods.shield,maxShield:5+mods.shield,kills:0,shots:0,hits:0,penalties:0,pulses:2+mods.pulses,pulseCap:3+mods.pulses,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;redBallIn=2+Math.random()*1.5;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.bestBy[record.difficulty]||0;
   $('menu').hidden=true;$('reticle').hidden=false;resize();setAim(width/2,height/2);spawn();notify('Level 1 · destroy every BETA',2);sound('wave');hud();$('scene').focus();
  }
@@ -548,13 +618,16 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   $('notice').hidden=true;noticeTime=0;
   $('menu-title').textContent=newBest?'New high score':quit?'Run ended':'Signal lost';
   $('menu-description').textContent=quit?'You left the run. Your score still counts toward your best.':'The BETAS broke through. Reload your reflexes and try to reach a higher level.';
-  $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave} · ${DIFF[tier].label}${newBest?' · new best':''}\n${state.kills} BETA balls destroyed · ${state.penalties} ALPHA penalties · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`;$('results').style.whiteSpace='pre-line';$('results').hidden=false;
+  const lines=[];emit('onRunEnd',lines); // regions (the trade-in, vault interest) push their own result lines
+  $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave} · ${DIFF[tier].label}${newBest?' · new best':''}\n${state.kills} BETA balls destroyed · ${state.penalties} ALPHA penalties · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`+(lines.length?'\n'+lines.join('\n'):'');$('results').style.whiteSpace='pre-line';$('results').hidden=false;
   $('start-run').textContent='Play again';$('start-run').hidden=false;$('resume-run').hidden=true;$('exit-run').hidden=true;$('menu-hint').hidden=false;$('menu').hidden=false;$('reticle').hidden=true;hud();$('start-run').focus();
  }
  // Speed caps out around level 27; past that, allow a slightly bigger swarm on screen.
  const enemyCap=()=>Math.max(6,18+Math.min(8,Math.max(0,Math.floor((state.wave-27)/5)))+diff().capOffset);
  // A resolved enemy has already been judged at the camera (hit or missed) and no longer counts, scores or takes shots.
  const liveEnemies=()=>{let n=0;for(const e of enemies)if(!e.resolved)n++;return n;};
+ // The level quota counts these: an uncounted enemy (e.g. a TRAITOR) never holds back a level clear or shows in "targets left".
+ const countedEnemies=()=>{let n=0;for(const e of enemies)if(!e.resolved&&!e.uncounted)n++;return n;};
  function setMode(m){if(state.mode===m)return;const prev=state.mode;state.mode=m;emit('onMode',m,prev);}
  function perkLevel(p){return state.perks[p.id];}
  function offerUpgrades(){
@@ -599,6 +672,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(intermission<=0){redBallIn-=dt;if(redBallIn<=0&&redBalls.length<maxAlphas){spawnRedBall();redBallIn=Math.max(1.4,7-state.wave*.45)+Math.random()*2;}}
   for(let i=redBalls.length-1;i>=0;i--){const c=redBalls[i],p=c.sprite.position;p.x+=c.vx*dt;p.z+=c.vz*dt*(1+warp*14);p.y+=Math.sin(state.elapsed*1.3+c.phase)*dt*.8;c.sprite.rotation.y+=c.spin*dt;if(p.z>2||Math.abs(p.x)>TUBE_RADIUS+6)removeRedBall(c);}
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],p=e.mesh.position;
+   if(e.custom)continue; // its region moves it and calls contactHit(e); hit tests, labels and pulse still treat it as an enemy
    // A missed enemy was judged already: it coasts past the camera, untargetable and uncounted, then leaves.
    if(e.resolved){coastEnemy(e,dt);if(p.z>4)removeEnemy(e);continue;}
    const ox=p.x,oy=p.y,oz=p.z;
@@ -612,13 +686,19 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    e.mesh.material=e.flash>0?hitMaterial:e.paintMaterial||e.baseMaterial;
    if(dt>0){e.vx=(p.x-ox)/dt;e.vy=(p.y-oy)/dt;e.vz=(p.z-oz)/dt;}poseEnemy(e,dt);
    if(e.startZ+e.s>=-.8){const distance=Math.hypot(p.x-camera.position.x,p.y-camera.position.y);e.resolved=true;
-    if(distance<e.radius+1.3){state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(p,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(p));emit('onDamage',e);notify('Shield hit',.6);
-     removeEnemy(e);if(state.shield<=0){gameover();break;}}
+    if(distance<e.radius+1.3){if(contactHit(e))break;}
     else{if(distance<e.radius+4){emit('onDodge',e);notify('Dodged',.5);}emit('onPass',e,Math.sign(p.x-camera.position.x)||1);}
    }
   }
-  if(state.mode==='playing'&&enemiesSpawned>=quota&&!liveEnemies()&&intermission<=0)offerUpgrades();
+  if(state.mode==='playing')for(const id in variants)variantCall(variants[id],'update',dt); // every variant, so balls already flying finish after a re-equip
+  if(state.mode==='playing'&&enemiesSpawned>=quota&&!countedEnemies()&&intermission<=0){emit('onLevelClear',state.wave);offerUpgrades();}
   if(state.elapsed-lastKill>comboWindow()&&state.combo!==1)state.combo=1;hud();
+ }
+ // One enemy reaching the player: the shield-hit rules shared by core balls and region-moved (custom) ones. Returns true if the run ended.
+ function contactHit(e){
+  if(!enemies.includes(e)||state.mode!=='playing')return false;
+  const p=e.mesh.position;e.resolved=true;state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(p,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(p));emit('onDamage',e);notify('Shield hit',.6);
+  removeEnemy(e);if(state.shield<=0){gameover();return true;}return false;
  }
  function effects(dt,raw){
   if(state.mode!=='playing')warp=Math.max(0,warp-dt*2);
@@ -742,7 +822,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // A head on a body: the view turns toward the reticle, each shot kicks it back, impacts shove it away from the blast, and big hits freeze time briefly.
  // The ray still goes through the reticle pixel of the turned camera, so aim stays exact. Reduced motion keeps the camera level and steady.
  rig.jitter=false; // this spring replaces the legacy random jitter in frame()
- let kickVel=0,shakeX=0,shakeY=0,shakeVX=0,shakeVY=0,pitchKick=0,pitchKickVel=0,lean=0,seenPenalties=0;
+ let kickVel=0,shakeX=0,shakeY=0,shakeVX=0,shakeVY=0,pitchKick=0,pitchKickVel=0,lean=0;
  const KICK_DAMP=2*Math.sqrt(140),SHAKE_DAMP=2*Math.sqrt(90)*.7,SHAKE_MAX=.22;
  // Shared with REGION D's mouse-look: rig.yaw/pitch (plus the damage snap) become real camera rotation before gameplay raycasts.
  function applyLook(){camera.rotation.x=rig.pitch+(reduced.matches?0:pitchKick);camera.rotation.y=rig.yaw;}
@@ -758,7 +838,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(n<.001){const a=Math.random()*6.283;dx=Math.cos(a);dy=Math.sin(a);n=1;}
   dx/=n;dy/=n;const side=(Math.random()*2-1)*.2;shove(dx-dy*side,dy+dx*side,mag);
  }
- function resetRig(){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.yaw=rig.pitch=rig.roll=rig.kick=rig.fovPunch=0;rig.bodyX=state.playerX;rig.bodyY=state.playerY;rig.offset.set(0,0,0);shake=0;bank=0;seenPenalties=state.penalties;
+ function resetRig(){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.yaw=rig.pitch=rig.roll=rig.kick=rig.fovPunch=0;rig.bodyX=state.playerX;rig.bodyY=state.playerY;rig.offset.set(0,0,0);shake=0;bank=0;
   for(const h of hands)h.swayX=h.aimX=h.aimY=h.recoil=h.flash=0;
  }
  on('onMode',(m,prev)=>{
@@ -778,6 +858,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // Hit-stop is softened (perf pass 1): the holds read as impact, not as random slowdowns.
  on('onDamage',e=>{if(!reduced.matches){shoveAway(e.mesh.position,.8);pitchKickVel+=.62;}hitStop(.55,.06);});
  on('onPulse',()=>{hitStop(.25,.08);if(!reduced.matches)rig.fovPunch=Math.min(5,rig.fovPunch+4);});
+ // Friendly fire jolts the view in a random direction. In plain words: when you hit a red ALPHA by mistake, the view gives a small shove.
+ on('onPenalty',()=>{if(reduced.matches)return;const a=Math.random()*6.283;shove(Math.cos(a),Math.sin(a),.42);});
  on('preUpdate',dt=>{
   if(rig.lookMode==='reticle'){
    if(reduced.matches)rig.yaw=rig.pitch=0;
@@ -787,8 +869,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  });
  on('postUpdate',dt=>{
   rig.bodyX=reduced.matches?state.playerX:damp(rig.bodyX,state.playerX,24,dt);rig.bodyY=reduced.matches?state.playerY:damp(rig.bodyY,state.playerY,24,dt);
-  if(reduced.matches){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.offset.set(0,0,0);rig.roll=rig.kick=rig.fovPunch=0;seenPenalties=state.penalties;return;}
-  if(state.penalties>seenPenalties){seenPenalties=state.penalties;const a=Math.random()*6.283;shove(Math.cos(a),Math.sin(a),.42);} // friendly fire has no hook
+  if(reduced.matches){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.offset.set(0,0,0);rig.roll=rig.kick=rig.fovPunch=0;return;}
   kickVel+=(-140*rig.kick-KICK_DAMP*kickVel)*dt;rig.kick+=kickVel*dt;
   if(rig.kick>.08){rig.kick=.08;if(kickVel>0)kickVel=0;}else if(rig.kick<-.08)rig.kick=-.08;
   shakeVX+=(-90*shakeX-SHAKE_DAMP*shakeVX)*dt;shakeVY+=(-90*shakeY-SHAKE_DAMP*shakeVY)*dt;shakeX+=shakeVX*dt;shakeY+=shakeVY*dt;
@@ -1314,7 +1395,16 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   on('onInit',()=>{standIn=new THREE.Vector3();fxPos=new THREE.Vector3();});
   const nearest=()=>{let best=null;for(const e of enemies)if(!e.resolved&&(!best||e.mesh.position.z>best.mesh.position.z))best=e;return best;};
   debugApi={
-   spawn(type='beta',x,y,z){if(!debugOn()||!ready)return -1;const e=x!==undefined&&y!==undefined&&z!==undefined?spawnBlueBall(false,null,0,0,type,{x,y,z,counted:false}):spawnBlueBall(false,null,0,0,type);return enemies.indexOf(e);},
+   // Types the core doesn't know go to a region's registerSpawner(type,fn). opts {custom,uncounted} flag a core ball for seam tests.
+   spawn(type='beta',x,y,z,opts){if(!debugOn()||!ready)return -1;
+    if(!LABELS[type]){const fn=spawners[type];if(typeof fn!=='function')return -1;const e=fn(x,y,z,opts);return e?enemies.indexOf(e):-1;}
+    const e=x!==undefined&&y!==undefined&&z!==undefined?spawnBlueBall(false,null,0,0,type,{x,y,z,counted:false}):spawnBlueBall(false,null,0,0,type);
+    if(opts&&typeof opts==='object'){if(opts.custom)e.custom=true;if(opts.uncounted)e.uncounted=true;}return enemies.indexOf(e);},
+   // Store and save seams (see the seam list at the top). grant adds to the wallet only; lifetime earnings belong to the economy region.
+   grant(n){if(!debugOn())return null;record.bank.wallet+=bankInt(Number(n));save();return record.bank.wallet;},
+   setRank(r){if(!debugOn()||!ready)return null;state.kills=Math.max(0,Math.round(Number(r)*mods.killsPerRank)||0);hud();return weaponRank();},
+   setOwned(owned){if(!debugOn())return null;record.bank=loadBank({...record.bank,owned});applyMods();save();return {...record.bank.owned};},
+   weaponStats(){return {rank:weaponRank(),cooldown:weaponCooldown(),damage:weaponDamage(),hitArea:mods.hitArea,killsPerRank:mods.killsPerRank};},
    damage(side=-1){
     if(!debugOn()||!ready||state.mode!=='playing')return;
     state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;fxPos.set(camera.position.x+side*2,camera.position.y,-3);burst(fxPos,token('danger'),22);
@@ -1637,6 +1727,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // ==== END I ====
 
 
+ // ==== REGION J: store and vault ====
+ // ==== END J ====
+
+
+ // ==== REGION K: traitors ====
+ // ==== END K ====
+
+
  $('start-run').onclick=start;$('resume-run').onclick=resume;$('exit-run').onclick=exitRun;$('pause').onclick=pause;$('pulse').onclick=pulse;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
  addEventListener('scroll',locateArena,{passive:true});
  $('scene').addEventListener('pointermove',e=>setAim(e.clientX-arenaX,e.clientY-arenaY));
@@ -1742,7 +1840,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   get spawned(){return enemiesSpawned;},
   get perks(){return {...state.perks};},get offers(){return upgradeOffers.map(p=>p.id);},
   get difficulty(){return record.difficulty;},get difficulties(){return DIFF_KEYS.map(k=>({key:k,label:DIFF[k].label,best:record.bestBy[k]||0}));},setDifficulty,
-  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,speed:e.speed,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points}));},
+  // phase passes through only as a string ('red'|'warn'|'blue' for TRAITORS); the core's numeric e.phase is the zigzag weave offset.
+  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>{const t={kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,uncounted:!!e.uncounted,speed:e.speed,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points};if(typeof e.phase==='string')t.phase=e.phase;return t;});},
+  get bank(){const b=record.bank;return {...b,owned:{...b.owned}};},
   get spawnIn(){return spawnIn;},
   get stage(){return {index:stage.cur,name:STAGES[stage.cur].name,mix:stage.mix,rich:!!(stage.sky&&(stage.sky.visible||stage.city.visible||stage.hole.visible||stage.embers.visible))};},get fxTier(){return fx.tier;},
   get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:'ALPHA',...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size}));},

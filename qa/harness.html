@@ -136,6 +136,64 @@
   d.getElementById('exit-run').click();await sleep(100);
   log(exitShown&&api.state.mode==='over'&&d.getElementById('menu-title').textContent!=='Paused'&&d.getElementById('exit-run').hidden&&!d.getElementById('start-run').hidden,
    'exit: pause -> Exit run ends the run (mode '+api.state.mode+', title "'+d.getElementById('menu-title').textContent+'")');
+  // ---- Core seams (store/vault/traitors contract, task core-seams): bank, modifiers, kill source, hooks, uncounted enemies, old saves.
+  // In plain words: these checks make sure the new money and shop plugs work before anyone builds a shop on them. They give free money,
+  // pretend some upgrades were bought, start a run and check the boosts, then load old and broken saves to be sure nothing is lost or breaks.
+  const KEY='jab-bluefall-v1',savedGame=w.localStorage.getItem(KEY);
+  api.setDifficulty('intermediate');
+  // 3. Seams.
+  const wallet0=api.bank.wallet;api.debug.grant(100);const stored=JSON.parse(w.localStorage.getItem(KEY)||'{}');
+  log(api.bank.wallet===wallet0+100&&stored.bank&&stored.bank.wallet===wallet0+100,'seams: debug.grant(100) raised the wallet '+wallet0+' -> '+api.bank.wallet+' and saved ('+(stored.bank&&stored.bank.wallet)+')');
+  const copy=api.bank;copy.wallet=999999;copy.owned.trigger=3;copy.equipped='hive';
+  log(api.bank.wallet===wallet0+100&&!api.bank.owned.trigger&&api.bank.equipped==='recycler','seams: blueballs.bank is a copy (mutating it changed nothing)');
+  let killedBy=null;api.debug.hook('onKill',e=>{killedBy=e.killedBy;});api.debug.hook('onRunEnd',lines=>lines.push('QA seam line'));
+  d.getElementById('start-run').click();await sleep(120);
+  api.debug.kill(api.debug.spawn('beta',0,0,-45));const gunKill=killedBy;
+  api.debug.spawn('beta',0,0,-45);api.debug.key('e');api.debug.key('e',false);const pulseKill=killedBy;
+  log(gunKill==='gun'&&pulseKill==='pulse','seams: e.killedBy is set before onKill (debug kill '+gunKill+', pulse '+pulseKill+')');
+  // Rank 5 with no variant registered: the core Recycler ball still flies and lands ('recycled').
+  api.debug.setRank(5);killedBy=null;
+  const rIndex=api.debug.spawn('beta',0,0,-35),rTarget=api.targets[rIndex];
+  scene.dispatchEvent(new w.PointerEvent('pointermove',{clientX:arena.left+rTarget.x,clientY:arena.top+rTarget.y,bubbles:true}));
+  for(let i=0;i<6&&killedBy===null;i++){api.debug.key(' ',true);api.debug.key(' ',false);api.debug.tick(.04,5);}
+  log(api.weaponRank===5&&killedBy==='recycled','seams: rank-5 Recycler path unchanged with no variant (kill source '+killedBy+', rank '+api.weaponRank+')');
+  api.debug.setMode('over');await sleep(120);
+  log(d.getElementById('results').textContent.includes('QA seam line'),'seams: onRunEnd lines appear in #results');
+  // An uncounted, custom enemy parks at z=-60 and must not hold back the level clear.
+  let clears=0;api.debug.hook('onLevelClear',()=>clears++);
+  d.getElementById('start-run').click();await sleep(120);
+  api.debug.spawn('beta',8,4,-60,{custom:true,uncounted:true});
+  const cleared=until(()=>{const ts=api.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].uncounted&&!ts[i].resolved)api.debug.kill(i);return clears>0;},900);
+  log(cleared&&clears===1&&api.targets.some(t=>t.uncounted)&&api.state.mode==='upgrade','seams: an uncounted enemy does not block the level clear (clears '+clears+', mode '+api.state.mode+', spawned '+api.spawned+'/'+api.quota+')');
+  api.debug.setMode('over');await sleep(120);
+  // 2. Modifiers.
+  api.debug.setOwned({trigger:3,dense:2,plating:3,pulsecell:1,promotion:2,seeker:1});
+  d.getElementById('start-run').click();await sleep(120);
+  const ms=api.state,ws=api.debug.weaponStats();
+  log(ms.shield===8&&ms.maxShield===8&&ms.pulses===3&&ms.pulseCap===4,'mods: shield '+ms.shield+'/'+ms.maxShield+', pulses '+ms.pulses+'/'+ms.pulseCap+' (expected 8/8, 3/4)');
+  log(near(ws.cooldown,.135/1.18,1e-9),'mods: rank-0 cooldown '+ws.cooldown.toFixed(5)+' (expected '+(.135/1.18).toFixed(5)+')');
+  log(ws.damage===3,'mods: rank-0 damage '+ws.damage+' (expected base 1 + 2)');
+  log(ws.hitArea===1.1,'mods: hit area scale '+ws.hitArea);
+  api.debug.setRank(4.975);const rank199=api.weaponRank,kills199=api.state.kills;api.debug.setRank(5);
+  log(kills199===199&&rank199===4&&api.state.kills===200&&api.weaponRank===5&&api.debug.weaponStats().damage===2,'mods: Fast Promotion II reaches rank 5 at '+api.state.kills+' kills (rank '+rank199+' at '+kills199+'), Dense Rounds off at rank 5');
+  api.debug.setMode('over');await sleep(120);api.debug.setOwned({});
+  const ws0=api.debug.weaponStats();
+  log(JSON.stringify(api.bank.owned)==='{"recycler":1}'&&ws0.killsPerRank===50&&ws0.hitArea===1,'mods: owned reset to the default ('+JSON.stringify(api.bank.owned)+')');
+  // 1. Old saves: reload the game page on an old-format save (no bank), then on one with a garbage bank.
+  const reload=async raw=>{w.localStorage.setItem(KEY,raw);await new Promise(r=>{f.onload=r;f.contentWindow.location.reload();});
+   for(let n=0;n<600;n++){const cw=f.contentWindow;if(cw.blueballs&&cw.blueballs.ready){cw.addEventListener('error',e=>errors.push(String(e.message)));return cw.blueballs;}await sleep(50);}const cw=f.contentWindow,eb=cw.document&&cw.document.getElementById('error');
+   throw new Error('game never became ready after reload (api '+!!cw.blueballs+', start "'+(cw.document.getElementById('start-run')||{}).textContent+'", error "'+(eb&&!eb.hidden?eb.textContent:'')+'")');};
+  const oldSave={best:4321,sound:true,soundChosen:true,difficulty:'hard',bestBy:{hard:4321,beginner:7}};
+  const sameBests=a=>a.difficulty==='hard'&&a.difficulties.find(x=>x.key==='hard').best===4321&&a.difficulties.find(x=>x.key==='beginner').best===7;
+  const emptyBank=b=>b.wallet===0&&b.vault===0&&b.goal===null&&b.equipped==='recycler'&&b.lifetime===0&&JSON.stringify(b.owned)==='{"recycler":1}';
+  let a2=await reload(JSON.stringify(oldSave));
+  log(emptyBank(a2.bank)&&sameBests(a2),'save: old save without a bank loads the empty bank '+JSON.stringify(a2.bank)+', bests and difficulty kept');
+  a2=await reload(JSON.stringify({...oldSave,bank:{wallet:'500',vault:-40,goal:'nope',owned:{trigger:99,bogus:2,dense:-1,seeker:'1',plating:2.7,hive:null},equipped:'hive',lifetime:null}}));
+  const gb=a2.bank;
+  log(gb.wallet===0&&gb.vault===0&&gb.goal===null&&gb.equipped==='recycler'&&gb.lifetime===0&&JSON.stringify(gb.owned)==='{"trigger":3,"plating":2,"recycler":1}'&&sameBests(a2),'save: garbage bank clamped '+JSON.stringify(gb)+', bests and difficulty kept');
+  a2=await reload(JSON.stringify({...oldSave,bank:{wallet:1e3,vault:250.9,owned:{hive:5},equipped:'hive',goal:'orbiter'}}));
+  log(a2.bank.wallet===1000&&a2.bank.vault===250&&a2.bank.owned.hive===1&&a2.bank.equipped==='hive'&&a2.bank.goal==='orbiter','save: a valid bank survives a reload (equipped '+a2.bank.equipped+', vault '+a2.bank.vault+')');
+  if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}
  out.push('DONE');pre.textContent=out.join('\n');

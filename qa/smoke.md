@@ -31,5 +31,5 @@ Open `index.html?debug` (add `&perf=1` for the overlay), open DevTools, paste `q
 - [ ] 22. FX ultra (desktop GPU): the button offers ultra, `?perf=1` shows px above 1 (supersampling), and auto-degrade steps ultra down to high. A new run fades back to Deep Space.
 
 ## Debug API (needs `?debug` or `window.__BB_DEBUG__=true`)
-`blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `setStage(i)`, `key(k,down)`, `contextLoss()`, `tick(seconds,count,draw)`, `step(ms,count)`, `hook(name,fn)`, plus read-only `enemies`, `elapsed`, `hooks`.
-`blueballs.setDifficulty(key)` works only between runs; `blueballs.difficulty`, `blueballs.difficulties`, `blueballs.state.visor` and `blueballs.state.pixelRatio`, `blueballs.stage` and `blueballs.fxTier` are read-only.
+`blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `setStage(i)`, `key(k,down)`, `contextLoss()`, `tick(seconds,count,draw)`, `step(ms,count)`, `hook(name,fn)`, `grant(n)`, `setRank(r)`, `setOwned(o)`, `weaponStats()`, plus read-only `enemies`, `elapsed`, `hooks`. `spawn(type,x,y,z,{custom,uncounted})` flags a test ball.
+`blueballs.setDifficulty(key)` works only between runs; `blueballs.difficulty`, `blueballs.difficulties`, `blueballs.state.visor` and `blueballs.state.pixelRatio`, `blueballs.stage`, `blueballs.fxTier` and `blueballs.bank` (a copy of the saved Blue Bucks bank) are read-only.
