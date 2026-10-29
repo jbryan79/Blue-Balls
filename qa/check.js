@@ -14,7 +14,7 @@ if(!m)report(false,'syntax: inline <script> not found');
 else{try{new vm.Script(m[1],{filename:'index.html'});report(true,'syntax: inline script parses');}catch(e){report(false,'syntax: '+e.message);}}
 
 // 2. Region markers: every workstream block exists exactly once with matching start/end.
-for(const L of 'ABCDEFGH'){
+for(const L of 'ABCDEFGHI'){
  const pairs=[[`// ==== REGION ${L}:`,`// ==== END ${L} ====`],[`/* ==== CSS ${L} ==== */`,`/* ==== END CSS ${L} ==== */`],[`<!-- ==== HTML ${L} ==== -->`,`<!-- ==== END HTML ${L} ==== -->`]];
  for(const [a,b] of pairs){const na=html.split(a).length-1,nb=html.split(b).length-1,ia=html.indexOf(a),ib=html.indexOf(b);
   if(na!==1||nb!==1||ia>ib)report(false,`regions: ${a} / ${b} must appear once each, in order (found ${na}/${nb})`);}
@@ -22,7 +22,7 @@ for(const L of 'ABCDEFGH'){
 report(true,'regions: all markers present once and ordered');
 
 // 3. Public API shape: the getters tooling depends on must stay present in source.
-for(const g of ['ready','state','level','quota','warp','weaponRank','weapon','spawned','perks','offers','targets','redBalls','perf','timeScale','rig','debug','difficulty','difficulties','spawnIn'])
+for(const g of ['ready','state','level','quota','warp','weaponRank','weapon','spawned','perks','offers','targets','redBalls','perf','timeScale','rig','debug','difficulty','difficulties','spawnIn','stage','fxTier'])
  if(!new RegExp(`get ${g}\\(\\)`).test(html))report(false,`api: getter ${g} missing from gameApi`);
 report(true,'api: all expected getters present');
 

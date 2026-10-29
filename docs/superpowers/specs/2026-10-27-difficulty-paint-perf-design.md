@@ -1,6 +1,6 @@
 # Difficulty tiers, paint splatter, performance pass — design
 
-Date: 2026-10-27. Status: approved in chat, awaiting implementation plan.
+Date: 2026-10-27. Status: implemented 2026-10-28 (REGION H in `index.html`; tests in `qa/harness.html`; numbers in `qa/perf.md`).
 
 ## Context
 

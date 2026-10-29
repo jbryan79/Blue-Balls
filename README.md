@@ -6,6 +6,20 @@ Every 50 BETA kills upgrades the gun: Rapid Fire, Heavy Rounds, Overdrive, Impac
 
 Older, tougher `HAIRY BLUE BALLS` begin appearing at Level 5. They are visibly bristled, labeled, and take multiple hits. `SPLITTERS` (Level 3+) break into three BETAs; `ZIGZAGS` (Level 4+) weave at range. There is no final level or victory screen; play continues until your shield runs out.
 
+## Difficulty and paint
+
+Pick **Beginner, Intermediate, Hard or Expert** on the start screen. Harder tiers send faster balls, more often, with a bigger swarm cap. Scoring, enemy HP, perks, shield and pulses are the same on every tier, and Intermediate is the original game. Each tier keeps its own best score.
+
+BETA balls are full of white paint. Hits splash it, damaged balls turn blotchy, and kills burst into white shrapnel. When you kill a ball close to you, paint can hit your visor and hide what is behind it. Beginner never gets paint on the visor. Expert gets the most, in the biggest blotches. When you stop firing, your free hand wipes the visor one half at a time. Hard needs two passes per half and Expert three.
+
+## Stages
+
+Every four levels the run moves to a new stage, and the change crossfades during the warp: **Deep Space** (levels 1–4), **Nebula Storm** (5–8), **Event Horizon** (9–12), **Molten Core** (13–16), **Neon Megacity** (17–20), then around again. The new level's banner names the stage. Stages change how the game looks, not how it plays.
+
+- Every FX tier and device gets each stage's palette: background, fog, tunnel, rings, dust, stars, nebulae and a coloured stage light.
+- On **FX high or ultra** with a mouse, the GPU draws more. Nebula Storm gets a volumetric cloud sky with lightning, which is skipped under reduced motion. Event Horizon gets a black hole with an accretion disk, and the post pass bends light around it. Molten Core gets lava walls, rising embers and heat shimmer. Neon Megacity gets a city of instanced towers that grow out of the walls, with a neon grid and sun.
+- No stage background is mostly blue or red, so BETAS and ALPHAS stay readable. The black hole sits away from the spawn point so its lens doesn't bend incoming balls.
+
 ## Feel
 
 - **A head on a body.** The view turns toward the reticle, every shot kicks the camera back and punches the FOV, explosions shove the view away from the blast with a springy rebound, big kills and pulses freeze time for a few frames, and the camera breathes (and pants at one shield bar). Aim stays pixel-exact: the shot ray always goes through the reticle of the camera you see.
@@ -17,7 +31,7 @@ Older, tougher `HAIRY BLUE BALLS` begin appearing at Level 5. They are visibly b
 
 ## Toggles
 
-In the toolbar during a run: **Sound** on/off, **Music** on/off, **Mouse look** off/on (desktop only: click the arena to lock the pointer and look with the mouse, the reticle stays centred; Escape unlocks and pauses), **FX: high / low / off** (graphics quality: `low` uses a cheaper bloom and no radial blur or grain, `off` renders directly; it defaults to `low` on touch devices and steps down automatically once per level if frames get slow). All choices save with your best score under `jab-bluefall-v1`.
+In the toolbar during a run: **Sound** on/off, **Music** on/off, **Mouse look** off/on (desktop only: click the arena to lock the pointer and look with the mouse, the reticle stays centred; Escape unlocks and pauses), **FX: ultra / high / low / off** (graphics quality: `ultra` appears only on a desktop GPU with WebGL2 and a hardware renderer, and adds supersampling up to 2.5x, a wider bloom, denser stars and more stage detail; `low` uses a cheaper bloom and no radial blur or grain, `off` renders directly; it defaults to `low` on touch devices and steps down automatically once per level if frames get slow). All choices save with your best score under `jab-bluefall-v1`.
 
 `prefers-reduced-motion`: camera turn, kick, shake, breathing, hit-stop (halved), HUD jolts, visor animations, chromatic aberration, radial blur and grain are off or static; bloom, panned sound and the static vignette remain. Aim is unaffected.
 
@@ -25,7 +39,7 @@ In the toolbar during a run: **Sound** on/off, **Music** on/off, **Mouse look** 
 
 Open `index.html` directly or serve this folder with a local static server (for example `python -m http.server`). The only runtime dependency is the locally bundled Three.js file in `vendor/`; the game uses no graph data, external services, application navigation, or CDN assets.
 
-Controls: mouse + hold or touch-drag to aim and fire; WASD to dodge; arrows to aim; E to pulse; P or Escape to pause. The pulse destroys all active blue targets, including HAIRY BLUE BALLS, and never affects ALPHAS. On mobile, use the Fire, Pulse, and Pause buttons.
+Controls: mouse + hold or touch-drag to aim and fire; WASD to dodge; arrows to aim; E to pulse; P or Escape to pause. The pause menu offers **Resume run** and **Exit run**, which ends the run like a game over: the score still counts toward your best, and you can change difficulty and play again. The pulse destroys all active blue targets, including HAIRY BLUE BALLS, and never affects ALPHAS. On mobile, use the Fire, Pulse, and Pause buttons.
 
 ## Android
 
@@ -38,7 +52,7 @@ To install: send the APK to the phone (email, Drive, USB), open it, and allow in
 ## QA and debugging
 
 - `?perf=1` shows a live stats box (frame avg/worst ms, FPS, enemies, draw calls, triangles, memory, time scale, audio state).
-- `?debug` (or `window.__BB_DEBUG__=true`) arms `blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `key(k,down)`, `contextLoss()`, plus `enemies`, `elapsed`, `hooks`.
-- `window.blueballs` (alias `window.bluefall`) exposes `ready, state, level, quota, warp, weaponRank, weapon, spawned, perks, offers, targets, redBalls, perf, timeScale, rig, debug` and `resetPerf()`.
+- `?debug` (or `window.__BB_DEBUG__=true`) arms `blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `setStage(i)`, `key(k,down)`, `contextLoss()`, plus `enemies`, `elapsed`, `hooks`.
+- `window.blueballs` (alias `window.bluefall`) exposes `ready, state, level, quota, warp, weaponRank, weapon, spawned, perks, offers, targets, redBalls, perf, timeScale, rig, debug, stage, fxTier` and `resetPerf()`.
 - `node qa/check.js` is the automated gate: syntax check, region-marker check, API shape, then a headless-Chrome smoke (`qa/harness.html`) that starts a run, fires at a target, forces a shield hit, pauses and resumes, and fails on any page error. `qa/smoke.md` is the manual checklist; paste `qa/console-smoke.js` into DevTools on a `?debug` page for a scripted in-browser smoke.
-- The game script is organised around hooks (`on(name,fn)`, listed in the comment at the top of the script) and labelled `REGION A–G` blocks, one per feature area.
+- The game script is organised around hooks (`on(name,fn)`, listed in the comment at the top of the script) and labelled `REGION A–I` blocks, one per feature area.

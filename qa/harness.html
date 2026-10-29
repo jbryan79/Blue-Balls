@@ -81,6 +81,61 @@
   log(px0>pxFloor&&px1<px0,'pixel ratio: '+pxFloor+' -> '+px0+' after 4 s of fast frames, -> '+px1+' after 40 slow frames (devicePixelRatio '+w.devicePixelRatio+')');
   log(api.difficulties.length===4&&api.difficulties.every(x=>typeof x.best==='number'),'difficulty: per-tier bests exposed');
   api.debug.setMode('over');await sleep(120);
+  // ---- Game feel: visual movement must never delay the actual dodge; feedback has a fixed budget and resets between runs.
+  api.setDifficulty('beginner');d.getElementById('start-run').click();await sleep(120); // let ResizeObserver settle after the menu header hides
+  const reduced=w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  api.debug.key('d',true);api.debug.tick(.04);api.debug.key('d',false);
+  const moved=api.state.playerX,viewX=api.rig.bodyX;
+  log(near(moved,.36,.0001),'feel: dodge still moves 9 units/s ('+moved+')');
+  log(reduced?near(viewX,moved,.0001):viewX>0&&viewX<moved,'feel: view '+(reduced?'snaps under reduced motion':'interpolates behind the body')+' ('+viewX+')');
+  api.debug.tick(.01,40);log(near(api.rig.bodyX,moved,.001),'feel: view settles without overshooting');
+  // Capture the position before another frame: a stationary target under the projected reticle must still take a shot during a dodge.
+  api.debug.key('a',true);api.debug.tick(.04);api.debug.key('a',false);
+  const aimedIndex=api.debug.spawn('hairy',0,0,-35),aimed=api.targets[aimedIndex],hitsBefore=api.state.hits,shotsBefore=api.state.shots;
+  scene.dispatchEvent(new w.PointerEvent('pointermove',{clientX:arena.left+aimed.x,clientY:arena.top+aimed.y,bubbles:true}));
+  api.debug.key(' ',true);api.debug.key(' ',false);
+  log(api.state.hits===hitsBefore+1,'feel: aiming stays aligned with the interpolated view (hits '+hitsBefore+' -> '+api.state.hits+', shots '+shotsBefore+' -> '+api.state.shots+', target '+aimed.x.toFixed(1)+','+aimed.y.toFixed(1)+')');
+  api.debug.setMode('over');d.getElementById('start-run').click();
+  let feedback=api.debug.feedback;
+  log(!!feedback&&feedback.particles===0&&feedback.shards===0&&feedback.blasts===0&&feedback.rewards===0,'feel: new run clears every feedback pool immediately');
+  const killIndex=api.debug.spawn('beta',0,0,-45),killTarget=api.targets[killIndex],scoreBefore=api.state.score;
+  api.debug.kill(killIndex);
+  log(api.state.score===scoreBefore+killTarget.points&&api.state.combo===1,'feel: normal kill keeps its original points and combo rule');
+  feedback=api.debug.feedback;
+  log(!!feedback&&feedback.particles>0&&feedback.rewards===1,'feel: scoring emits pooled particles and one exact-value reward');
+  const scoreNode=d.querySelector('.score-popup:not([hidden])');
+  log(!!scoreNode&&scoreNode.textContent==='+'+killTarget.points,'feel: reward displays the actual score delta');
+  d.getElementById('pause').click();const pausedFeedback=JSON.stringify(api.debug.feedback);api.debug.tick(.04,20);
+  log(JSON.stringify(api.debug.feedback)===pausedFeedback,'feel: pause freezes feedback');
+  d.getElementById('resume-run').click();api.debug.tick(.04,10);feedback=api.debug.feedback;
+  log(!!feedback&&feedback.fading>0,'feel: particles fade before retiring');
+  for(let i=0;i<48;i++){const n=api.debug.spawn('beta',0,0,-45);api.debug.kill(n);}
+  feedback=api.debug.feedback;
+  log(!!feedback&&feedback.particles<=feedback.particleCapacity&&feedback.shards<=feedback.shardCapacity&&feedback.rewards===feedback.rewardCapacity&&d.querySelectorAll('.score-popup').length===feedback.rewardCapacity,'feel: repeated kills reuse bounded GPU and DOM pools');
+  api.debug.setMode('over');api.debug.tick(.04,70);feedback=api.debug.feedback;
+  log(!!feedback&&feedback.particles===0&&feedback.shards===0&&feedback.blasts===0&&feedback.rewards===0,'feel: all feedback retires after its lifetime');
+  d.getElementById('start-run').click();
+  log(near(api.rig.bodyX,0,.0001)&&near(api.rig.bodyY,0,.0001),'feel: restart resets visual movement');
+  api.debug.setMode('over');await sleep(120);
+  // ---- Stages (REGION I): four warps from level 1 cross into Nebula Storm (a warp is 85 frames of 40 ms, the fade lands inside 100).
+  api.setDifficulty('intermediate');d.getElementById('start-run').click();await sleep(200);
+  log(api.stage.index===0,'stage: run starts in '+api.stage.name);
+  for(let i=0;i<4;i++){api.debug.setShield(5);api.debug.warp();until(()=>false,100);}
+  log(api.level===5&&api.stage.index===1&&api.stage.mix===1,'stage: level '+api.level+' is '+api.stage.name+' (fade '+api.stage.mix.toFixed(2)+')');
+  // Every stage compiles and draws its sky, hole, embers and city on FX high; ultra is refused on SwiftShader and falls back to high.
+  api.debug.setQuality('high');
+  for(let s=0;s<5;s++){api.debug.setStage(s);api.debug.tick(.04,3,true);}
+  log(api.stage.index===4&&api.stage.rich,'stage: all five stages drew on FX high (last '+api.stage.name+', detail '+api.stage.rich+')');
+  api.debug.setQuality('ultra');log(api.fxTier==='high','fx: ultra on a software renderer falls back to '+api.fxTier);
+  api.debug.setQuality('off');api.debug.setMode('over');await sleep(120);
+  d.getElementById('start-run').click();await sleep(200);
+  log(api.stage.index===0,'stage: a new run returns to '+api.stage.name);
+  // Exit run: only offered while paused; it ends the run like a game over and the menu offers Play again.
+  log(d.getElementById('exit-run').hidden,'exit: button hidden during play');
+  d.getElementById('pause').click();await sleep(100);const exitShown=!d.getElementById('exit-run').hidden;
+  d.getElementById('exit-run').click();await sleep(100);
+  log(exitShown&&api.state.mode==='over'&&d.getElementById('menu-title').textContent!=='Paused'&&d.getElementById('exit-run').hidden&&!d.getElementById('start-run').hidden,
+   'exit: pause -> Exit run ends the run (mode '+api.state.mode+', title "'+d.getElementById('menu-title').textContent+'")');
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}
  out.push('DONE');pre.textContent=out.join('\n');

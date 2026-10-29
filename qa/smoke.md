@@ -14,8 +14,22 @@ Open `index.html?debug` (add `&perf=1` for the overlay), open DevTools, paste `q
 - [ ] 5. Shield hit (`blueballs.debug.damage()`): HUD jolts, red vignette on the correct side, visor crack. Heartbeat only at 1 bar or fewer.
 - [ ] 6. Dodge a ball: it passes beside you with a whoosh; "targets left" unaffected; level completes.
 - [ ] 7. Clear a level: upgrade screen, warp with radial blur and FOV; music drops to L0, riser plays.
-- [ ] 8. Pause/resume, Sound off/on, Music off/on, FX tier cycle, reduced-motion emulation (DevTools, Rendering): camera steady, aim exact.
-- [ ] 9. `?perf=1`: record avg ms at level 3 with about 12 enemies.
+- [ ] 8. Pause/resume, pause then Exit run (the menu reads "Run ended", the score counts toward the best, Play again works), Sound off/on, Music off/on, FX tier cycle, reduced-motion emulation (DevTools, Rendering): camera steady, aim exact.
+- [ ] 9. `?perf=1`: record avg ms at level 3 with about 12 enemies in `qa/perf.md`.
+- [ ] 10. Beginner: balls visibly slower, HUD reads `Level 1 · Beginner`, no paint ever reaches the visor.
+- [ ] 11. Intermediate: plays like the old game; occasional small paint on the visor from close kills.
+- [ ] 12. Hard: faster, more paint, medium blotches, two swipes per half to clean.
+- [ ] 13. Expert: fastest, large blotches on most close kills, three slower swipes per half.
+- [ ] 14. Best score is per tier: set a score on Hard, switch to Beginner, the HUD best changes.
+- [ ] 15. Mouse: release fire, the hand that did not fire last wipes within half a second; firing again snaps it back.
+- [ ] 16. Touch: release the Fire button, the wipe runs; a drag-to-fire counts as held until the finger lifts.
+- [ ] 17. FX off: paint still shows and wipes.
+- [ ] 18. Reduced motion: paint and wipe still work; the hand moves but the camera stays steady.
+- [ ] 19. Stages: in `?debug` call `blueballs.debug.warp()` until level 5. The tunnel crossfades to Nebula Storm during the warp and the banner reads `Level 5 · Nebula Storm`.
+- [ ] 20. `blueballs.debug.setStage(0..4)` on FX high: the sky, black hole, embers and city each appear. BETAS and ALPHAS stay easy to spot, including against the Molten Core walls and the Megacity sun.
+- [ ] 21. FX low/off and touch: stages change colour only (no sky, hole, embers or city); the frame rate is unchanged.
+- [ ] 22. FX ultra (desktop GPU): the button offers ultra, `?perf=1` shows px above 1 (supersampling), and auto-degrade steps ultra down to high. A new run fades back to Deep Space.
 
 ## Debug API (needs `?debug` or `window.__BB_DEBUG__=true`)
-`blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `key(k,down)`, `contextLoss()`, plus read-only `enemies`, `elapsed`, `hooks`.
+`blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `setStage(i)`, `key(k,down)`, `contextLoss()`, `tick(seconds,count,draw)`, `step(ms,count)`, `hook(name,fn)`, plus read-only `enemies`, `elapsed`, `hooks`.
+`blueballs.setDifficulty(key)` works only between runs; `blueballs.difficulty`, `blueballs.difficulties`, `blueballs.state.visor` and `blueballs.state.pixelRatio`, `blueballs.stage` and `blueballs.fxTier` are read-only.

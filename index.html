@@ -62,6 +62,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 /* ==== END CSS H ==== */
 
 
+/* ==== CSS I ==== */
+/* ==== END CSS I ==== */
+
+
 /* ==== CSS B ==== */
 #threat-layer{position:absolute;inset:0;pointer-events:none;overflow:clip}
 .spawn-tele{position:absolute;left:0;top:0;font:700 34px/1 'JetBrains Mono',monospace;color:var(--cyan);opacity:0;transition:opacity .3s;text-shadow:0 0 12px currentColor,0 1px 4px var(--bg);will-change:transform,opacity}.spawn-tele.on{opacity:.95}
@@ -99,6 +103,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 #combo{display:inline-block;transform-origin:left center;transition:color .2s}#combo.combo-max{color:var(--white)}#combo.combo-pulse{animation:combo-pulse .22s ease-out}
 @keyframes combo-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}@keyframes combo-tint{0%,100%{color:var(--gold)}50%{color:var(--white)}}
 #score{transition:text-shadow .35s}#score.score-glow{animation:score-glow .35s ease-out}
+.score-popup{position:absolute;left:0;top:0;pointer-events:none;font:800 clamp(14px,2vw,22px)/1 monospace;color:var(--gold);text-shadow:0 2px 4px var(--bg),0 0 12px color-mix(in srgb,var(--gold) 45%,transparent);white-space:nowrap;will-change:transform,opacity}
 @keyframes score-glow{0%{text-shadow:0 0 14px var(--cyan),0 0 4px var(--white)}100%{text-shadow:0 0 0 transparent}}
 #glass{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 45% at 8% 6%,color-mix(in srgb,var(--white) 4%,transparent),transparent 70%)}
 #visor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--cyan) 35%,transparent))}
@@ -174,6 +179,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   <!-- ==== END HTML G ==== -->
 
 
+  <!-- ==== HTML I ==== -->
+  <!-- ==== END HTML I ==== -->
+
+
   <div id="labels" aria-hidden="true"></div><div id="reticle" hidden aria-hidden="true"></div>
   <div class="hud"><div class="score-block"><strong id="score">0</strong><span>Score · best <b id="best">0</b></span><div class="shield-wrap"><small>Shield</small><div id="shield" aria-label="5 of 5 shield"></div></div></div><div class="wave-block"><b id="wave">Level 1</b><span id="remaining">Ready for launch</span><span id="weapon-rank">Weapon 0 · Standard</span></div></div>
   <div class="toolbar"><button id="pulse" disabled>Pulse · 2</button><button id="sound" aria-pressed="false">Sound off</button><button id="pause" disabled>Pause</button></div>
@@ -185,7 +194,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    <!-- ==== HTML H ==== -->
    <div class="menu-difficulty" id="menu-difficulty" role="group" aria-label="Difficulty"></div>
    <!-- ==== END HTML H ==== -->
-   <div class="overlay-actions"><button class="primary" id="start-run" disabled>Loading…</button><button class="primary" id="resume-run" hidden>Resume run</button></div>
+   <div class="overlay-actions"><button class="primary" id="start-run" disabled>Loading…</button><button class="primary" id="resume-run" hidden>Resume run</button><button id="exit-run" hidden>Exit run</button></div>
    <div class="instructions desktop-instructions"><span><b>Mouse + hold</b>Aim and fire</span><span><b>WASD / arrows</b>Dodge / aim</span><span><b>E / P</b>Pulse / pause</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
    <div class="instructions touch-instructions"><span><b>Drag on the arena</b>Aim and fire</span><span><b>Pulse button</b>Clear blue balls</span><span><b>BETA / BETAS</b>BETAS pay 5×</span></div>
    <p class="subtle" id="menu-hint">Five shield bars. Two pulse charges. Each red ball costs 150 points.<br>Your best score saves on this device.</p><div id="error" role="alert" hidden></div>
@@ -209,6 +218,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  //  onPass(e,side): missed enemy flying by   onSpawnSoon(type,isCluster,angle)   onSpawn(e)   onLunge(e)
  //  onPulse  onLevel(wave)  onWarp  onMode(mode,prev)  onQuality(tier): FX tier chosen via settings or debug
  //  onDifficulty(key,prev)  onSplash(x,y,z): a paint droplet reached the visor depth   onWipeStart(side)  onWipeEnd(side,coverageAfter)
+ //  (stages, REGION I, listen to onWarp/onLevel/onMode and write the palette and the post pass's uLens/uHaze; they emit nothing)
  // Workstream code lives only inside its '// ==== REGION X' ... '// ==== END X' block (plus the CSS X / HTML X blocks).
  // Render-only camera offsets go through rig (offset, roll, fovPunch) and are removed before gameplay reads the camera;
  // rig.yaw/pitch are applied in preUpdate so fire() raycasts through the turned view. frame() scales dt by timeScale (hit-stop).
@@ -236,7 +246,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // A hook that throws is reported once and skipped, so one feature's bug cannot stop the frame loop.
  const on=(n,f)=>{hooks[n].push(f);return f;},emit=(n,a,b,c)=>{const l=hooks[n];for(let i=0;i<l.length;i++){try{l[i](a,b,c);}catch(err){if(!l[i].failed){l[i].failed=true;console.error('hook '+n+' failed:',err);}}}};
  let timeScale=1,timeScaleHold=0; // hit-stop: frame() multiplies dt by timeScale; hold is seconds remaining
- const rig={yaw:0,pitch:0,roll:0,kick:0,fovPunch:0,lookMode:'reticle',offset:null,jitter:true}; // render-only camera offsets owned by the camera regions; jitter = legacy random shake until a region replaces it
+ const rig={yaw:0,pitch:0,roll:0,kick:0,fovPunch:0,bodyX:0,bodyY:0,lookMode:'reticle',offset:null,jitter:true}; // bodyX/Y follow the gameplay position for rendering only
  const perf={frames:0,ms:0,worst:0,last:new Float32Array(120),cursor:0};
  let compressor,debugApi=null; // compressor is exposed so an audio region can insert a filter before it; debugApi is filled by REGION G
  const weaponNames=['Standard','Rapid Fire','Heavy Rounds','Overdrive','Impact Core','Blue Ball Recycler'];
@@ -261,12 +271,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
  let arenaX=0,arenaY=0,lastShield=-1,lastVignette='',particlesLive=false,starTravel=0;
  let lastTime=0,particleCursor=0,lastHud='',lastSoundShot=-10,initialBest=record.best,shake=0,bank=0,strafe=0,handX=.78,baseFov=76;
- const particleCount=900,particleLife=new Float32Array(particleCount),particleVelocity=new Float32Array(particleCount*3),particleGrav=new Uint8Array(particleCount),particleVisor=new Uint8Array(particleCount);
+ const particleCount=900,particleLife=new Float32Array(particleCount),particleAlpha=new Float32Array(particleCount),particleVelocity=new Float32Array(particleCount*3),particleGrav=new Uint8Array(particleCount),particleVisor=new Uint8Array(particleCount);
  const shardLife=new Float32Array(SHARDS),shardAlive=new Uint8Array(SHARDS),shardPos=new Float32Array(SHARDS*3),shardVel=new Float32Array(SHARDS*3),shardRot=new Float32Array(SHARDS*3),shardSpin=new Float32Array(SHARDS*3),shardSize=new Float32Array(SHARDS*3);
  const backgroundColor={};
  let raycaster,sphere,impact,projected,tmp,muzzlePoint,aimVector,shakeOffset,dummy,tint;
  function save(){try{localStorage.setItem(SAVE,JSON.stringify(record));}catch{}}
  const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+ // Exponential LERP: the same settling time at 30, 60 or 144 Hz, with no overshoot on a slow frame.
+ const damp=(current,target,rate,dt)=>THREE.MathUtils.lerp(current,target,1-Math.exp(-rate*dt));
  function rgba(name,alpha){const c=new THREE.Color(token(name));return `rgba(${Math.round(c.r*255)},${Math.round(c.g*255)},${Math.round(c.b*255)},${alpha})`;}
 
  // ---- Sound: everything is synthesized. Shots are a human mouth "pew": a lip pop, then a buzzy voice through moving formant filters.
@@ -346,6 +358,17 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    particleColors[k]=c.r;particleColors[k+1]=c.g;particleColors[k+2]=c.b;
   }particlePoints.geometry.attributes.color.needsUpdate=true;
  }
+ // Fixed pools survive the run. Reset both CPU lifetimes and GPU state so a restart never shows old paint or blast fragments.
+ function resetFeedback(){
+  particleLife.fill(0);particleAlpha.fill(0);particleGrav.fill(0);particleVisor.fill(0);particlePositions.fill(1000);particleCursor=0;particlesLive=false;
+  particlePoints.geometry.attributes.position.needsUpdate=true;particlePoints.geometry.attributes.aLife.needsUpdate=true;
+  shardLife.fill(0);shardAlive.fill(0);dummy.scale.setScalar(0);dummy.updateMatrix();
+  for(let i=0;i<SHARDS;i++)shardMesh.setMatrixAt(i,dummy.matrix);shardMesh.instanceMatrix.needsUpdate=true;
+  for(const pool of [fireballs,shockwaves,splats])for(const item of pool){item.life=0;item.mesh.visible=false;}
+  shardCursor=fireCursor=shockCursor=0;flashAmount=0;flashLight.intensity=0;hitFlash=damageFlash=0;
+  timeScale=1;timeScaleHold=0;
+  for(const reward of rewards){reward.life=0;reward.el.hidden=true;}rewardCursor=0;
+ }
  // Shrapnel, fireball, shockwave, sparks, light flash and screen shake. Closer blasts shake harder.
  function explode(position,color,big,quiet=false,shardColor=color){
   const count=big?46:30,base=colorOf(color),shard=colorOf(shardColor),hot=colorOf(token('fire')),dark=colorOf(token('surface'));
@@ -402,14 +425,17 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const rank=weaponRank(),cooldown=[.135,.105,.105,.085,.065,.065][rank]*Math.pow(.88,state.perks.rate);
   if(!ready||state.mode!=='playing'||state.elapsed-lastShot<cooldown)return;
   const side=state.shots%2?1:-1,hand=hands[side>0?1:0],bore=1+state.perks.bore*.15;
-  lastShot=state.elapsed;state.shots++;aimVector.set(aim.x/width*2-1,1-aim.y/height*2);camera.updateMatrixWorld();raycaster.setFromCamera(aimVector,camera);
+  lastShot=state.elapsed;state.shots++;aimVector.set(aim.x/width*2-1,1-aim.y/height*2);
+  // Aim from the interpolated eye, then restore the body before any gameplay or hooks read it.
+  const bodyX=camera.position.x,bodyY=camera.position.y;camera.position.x=rig.bodyX;camera.position.y=rig.bodyY;
+  camera.updateMatrixWorld();raycaster.setFromCamera(aimVector,camera);camera.position.x=bodyX;camera.position.y=bodyY;camera.updateMatrixWorld();
   const hits=[];let redHit=null,redDistance=Infinity;
   for(const e of enemies){if(e.resolved)continue;sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18)*bore;
-   const p=raycaster.ray.intersectSphere(sphere,impact);if(p)hits.push({e,d:p.distanceTo(camera.position),point:p.clone()});
+   const p=raycaster.ray.intersectSphere(sphere,impact);if(p)hits.push({e,d:p.distanceTo(raycaster.ray.origin),point:p.clone()});
   }
   // Floaters get a tight hitbox, but anything in front of a node still takes the shot.
   for(const c of redBalls){sphere.center.copy(c.sprite.position);sphere.radius=c.size*(coarse.matches?1.35:1.1);
-   const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(camera.position);if(d<redDistance){redDistance=d;redHit={c,point:p.clone()};}}
+   const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(raycaster.ray.origin);if(d<redDistance){redDistance=d;redHit={c,point:p.clone()};}}
   }
   // Punch-Through: the shot keeps going through up to 1+pierce BETAs, but an ALPHA in the way stops it.
   hits.sort((a,b)=>a.d-b.d);const targets=hits.filter(h=>h.d<redDistance).slice(0,1+state.perks.pierce);
@@ -503,25 +529,27 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  }
  function start(){
   if(!ready)return;clearInput();for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);for(const b of bolts)scene.remove(b.mesh);bolts=[];
-  for(const p of pulses)scene.remove(p.mesh);pulses=[];particleLife.fill(0);shardLife.fill(0);
+  for(const p of pulses)scene.remove(p.mesh);pulses=[];resetFeedback();
   Object.assign(state,{wave:1,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;redBallIn=2+Math.random()*1.5;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.bestBy[record.difficulty]||0;
-  $('menu').hidden=true;$('reticle').hidden=false;setAim(width/2,height/2);spawn();notify('Level 1 · destroy every BETA',2);sound('wave');hud();$('scene').focus();
+  $('menu').hidden=true;$('reticle').hidden=false;resize();setAim(width/2,height/2);spawn();notify('Level 1 · destroy every BETA',2);sound('wave');hud();$('scene').focus();
  }
  function pause(){
   if(state.mode!=='playing')return;setMode('paused');clearInput();$('menu-title').textContent='Paused';$('menu-description').textContent='Your shield and score are safe. Take a breath, then jump back in.';
   $('notice').hidden=true;noticeTime=0;
-  $('results').hidden=true;$('start-run').hidden=true;$('resume-run').hidden=false;$('menu-hint').hidden=true;$('menu').hidden=false;$('reticle').hidden=true;hud();$('resume-run').focus();
+  $('results').hidden=true;$('start-run').hidden=true;$('resume-run').hidden=false;$('exit-run').hidden=false;$('menu-hint').hidden=true;$('menu').hidden=false;$('reticle').hidden=true;hud();$('resume-run').focus();
  }
- function resume(){if(state.mode!=='paused')return;setMode('playing');clearInput();$('menu').hidden=true;$('reticle').hidden=false;hud();$('scene').focus();}
- function gameover(){
+ function resume(){if(state.mode!=='paused')return;setMode('playing');clearInput();$('menu').hidden=true;$('reticle').hidden=false;resize();hud();$('scene').focus();}
+ // Exit from the pause menu ends the run the same way a lost shield does: the score still counts toward the best.
+ function exitRun(){if(state.mode==='paused')gameover(true);}
+ function gameover(quit=false){
   setMode('over');clearInput();const newBest=state.score>initialBest,tier=record.difficulty;
   record.bestBy[tier]=Math.max(record.bestBy[tier]||0,state.score);record.best=Math.max(record.best,state.score);save();
   $('notice').hidden=true;noticeTime=0;
-  $('menu-title').textContent=newBest?'New high score':'Signal lost';
-  $('menu-description').textContent='The BETAS broke through. Reload your reflexes and try to reach a higher level.';
+  $('menu-title').textContent=newBest?'New high score':quit?'Run ended':'Signal lost';
+  $('menu-description').textContent=quit?'You left the run. Your score still counts toward your best.':'The BETAS broke through. Reload your reflexes and try to reach a higher level.';
   $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave} · ${DIFF[tier].label}${newBest?' · new best':''}\n${state.kills} BETA balls destroyed · ${state.penalties} ALPHA penalties · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`;$('results').style.whiteSpace='pre-line';$('results').hidden=false;
-  $('start-run').textContent='Play again';$('start-run').hidden=false;$('resume-run').hidden=true;$('menu-hint').hidden=false;$('menu').hidden=false;$('reticle').hidden=true;hud();$('start-run').focus();
+  $('start-run').textContent='Play again';$('start-run').hidden=false;$('resume-run').hidden=true;$('exit-run').hidden=true;$('menu-hint').hidden=false;$('menu').hidden=false;$('reticle').hidden=true;hud();$('start-run').focus();
  }
  // Speed caps out around level 27; past that, allow a slightly bigger swarm on screen.
  const enemyCap=()=>Math.max(6,18+Math.min(8,Math.max(0,Math.floor((state.wave-27)/5)))+diff().capOffset);
@@ -599,14 +627,15 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.life-=dt;p.mesh.scale.multiplyScalar(1+dt*6);p.mesh.position.z-=dt*100;if(p.life<=0){scene.remove(p.mesh);pulses.splice(i,1);}}
   // Upload particles only while some are alive, plus one final frame that parks the last ones off-screen.
   let live=false;
-  for(let i=0;i<particleCount;i++){const k=i*3;if(particleLife[i]>0){live=true;particleLife[i]-=dt;const drag=Math.max(0,1-dt*1.6);if(particleGrav[i])particleVelocity[k+1]-=9*dt;for(let j=0;j<3;j++){particleVelocity[k+j]*=drag;particlePositions[k+j]+=particleVelocity[k+j]*dt;}
+  for(let i=0;i<particleCount;i++){const k=i*3;if(particleLife[i]>0){live=true;particleLife[i]=Math.max(0,particleLife[i]-dt);const drag=Math.exp(-dt*1.6);if(particleGrav[i])particleVelocity[k+1]-=9*dt;for(let j=0;j<3;j++){particleVelocity[k+j]*=drag;particlePositions[k+j]+=particleVelocity[k+j]*dt;}
     // Paint droplets born near the camera retire at the visor depth (camera z is always 0) and may land on it (REGION H).
-    if(particleVisor[i]&&particlePositions[k+2]>-1.1){particleLife[i]=0;particleVisor[i]=0;emit('onSplash',particlePositions[k],particlePositions[k+1],particlePositions[k+2]);}}else particlePositions[k+2]=1000;}
-  if(live||particlesLive)particlePoints.geometry.attributes.position.needsUpdate=true;particlesLive=live;
+    if(particleVisor[i]&&particlePositions[k+2]>-1.1){particleLife[i]=0;particleVisor[i]=0;emit('onSplash',particlePositions[k],particlePositions[k+1],particlePositions[k+2]);}}
+   particleAlpha[i]=Math.min(1,particleLife[i]/.18);if(particleLife[i]<=0)particlePositions[k+2]=1000;}
+  if(live||particlesLive){particlePoints.geometry.attributes.position.needsUpdate=true;particlePoints.geometry.attributes.aLife.needsUpdate=true;}particlesLive=live;
   let dirty=false;
   for(let k=0;k<SHARDS;k++){
    if(shardLife[k]<=0){if(shardAlive[k]){shardAlive[k]=0;dummy.scale.setScalar(0);dummy.updateMatrix();shardMesh.setMatrixAt(k,dummy.matrix);dirty=true;}continue;}
-   shardLife[k]-=dt;const j=k*3,drag=Math.max(0,1-dt*1.1),fade=Math.min(1,shardLife[k]/.35);
+   shardLife[k]=Math.max(0,shardLife[k]-dt);const j=k*3,drag=Math.exp(-dt*1.1),fade=Math.min(1,shardLife[k]/.35);
    for(let m=0;m<3;m++){shardVel[j+m]*=drag;shardPos[j+m]+=shardVel[j+m]*dt;shardRot[j+m]+=shardSpin[j+m]*dt;}
    dummy.position.set(shardPos[j],shardPos[j+1],shardPos[j+2]);dummy.rotation.set(shardRot[j],shardRot[j+1],shardRot[j+2]);dummy.scale.set(shardSize[j]*fade,shardSize[j+1]*fade,shardSize[j+2]*fade);dummy.updateMatrix();shardMesh.setMatrixAt(k,dummy.matrix);dirty=true;
   }
@@ -626,11 +655,13 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   for(const neb of nebulae)neb.material.rotation+=dt*neb.userData.spin;
   for(const r of rings){r.position.z+=travel*dt;if(r.position.z>10)r.position.z-=260;}
   tubeUniforms.uScroll.value=(tubeUniforms.uScroll.value+travel*dt)%2800;tubeUniforms.uWarp.value=warp;tubeUniforms.uTime.value+=dt;
-  bank+=((motion&&state.mode==='playing'?-strafe*.075:0)-bank)*Math.min(1,dt*6);
+  bank=damp(bank,motion&&state.mode==='playing'?-strafe*.075:0,6,dt);
   const ax=aim.x/width*2-1,ay=1-aim.y/height*2;
-  for(const h of hands){h.recoil*=Math.max(0,1-dt*14);h.flash*=Math.max(0,1-dt*22);
-   h.group.position.set(h.side*handX-strafe*.03,-.72+h.recoil*.03,-1.6+h.recoil*.09);
-   h.group.rotation.set(.16+ay*.26+h.recoil*.55,h.side*.07-ax*.32,h.side*-.08);
+  for(const h of hands){h.recoil*=Math.exp(-dt*14);h.flash*=Math.exp(-dt*22);
+   // Smooth the idle pose separately: a visor wipe can override the hand without feeding back into its next grip pose.
+   h.swayX=damp(h.swayX,motion?-strafe*.03:0,16,raw);h.aimX=damp(h.aimX,ax,18,raw);h.aimY=damp(h.aimY,ay,18,raw);
+   h.group.position.set(h.side*handX+h.swayX,-.72+h.recoil*.03,-1.6+h.recoil*.09);
+   h.group.rotation.set(.16+h.aimY*.26+h.recoil*.55,h.side*.07-h.aimX*.32,h.side*-.08);
    h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.setScalar(.15+h.flash*.5);}
   hitFlash=Math.max(0,hitFlash-dt);$('reticle').classList.toggle('hit',hitFlash>0);
   if(noticeTime>0){noticeTime-=raw;if(noticeTime<=0)$('notice').hidden=true;}
@@ -661,12 +692,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const dt=raw*timeScale;
   if(ready && state.mode!=='paused' && !document.hidden){
    if(state.mode==='playing')update(dt);else if(state.mode==='ready'){for(const e of enemies){e.mesh.rotation.y+=dt*.3;}}
-   effects(dt,raw);labels();
+   effects(dt,raw);
    // Render-only offsets (rig.offset, rig.roll, legacy jitter): aim, hitboxes and dodging keep using the steady camera update() saw.
-   const s=rig.jitter?shake*shake+(reduced.matches?0:warp*.04):0;shakeOffset.set((Math.random()-.5)*s*1.2,(Math.random()-.5)*s*1.2,0).add(rig.offset);
+   const s=rig.jitter?shake*shake+(reduced.matches?0:warp*.04):0;shakeOffset.set(rig.bodyX-camera.position.x+(Math.random()-.5)*s*1.2,rig.bodyY-camera.position.y+(Math.random()-.5)*s*1.2,0).add(rig.offset);
    camera.position.add(shakeOffset);camera.rotation.z=bank+rig.roll+(Math.random()-.5)*s*.06;
    const fov=baseFov+(reduced.matches?0:warp*30+rig.fovPunch);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
-   emit('preRender',raw);if(!skipRender)render();emit('postRender',raw);
+   labels();emit('preRender',raw);if(!skipRender)render();emit('postRender',raw);
    camera.position.sub(shakeOffset);camera.rotation.z=bank;
   }
   const cost=performance.now()-t0;perf.frames++;perf.ms+=cost;if(cost>perf.worst)perf.worst=cost;perf.last[perf.cursor++%120]=cost;
@@ -689,7 +720,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   add(new THREE.TorusGeometry(.152,.022,8,28),cuff,0,-.03,.29);
   const muzzle=new THREE.Object3D();muzzle.position.set(-side*.01,.09,-.6);group.add(muzzle);
   const flashSprite=new THREE.Sprite(flashMaterial);flashSprite.visible=false;flashSprite.renderOrder=21;muzzle.add(flashSprite);
-  camera.add(group);return {side,group,muzzle,flashSprite,recoil:0,flash:0};
+  camera.add(group);return {side,group,muzzle,flashSprite,recoil:0,flash:0,swayX:0,aimX:0,aimY:0};
  }
  function makeStars(count,size,speed,clusters,clusterShare){
   const positions=new Float32Array(count*3),colors=new Float32Array(count*3),spd=new Float32Array(count),palette=['white','accent','cyan','gold','ball-blue','ball-red','white'].map(n=>new THREE.Color(token(n)));
@@ -712,49 +743,59 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // The ray still goes through the reticle pixel of the turned camera, so aim stays exact. Reduced motion keeps the camera level and steady.
  rig.jitter=false; // this spring replaces the legacy random jitter in frame()
  let kickVel=0,shakeX=0,shakeY=0,shakeVX=0,shakeVY=0,pitchKick=0,pitchKickVel=0,lean=0,seenPenalties=0;
- const KICK_DAMP=2*Math.sqrt(140),SHAKE_DAMP=2*Math.sqrt(90)*.7,SHAKE_MAX=.35;
+ const KICK_DAMP=2*Math.sqrt(140),SHAKE_DAMP=2*Math.sqrt(90)*.7,SHAKE_MAX=.22;
  // Shared with REGION D's mouse-look: rig.yaw/pitch (plus the damage snap) become real camera rotation before gameplay raycasts.
  function applyLook(){camera.rotation.x=rig.pitch+(reduced.matches?0:pitchKick);camera.rotation.y=rig.yaw;}
  // Shortest scale wins and the longest hold wins, so overlapping hits never extend or soften a freeze already running.
  function hitStop(scale,hold){if(reduced.matches)hold*=.5;timeScale=timeScaleHold>0?Math.min(timeScale,scale):scale;timeScaleHold=Math.max(timeScaleHold,hold);}
- function shove(x,y,mag){shakeVX+=x*mag*6;shakeVY+=y*mag*6;} // velocity impulse; the spring turns ~6 units/s into ~0.29 of displacement
+ function shove(x,y,mag){
+  shakeVX+=x*mag*6;shakeVY+=y*mag*6;
+  // A pulse may score dozens of kills in one frame; cap energy as well as displacement so it cannot prolong the shake.
+  const speed=Math.hypot(shakeVX,shakeVY);if(speed>4.2){shakeVX*=4.2/speed;shakeVY*=4.2/speed;}
+ }
  function shoveAway(from,mag){
   let dx=camera.position.x-from.x,dy=camera.position.y-from.y,n=Math.hypot(dx,dy);
   if(n<.001){const a=Math.random()*6.283;dx=Math.cos(a);dy=Math.sin(a);n=1;}
   dx/=n;dy/=n;const side=(Math.random()*2-1)*.2;shove(dx-dy*side,dy+dx*side,mag);
  }
- function resetRig(){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.yaw=rig.pitch=rig.roll=rig.kick=rig.fovPunch=0;rig.offset.set(0,0,0);shake=0;seenPenalties=state.penalties;}
+ function resetRig(){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.yaw=rig.pitch=rig.roll=rig.kick=rig.fovPunch=0;rig.bodyX=state.playerX;rig.bodyY=state.playerY;rig.offset.set(0,0,0);shake=0;bank=0;seenPenalties=state.penalties;
+  for(const h of hands)h.swayX=h.aimX=h.aimY=h.recoil=h.flash=0;
+ }
  on('onMode',(m,prev)=>{
   if(m==='playing'&&(prev==='ready'||prev==='over'))resetRig();
   else if(m==='over'||m==='ready'){resetRig();if(camera)applyLook();}
   else if(m==='upgrade'){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=0;rig.kick=rig.fovPunch=0;rig.offset.set(0,0,0);}
  });
  on('onShot',()=>{if(reduced.matches)return;kickVel+=.9;if(rig.fovPunch<2.5)rig.fovPunch=Math.min(2.5,rig.fovPunch+.6);});
+ // Big kills freeze at most once per 0.4 s: late levels with the Recycler land a big kill every few frames, and back-to-back 40 ms holds
+ // ran the game at half speed for over half the time (measured at level 22, Expert). Shield hits and pulses are rare and keep theirs.
+ let killStopAt=0;
  on('onKill',(e,pos,byPulse)=>{
   const big=e.radius>1.65||e.type==='splitter'||e.hairy;
-  if(!reduced.matches)shoveAway(pos,(big?.9:.55)*Math.max(.35,Math.min(1,1+pos.z/150)));
-  if(big&&!byPulse)hitStop(.45,.04);
+  if(!reduced.matches)shoveAway(pos,(big?.42:.2)*Math.max(.35,Math.min(1,1+pos.z/150)));
+  if(big&&!byPulse){const now=performance.now();if(now>=killStopAt){killStopAt=now+400;hitStop(.45,.04);}}
  });
  // Hit-stop is softened (perf pass 1): the holds read as impact, not as random slowdowns.
- on('onDamage',e=>{if(!reduced.matches){shoveAway(e.mesh.position,1.1);pitchKickVel+=.62;}hitStop(.55,.06);});
+ on('onDamage',e=>{if(!reduced.matches){shoveAway(e.mesh.position,.8);pitchKickVel+=.62;}hitStop(.55,.06);});
  on('onPulse',()=>{hitStop(.25,.08);if(!reduced.matches)rig.fovPunch=Math.min(5,rig.fovPunch+4);});
  on('preUpdate',dt=>{
   if(rig.lookMode==='reticle'){
    if(reduced.matches)rig.yaw=rig.pitch=0;
-   else{const k=Math.min(1,dt*6);rig.yaw+=(-(aim.x/width*2-1)*.105-rig.yaw)*k;rig.pitch+=((1-aim.y/height*2)*.07-rig.pitch)*k;}
+   else{rig.yaw=damp(rig.yaw,-(aim.x/width*2-1)*.105,6,dt);rig.pitch=damp(rig.pitch,(1-aim.y/height*2)*.07,6,dt);}
   }
   applyLook();
  });
  on('postUpdate',dt=>{
-  if(reduced.matches){rig.offset.set(0,0,0);rig.roll=rig.kick=rig.fovPunch=0;seenPenalties=state.penalties;return;}
+  rig.bodyX=reduced.matches?state.playerX:damp(rig.bodyX,state.playerX,24,dt);rig.bodyY=reduced.matches?state.playerY:damp(rig.bodyY,state.playerY,24,dt);
+  if(reduced.matches){kickVel=shakeX=shakeY=shakeVX=shakeVY=pitchKick=pitchKickVel=lean=0;rig.offset.set(0,0,0);rig.roll=rig.kick=rig.fovPunch=0;seenPenalties=state.penalties;return;}
   if(state.penalties>seenPenalties){seenPenalties=state.penalties;const a=Math.random()*6.283;shove(Math.cos(a),Math.sin(a),.42);} // friendly fire has no hook
   kickVel+=(-140*rig.kick-KICK_DAMP*kickVel)*dt;rig.kick+=kickVel*dt;
   if(rig.kick>.08){rig.kick=.08;if(kickVel>0)kickVel=0;}else if(rig.kick<-.08)rig.kick=-.08;
   shakeVX+=(-90*shakeX-SHAKE_DAMP*shakeVX)*dt;shakeVY+=(-90*shakeY-SHAKE_DAMP*shakeVY)*dt;shakeX+=shakeVX*dt;shakeY+=shakeVY*dt;
   const mag=Math.hypot(shakeX,shakeY);if(mag>SHAKE_MAX){shakeX*=SHAKE_MAX/mag;shakeY*=SHAKE_MAX/mag;}
   pitchKickVel+=(-90*pitchKick-SHAKE_DAMP*pitchKickVel)*dt;pitchKick+=pitchKickVel*dt;
-  rig.fovPunch*=Math.max(0,1-dt*18);
-  lean+=(-strafe*.02-lean)*Math.min(1,dt*6);
+  rig.fovPunch*=Math.exp(-dt*18);
+  lean=damp(lean,-strafe*.02,6,dt);
   const t=state.elapsed,pant=state.shield<=1?2.5:1,jx=warp>0?(Math.random()-.5)*warp*.05:0,jy=warp>0?(Math.random()-.5)*warp*.05:0; // warp rumble, the old warp*.04 jitter
   rig.offset.set(shakeX+Math.sin(t*.9)*.003*pant+jx,shakeY+Math.sin(t*1.7)*.006*pant+jy,rig.kick);
   rig.roll=lean+shakeX*.15;shake=Math.min(1.15,Math.hypot(shakeX,shakeY)/SHAKE_MAX);
@@ -1051,7 +1092,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // ==== REGION E: post-process pass ====
  // Hand-written post pass: scene -> MSAA target, bright extract + separable Gaussian at 1/4 res (1/8 on low), then one composite with
  // radial warp blur, chromatic aberration, bloom, the corner vignette and a directional damage tint. Any failure drops back to direct render.
- const FX_TIERS=['high','low','off'];
+ // ultra is offered only on a desktop GPU that passes the onInit check (REGION G raises its pixel-ratio cap, REGION I its stage detail).
+ const FX_TIERS=['ultra','high','low','off'];
  try{const r=JSON.parse(localStorage.getItem(SAVE));record.quality=r&&FX_TIERS.includes(r.quality)?r.quality:(coarse.matches?'low':'high');}catch{record.quality=coarse.matches?'low':'high';}
  const FX_VERT='varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
  // Four bilinear taps average a 4x4 block, so the downsample does not shimmer on single-pixel stars. Soft knee around the .78 threshold.
@@ -1066,15 +1108,19 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   'c+=(texture2D(tMap,vUv+uDir).rgb+texture2D(tMap,vUv-uDir).rgb)*.194;c+=(texture2D(tMap,vUv+uDir*2.).rgb+texture2D(tMap,vUv-uDir*2.).rgb)*.121;'+
   'c+=(texture2D(tMap,vUv+uDir*3.).rgb+texture2D(tMap,vUv-uDir*3.).rgb)*.054;c+=(texture2D(tMap,vUv+uDir*4.).rgb+texture2D(tMap,vUv-uDir*4.).rgb)*.016;gl_FragColor=vec4(c,1.);}';
  // tScene already holds sRGB-encoded values (see fxBuild), so the composite writes them straight out; vignette, tint and grain blend in sRGB like the DOM layers.
+ // uLens (screen x, y, strength) and uHaze are stage distortions owned by REGION I: a gravitational lens around the black hole and a heat shimmer.
  const FX_COMPOSITE='uniform sampler2D tScene;uniform sampler2D tBloom;uniform float uBloom;uniform float uAberration;uniform float uRadial;uniform float uDamage;uniform float uLowShield;'+
-  'uniform float uTime;uniform float uGrain;uniform float uVignette;uniform vec2 uDamageDir;uniform vec2 uResolution;uniform vec3 uShade;uniform vec3 uDanger;varying vec2 vUv;'+
+  'uniform float uTime;uniform float uGrain;uniform float uVignette;uniform vec2 uDamageDir;uniform vec2 uResolution;uniform vec3 uShade;uniform vec3 uDanger;uniform vec3 uLens;uniform float uHaze;varying vec2 vUv;'+
   'float rand(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}'+
   'vec3 tap(vec2 uv,vec2 ca){return uAberration>0.?vec3(texture2D(tScene,uv-ca).r,texture2D(tScene,uv).g,texture2D(tScene,uv+ca).b):texture2D(tScene,uv).rgb;}'+
-  'void main(){vec2 d=vUv-.5;float dist=length(d);vec2 n=dist>1e-4?d/dist:vec2(0.);vec2 ca=n*uAberration*(.003+.012*dist*dist);vec3 c;'+
+  'void main(){vec2 d=vUv-.5;float dist=length(d);vec2 n=dist>1e-4?d/dist:vec2(0.);vec2 ca=n*uAberration*(.003+.012*dist*dist);vec3 c;vec2 uv=vUv;'+
+  // Deflection falls off as 1/r (aspect-corrected) and is faded out by r=.7 so the edges and hands stay put.
+  'if(uLens.z>0.){vec2 asp=vec2(uResolution.x/uResolution.y,1.),dd=(uv-uLens.xy)*asp;float lr=max(length(dd),.015);uv-=dd/lr*(uLens.z/lr)*smoothstep(.7,.2,lr)/asp;}'+
+  'if(uHaze>0.)uv+=vec2(sin(uv.y*55.+uTime*4.),cos(uv.x*41.+uTime*3.1))*.0012*uHaze;'+
   // Per-pixel jitter on the start tap turns the 8 discrete ghost copies into a smooth streak; NaN taps are skipped so they cannot smear.
   'if(uRadial>.001){vec2 st=-d*uRadial*.08;float j=rand(gl_FragCoord.xy+uTime);c=vec3(0.);float w=0.;'+
-  'for(int i=0;i<8;i++){vec3 t=tap(vUv+st*(float(i)+j),ca);if(t.r+t.g+t.b>=0.){c+=t;w+=1.;}}c/=max(w,1.);}else c=tap(vUv,ca);'+
-  'vec3 s=pow(pow(clamp(c,0.,1.),vec3(2.2))+texture2D(tBloom,vUv).rgb*uBloom,vec3(1./2.2));float r=length(d)*1.4142;s=mix(s,uShade,clamp((r-.46)/.54,0.,1.)*.88*uVignette);'+
+  'for(int i=0;i<8;i++){vec3 t=tap(uv+st*(float(i)+j),ca);if(t.r+t.g+t.b>=0.){c+=t;w+=1.;}}c/=max(w,1.);}else c=tap(uv,ca);'+
+  'vec3 s=pow(pow(clamp(c,0.,1.),vec3(2.2))+texture2D(tBloom,uv).rgb*uBloom,vec3(1./2.2));float r=length(d)*1.4142;s=mix(s,uShade,clamp((r-.46)/.54,0.,1.)*.88*uVignette);'+
   'float side=smoothstep(.2,1.,dot(n,uDamageDir)*.5+.5);s=mix(s,uDanger,max(uDamage*side,uLowShield)*smoothstep(.3,1.,r)*.7);'+
   's+=(rand(floor(vUv*uResolution)+uTime)-.5)*.025*uGrain;gl_FragColor=vec4(s,1.);}';
  const directRender=()=>renderer.render(scene,camera);
@@ -1103,8 +1149,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    if(gl&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('scene target incomplete');
    renderer.render(scene,camera);
    q.material=fx.bright;fx.bright.uniforms.tMap.value=r.scene.texture;renderer.setRenderTarget(r.bright);renderer.render(fx.post,fx.cam);
-   // H then V; the second pair (high only) doubles the step for a wide halo.
-   const b=fx.blur.uniforms,pairs=fx.tier==='low'?1:2;q.material=fx.blur;let src=r.bright;
+   // H then V; the second pair (high) doubles the step for a wide halo, a third (ultra) triples it.
+   const b=fx.blur.uniforms,pairs=fx.tier==='low'?1:fx.tier==='ultra'?3:2;q.material=fx.blur;let src=r.bright;
    for(let p=1;p<=pairs;p++){b.tMap.value=src.texture;b.uDir.value.set(p/r.a.width,0);renderer.setRenderTarget(r.a);renderer.render(fx.post,fx.cam);
     b.tMap.value=r.a.texture;b.uDir.value.set(0,p/r.a.height);renderer.setRenderTarget(r.b);renderer.render(fx.post,fx.cam);src=r.b;}
    q.material=fx.comp;fx.comp.uniforms.tScene.value=r.scene.texture;fx.comp.uniforms.tBloom.value=r.b.texture;renderer.setRenderTarget(null);renderer.render(fx.post,fx.cam);
@@ -1119,20 +1165,22 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   else{fxDispose();fx.broken=true;console.warn('BLUE BALLS: post-process pass disabled, rendering directly.',err);fxApply(fx.tier);}
   try{directRender();}catch{}
  }
+ // The button steps down a tier and wraps to the top one; ultra is skipped on GPUs that failed the check.
+ const fxTiers=()=>fx.ultraOk?FX_TIERS:FX_TIERS.slice(1),fxNext=t=>{const l=fxTiers();return l[(l.indexOf(t)+1)%l.length];};
  function fxLabel(){
   const b=fx.button;if(!b)return;const t=fx.broken?'off':fx.tier;b.textContent='FX: '+t;b.disabled=fx.broken;
-  b.setAttribute('aria-label',fx.broken?'FX: off. Graphics effects unavailable on this device':`FX: ${t}. Graphics effects; activate to switch to ${FX_TIERS[(FX_TIERS.indexOf(t)+1)%3]}`);
+  b.setAttribute('aria-label',fx.broken?'FX: off. Graphics effects unavailable on this device':`FX: ${t}. Graphics effects; activate to switch to ${fxNext(t)}`);
  }
  // E4: while the pass is on it draws the damage tint itself, so the scene.background lerp in effects() is neutralized (damage = base).
  function fxApply(tier){
-  fx.tier=FX_TIERS.includes(tier)?tier:'high';const active=fx.tier!=='off'&&!fx.broken&&!!fx.comp;
+  fx.tier=fxTiers().includes(tier)?tier:'high';const active=fx.tier!=='off'&&!fx.broken&&!!fx.comp;
   if(active){if(fx.rts&&(fx.div!==(fx.tier==='low'?8:4)||fx.samples!==(fx.tier==='low'?0:4))){fxDispose();fxBuild();}render=postProcessRender;}else{render=directRender;if(renderer)renderer.setRenderTarget(null);}
   $('arena').classList.toggle('post-fx',active);
   if(backgroundColor.damage)backgroundColor.damage.copy(active?backgroundColor.base:colorOf(token('danger')));
   fxLabel();
  }
  // A tier from the button or the debug API is the player's choice and persists; auto-degrade (source 'auto') only lasts this session.
- on('onQuality',(tier,source)=>{if(!FX_TIERS.includes(tier))return;if(source!=='auto'){record.quality=tier;save();}fxApply(tier);});
+ on('onQuality',(tier,source)=>{if(!FX_TIERS.includes(tier))return;fxApply(tier);if(source!=='auto'){record.quality=fx.tier;save();}});
  on('onInit',()=>{
   try{
    fx.size=new THREE.Vector2();fx.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);fx.post=new THREE.Scene();
@@ -1140,15 +1188,18 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    const pass=(uniforms,fragmentShader)=>new THREE.ShaderMaterial({uniforms,vertexShader:FX_VERT,fragmentShader,depthTest:false,depthWrite:false});
    fx.bright=pass({tMap:{value:null},uTexel:{value:new THREE.Vector2()}},FX_BRIGHT);
    fx.blur=pass({tMap:{value:null},uDir:{value:new THREE.Vector2()}},FX_BLUR);
-   fx.comp=pass({tScene:{value:null},tBloom:{value:null},uBloom:{value:.9},uAberration:{value:0},uRadial:{value:0},uDamage:{value:0},uLowShield:{value:0},uTime:{value:1},uGrain:{value:0},uVignette:{value:.6},
+   fx.comp=pass({tScene:{value:null},tBloom:{value:null},uBloom:{value:.9},uAberration:{value:0},uRadial:{value:0},uDamage:{value:0},uLowShield:{value:0},uTime:{value:1},uGrain:{value:0},uVignette:{value:.6},uLens:{value:new THREE.Vector3()},uHaze:{value:0},
     uDamageDir:{value:new THREE.Vector2(-1,0)},uResolution:{value:new THREE.Vector2(1,1)},uShade:{value:colorOf(token('bg')).clone().convertLinearToSRGB()},uDanger:{value:colorOf(token('danger')).clone().convertLinearToSRGB()}},FX_COMPOSITE);
    fx.quad=new THREE.Mesh(tri,fx.comp);fx.quad.frustumCulled=false;fx.post.add(fx.quad);
    fx.half=renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float');
+   // Ultra needs a mouse-driven device on WebGL2 with big textures and a hardware renderer (not SwiftShader, llvmpipe or Microsoft Basic Render).
+   const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info'),gpu=String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'');
+   fx.gpu=gpu;fx.ultraOk=!coarse.matches&&fx.half&&renderer.capabilities.maxTextureSize>=8192&&!/swiftshader|llvmpipe|software|basic render/i.test(gpu);
    // A restored context has none of the old GL objects: drop the targets and rebuild (and re-check) on the next frame.
    renderer.domElement.addEventListener('webglcontextrestored',()=>{fx.rts=null;fx.fresh=true;});
   }catch(err){fx.broken=true;console.warn('BLUE BALLS: post-process setup failed, rendering directly.',err);}
   const btn=document.createElement('button');btn.id='fx-tier';btn.type='button';fx.button=btn;
-  btn.onclick=()=>emit('onQuality',FX_TIERS[(FX_TIERS.indexOf(fx.tier)+1)%3]);$('pause').before(btn);
+  btn.onclick=()=>emit('onQuality',fxNext(fx.tier));$('pause').before(btn);
   fxApply(record.quality);
  });
  on('onResize',()=>{if(fx.rts&&fx.size){renderer.getDrawingBufferSize(fx.size);fxBuild();}});
@@ -1160,7 +1211,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  });
  on('preRender',raw=>{
   fx.damage=Math.max(0,fx.damage-raw/.6);if(render!==postProcessRender)return;
-  const u=fx.comp.uniforms,motion=!reduced.matches,high=fx.tier==='high';fx.time=(fx.time+raw)%97;
+  const u=fx.comp.uniforms,motion=!reduced.matches,high=fx.tier==='high'||fx.tier==='ultra';fx.time=(fx.time+raw)%97;
   u.uAberration.value=motion?Math.min(1,rig.offset.length()*2+damageFlash*3+warp*.6):0;u.uRadial.value=motion&&high?warp:0;u.uGrain.value=motion&&high?1:0;u.uTime.value=fx.time;
   u.uDamage.value=fx.damage;u.uLowShield.value=state.mode==='playing'&&state.shield<=1?(motion?.25+.1*Math.sin(state.elapsed*5):.25):0;u.uVignette.value=.6+warp*.4;
  });
@@ -1169,7 +1220,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(render!==postProcessRender||fx.degraded||state.mode!=='playing'||document.hidden||state.elapsed<2)return;
   const now=performance.now();if(now<fx.nextCheck)return;fx.nextCheck=now+1000;
   let s=0;for(let i=0;i<120;i++)s+=perf.last[i];
-  if(s/120>14){fx.degraded=true;emit('onQuality',fx.tier==='high'?'low':'off','auto');notify('Graphics lowered for smoothness',1.2);}
+  if(s/120>14){fx.degraded=true;emit('onQuality',fx.tier==='ultra'?'high':fx.tier==='high'?'low':'off','auto');notify('Graphics lowered for smoothness',1.2);}
  });
  on('onLevel',()=>{fx.degraded=false;});
  on('onMode',(m,prev)=>{if(m==='playing'&&(prev==='ready'||prev==='over'))fx.degraded=false;});
@@ -1177,6 +1228,27 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
 
  // ==== REGION F: diegetic HUD and visor ====
+ // Reward labels have a fixed DOM budget; particle and blast feedback use the existing GPU pools.
+ const REWARDS=18,rewards=[];let rewardCursor=0;
+ on('onInit',()=>{
+  for(let i=0;i<REWARDS;i++){const el=document.createElement('span');el.className='score-popup';el.hidden=true;$('labels').appendChild(el);rewards.push({el,position:new THREE.Vector3(),life:0});}
+ });
+ on('onKill',(e,pos,byPulse)=>{
+  const reward=rewards[rewardCursor++%REWARDS];reward.position.copy(pos);reward.life=.72;
+  reward.el.textContent='+'+(byPulse?50:e.points*(e.group?5:1)*state.combo);reward.el.hidden=false;reward.el.style.opacity='0';
+  if(!byPulse)burst(pos,token('gold'),reduced.matches?4:10,.6,.3);
+ });
+ on('preRender',raw=>{
+  camera.updateMatrixWorld();
+  for(const reward of rewards){
+   if(reward.life<=0)continue;reward.life=Math.max(0,reward.life-raw);projected.copy(reward.position).project(camera);
+   const visible=reward.life>0&&state.mode==='playing'&&projected.z>-1&&projected.z<1&&Math.abs(projected.x)<.95&&Math.abs(projected.y)<.9;
+   if(reward.el.hidden===visible)reward.el.hidden=!visible;if(!visible)continue;
+   const age=.72-reward.life,rise=reduced.matches?0:26*(1-Math.exp(-age*5));
+   reward.el.style.transform=`translate3d(${(projected.x*.5+.5)*width}px,${(-projected.y*.5+.5)*height-rise}px,0) translate(-50%,-100%)`;
+   reward.el.style.opacity=String(Math.min(1,age/.045,reward.life/.22));
+  }
+ });
  // Class toggles happen on events only; removal is timed with raw seconds in postRender (no timers, no per-frame DOM writes).
  {
   const panels=[document.querySelector('.hud'),document.querySelector('.bottom-hud')],combo=$('combo'),score=$('score'),groups=[...document.querySelectorAll('#visor .crack')];
@@ -1210,7 +1282,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    const n=Math.min(120,perf.frames);let sum=0;for(let i=0;i<n;i++)sum+=perf.last[i];
    const fresh=Math.min(120,perf.cursor-lastCursor);let worst=0;for(let i=1;i<=fresh;i++){const v=perf.last[(perf.cursor-i)%120];if(v>worst)worst=v;}lastCursor=perf.cursor;
    const info=renderer.info;
-   box.textContent=`avg ${(n?sum/n:0).toFixed(2)} ms  worst ${worst.toFixed(1)} ms  ${Math.round(frames/acc)} fps  px ${state.pixelRatio}\nenemies ${liveEnemies()}  calls ${info.render.calls}  tris ${info.render.triangles}  visor ${Math.round(state.visor*100)}%\ngeo ${info.memory.geometries}  tex ${info.memory.textures}  ts ${timeScale.toFixed(2)}  audio ${audio?audio.state:'off'}`;
+   box.textContent=`avg ${(n?sum/n:0).toFixed(2)} ms  worst ${worst.toFixed(1)} ms  ${Math.round(frames/acc)} fps  px ${state.pixelRatio.toFixed(2)}\nenemies ${liveEnemies()}  calls ${info.render.calls}  tris ${info.render.triangles}  visor ${Math.round(state.visor*100)}%\ngeo ${info.memory.geometries}  tex ${info.memory.textures}  ts ${timeScale.toFixed(2)}  audio ${audio?audio.state:'off'}`;
    acc=0;frames=0;
   });
  }
@@ -1229,7 +1301,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   else if(mean<13){if(++ratio.calm>=2&&ratio.cur<ratio.levels.length-1){ratio.calm=0;ratioApply(ratio.cur+1);}}
   else ratio.calm=0;
  }
- on('onInit',()=>{const cap=Math.min(devicePixelRatio||1,coarse.matches?1.5:1.75);ratio.levels=[1,1.25,1.5,1.75].filter(r=>r<cap-1e-3);ratio.levels.push(cap);ratio.cur=ratio.levels.length-1;state.pixelRatio=renderer.getPixelRatio();});
+ // FX ultra supersamples: the cap rises to 1.25x the device ratio (at least 1.5, at most 2.5) and the browser scales the canvas down.
+ function ratioLevels(){const dpr=devicePixelRatio||1,cap=coarse.matches?Math.min(dpr,1.5):fx.tier==='ultra'?Math.min(2.5,Math.max(dpr*1.25,1.5)):Math.min(dpr,1.75);
+  const l=[1,1.25,1.5,1.75,2,2.25].filter(r=>r<cap-1e-3);l.push(cap);return l;}
+ on('onInit',()=>{ratio.levels=ratioLevels();ratio.cur=ratio.levels.length-1;if(Math.abs(renderer.getPixelRatio()-ratio.levels[ratio.cur])>1e-3)ratioApply(ratio.cur);state.pixelRatio=renderer.getPixelRatio();});
+ // Only a tier change that moves the cap (into or out of ultra) rebuilds the ladder; it restarts at the new top.
+ on('onQuality',()=>{if(!renderer||ratio.frozen)return;const l=ratioLevels();if(l.length===ratio.levels.length&&l.every((r,i)=>r===ratio.levels[i]))return;ratio.levels=l;ratio.calm=0;ratioApply(l.length-1);});
  on('postRender',raw=>{if(state.mode==='playing'&&!document.hidden)ratioSample(raw);});
  // Debug API. Every call funnels through the game's own functions so hooks and effects fire exactly as in play.
  {
@@ -1262,6 +1339,13 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    key(k,down=true){if(!debugOn())return;$('scene').dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key:k,bubbles:true,cancelable:true}));},
    contextLoss(){if(!debugOn()||!renderer)return;renderer.getContext().getExtension('WEBGL_lose_context')?.loseContext();},
    get enemies(){return enemies.length;},get elapsed(){return state.elapsed;},
+   get feedback(){if(!debugOn()||!ready)return null;let particles=0,fading=0,shards=0,blasts=0,activeRewards=0;
+    for(let i=0;i<particleCount;i++)if(particleLife[i]>0){particles++;if(particleAlpha[i]>0&&particleAlpha[i]<1)fading++;}
+    for(let i=0;i<SHARDS;i++)if(shardLife[i]>0)shards++;
+    for(const pool of [fireballs,shockwaves,splats])for(const item of pool)if(item.mesh.visible)blasts++;
+    for(const reward of rewards)if(reward.life>0)activeRewards++;
+    return {particles,fading,shards,blasts,rewards:activeRewards,particleCapacity:particleCount,shardCapacity:SHARDS,rewardCapacity:REWARDS};
+   },
    get hooks(){const o={};for(const k in hooks)o[k]=hooks[k].length;return o;}
   };
  }
@@ -1387,7 +1471,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    if(wipe.t>=1){wipe.active=false;const band=wipe.band;visor.swipes[band]++;visorMeasure();wipe.band=1-band;emit('onWipeEnd',wipe.side,visor.coverage);}
   }else if(wipe.cancel<=0&&wipe.released>=.3&&visor.any)wipeStart();
  });
- on('onMode',(m,prev)=>{if(!visorOk())return;if(m==='playing'&&(prev==='ready'||prev==='over')){visorClear();wipe.active=false;wipe.cancel=0;wipe.released=0;}else if(m!=='playing'&&wipe.active){wipe.active=false;wipe.cancel=0;}});
+ on('onMode',(m,prev)=>{if(!visorOk())return;if(m==='over'||m==='ready'||(m==='playing'&&(prev==='ready'||prev==='over'))){visorClear();wipe.active=false;wipe.cancel=0;wipe.released=0;}else if(m!=='playing'&&wipe.active){wipe.active=false;wipe.cancel=0;}});
  on('onInit',()=>{
   splatTexture=makeSplatTexture();
   for(let i=0;i<SPLATS;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:splatTexture,color:token('white'),transparent:true,opacity:0,depthWrite:false}));s.visible=false;scene.add(s);splats.push({mesh:s,t:0,size:1});}
@@ -1406,7 +1490,154 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // ==== END H ====
 
 
- $('start-run').onclick=start;$('resume-run').onclick=resume;$('pause').onclick=pause;$('pulse').onclick=pulse;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
+ // ==== REGION I: stages ====
+ // Every 4 levels the run moves to the next stage: Deep Space, Nebula Storm, Event Horizon, Molten Core, Neon Megacity, then around again.
+ // Every tier gets the palette swap (background, fog, tube, rings, dust, stars, nebula sprites, a stage light). FX high/ultra on a mouse
+ // device add a full-screen sky shader, the black hole and its disk, embers and an instanced city, and the post pass bends light around
+ // the hole or shimmers with heat. The crossfade starts during the warp and the stage is named with the new level. Visual only.
+ const STAGE_LEVELS=4,STAGE_FADE=2.2,HOLE_DIST=300,CITY_MAX=2600,EMBER_MAX=4000;
+ // Colours are tokens or hex. Stage 0 is the original look; no stage background is mostly blue or red, so BETAS and ALPHAS keep their contrast.
+ const STAGES=[
+  {name:'Deep Space',sky:0,bg:'bg',fog:[65,215],line:'cyan',glow:'tunnel',band:'accent',ring:'cyan',dust:'#ffffff',star:'#ffffff',neb:['accent','ball-red','cyan','ball-blue','gold','accent'],light:['#ffffff',0]},
+  {name:'Nebula Storm',sky:1,bg:'#130d22',fog:[55,190],line:'#c7a4ff',glow:'#33204f',band:'#f1ce63',ring:'#c7a4ff',dust:'#e8dcff',star:'#e6d8ff',neb:['#9b6bff','#f1ce63','#c7a4ff','#6b4bd6','#ffd9a0','#9b6bff'],light:['#d9ccff',.2]},
+  {name:'Event Horizon',sky:2,bg:'#07060b',fog:[70,230],line:'#ffcf8a',glow:'#2b1c12',band:'#ffb04a',ring:'#ffcf8a',dust:'#ffe6c4',star:'#fff2dc',neb:['#ffb04a','#5a3a8a','#ffcf8a','#3a2a5a','#ffe6c4','#ffb04a'],light:['#ffd29a',.7]},
+  {name:'Molten Core',sky:3,bg:'#170b05',fog:[55,200],line:'#ffb04a',glow:'#361804',band:'#ffd27a',ring:'#ffa040',dust:'#ffd9a8',star:'#ffcc99',neb:['#ff8a2a','#ffd27a','#ffb04a','#a8501a','#ffe2a0','#ff8a2a'],light:['#ffa040',1.1]},
+  {name:'Neon Megacity',sky:4,bg:'#100a1c',fog:[60,210],line:'#d65cff',glow:'#16343a',band:'#3ff0c8',ring:'#3ff0c8',dust:'#d8f8ff',star:'#e8d8ff',neb:['#d65cff','#3ff0c8','#8a5cff','#2ad0ff','#f1ce63','#d65cff'],light:['#d65cff',.8]}];
+ const stage={cur:0,prev:0,mix:1,delay:0,announce:false,rich:false,ultra:false,flash:0,flashIn:4,c:null,sky:null,hole:null,disk:null,embers:null,city:null,light:null,extraStars:null,holePos:null,screen:null,skyBg:null};
+ const stageOf=wave=>Math.floor((wave-1)/STAGE_LEVELS)%STAGES.length;
+ const stageWeight=i=>{const t=smooth(0,1,stage.mix);return (i===stage.cur?t:0)+(i===stage.prev&&stage.prev!==stage.cur?1-t:0);};
+ const STAGE_NOISE='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}'+
+  'float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),'+
+  'mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}'+
+  'uniform float uOct;float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<6;i++){if(float(i)>=uOct)break;s+=a*n3(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}';
+ // The sky is one triangle drawn first (renderOrder -10, no depth). vDir is the world-space view ray; walls are read as a cylinder around the
+ // flight axis: ang around it, dep = distance ahead per unit radius, so a wall point at radius R sits R*dep ahead and scrolls with uTravel.
+ const SKY_VERT='uniform mat4 uInvProj;uniform mat4 uCamWorld;varying vec3 vDir;void main(){vec4 v=uInvProj*vec4(position.xy,1.,1.);vDir=mat3(uCamWorld)*(v.xyz/v.w);gl_Position=vec4(position.xy,1.,1.);}';
+ const SKY_FRAG='uniform float uA;uniform float uB;uniform float uMix;uniform float uTime;uniform float uTravel;uniform float uSteps;uniform float uFlash;uniform vec3 uBg;uniform vec2 uHole;varying vec3 vDir;'+STAGE_NOISE+
+  'vec3 nebula(vec2 cs,float dep){vec3 c=vec3(0.);float acc=0.;for(int i=0;i<6;i++){if(float(i)>=uSteps)break;float R=60.*(1.+float(i)*.7);'+
+   'float den=smoothstep(.42,.8,fbm(vec3(cs*R,R*dep+uTravel)/38.+float(i)*7.3));vec3 lc=mix(vec3(.42,.22,.75),vec3(.95,.55,.35),float(i)/5.);'+
+   'c+=(1.-acc)*den*lc*(.55+uFlash*1.6);acc+=(1.-acc)*den*.55;}float fade=smoothstep(9.,2.5,dep);'+
+   'return c*fade+vec3(.5,.45,.7)*uFlash*.35*fade+vec3(.35,.25,.55)*smoothstep(3.,14.,dep)*.3;}'+
+  'vec3 horizon(vec3 d){if(d.z>-.05)return vec3(0.);vec2 q=d.xy/(-d.z)-uHole;float rq=length(q),a=atan(q.y,q.x+1e-6),s=a+log(rq+.001)*2.2-uTime*.25;'+
+   'vec3 c=vec3(.95,.62,.3)*exp(-rq*5.)*.28;float sw=fbm(vec3(cos(s)*2.,sin(s)*2.,rq*6.));c+=mix(vec3(.45,.25,.7),vec3(.9,.5,.25),smoothstep(.6,.1,rq))*smoothstep(.45,.8,sw)*smoothstep(1.4,.15,rq)*.4;'+
+   'c+=vec3(1.,.9,.75)*exp(-pow((rq-.093)/.005,2.))*1.4;'+
+   'c+=vec3(1.,.6,.25)*exp(-pow((rq-.125)/.02,2.))*(.35+.65*abs(q.y)/max(rq,1e-3))*(.6+.4*n3(vec3(a*3.-uTime*.8,rq*20.,0.)))*.8;'+
+   'return c*smoothstep(.084,.09,rq);}'+
+  'vec3 molten(vec2 cs,float dep){vec3 c=vec3(0.);for(int i=0;i<2;i++){if(float(i)>=uSteps/3.)break;float R=48.*(1.+float(i)*.8);vec3 p=vec3(cs*R,R*dep+uTravel)/30.;'+
+   'float n=fbm(p),cr=max(0.,1.-abs(2.*fbm(p*1.6+vec3(4.1))-1.)),lava=pow(cr,7.)*(.7+.3*sin(uTime*1.7+n*9.));'+
+   // Kept dim: bright orange walls bloom out and swallow the red ALPHAS.
+   'c+=(vec3(.09,.035,.015)*n+mix(vec3(1.,.42,.06),vec3(1.,.78,.3),lava)*lava*.5)*(i==0?1.:.5);}'+
+   'return c*smoothstep(10.,2.,dep)+vec3(1.,.55,.18)*smoothstep(4.,20.,dep)*.1;}'+
+  // The sun sits above the vanishing point and runs orange to gold: behind the spawn point, pink would hide the red ALPHAS.
+  'vec3 city(vec3 d,vec2 cs,float ang,float dep){vec3 c=vec3(0.);if(d.z<0.){vec2 q=d.xy/(-d.z)-vec2(0.,.3);float rs=length(q),y=q.y/.12,sun=smoothstep(.12,.11,rs);'+
+   'if(y<0.)sun*=step(clamp(-y*.6,0.,.6),fract(y*8.));c+=mix(vec3(1.,.42,.2),vec3(1.,.85,.4),y*.5+.5)*sun*.45+vec3(.8,.3,.7)*exp(-rs*6.)*.15;}'+
+   'float z=(70.*dep+uTravel)/14.,g=max(smoothstep(.93,1.,abs(fract(ang/6.2832*28.)-.5)*2.),smoothstep(.9,1.,abs(fract(z)-.5)*2.));'+
+   'return c+vec3(.15,.9,.85)*g*.35*smoothstep(8.,1.5,dep);}'+
+  'vec3 stageSky(float s,vec3 d,vec2 cs,float ang,float dep){if(s<.5)return vec3(0.);if(s<1.5)return nebula(cs,dep);if(s<2.5)return horizon(d);if(s<3.5)return molten(cs,dep);return city(d,cs,ang,dep);}'+
+  'void main(){vec3 d=normalize(vDir);float r=length(d.xy),ang=atan(d.y,d.x+1e-6),dep=max(-d.z,0.)/max(r,.03);vec2 cs=vec2(cos(ang),sin(ang));'+
+   'vec3 c=stageSky(uA,d,cs,ang,dep);if(uMix<.999)c=mix(stageSky(uB,d,cs,ang,dep),c,uMix);gl_FragColor=vec4(uBg+c,1.);}';
+ // Accretion disk: a flat ring through the black sphere, nearly edge-on; the sphere's depth hides its far half. Inner gas orbits faster.
+ const DISK_VERT='varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+ const DISK_FRAG='uniform float uTime;uniform float uFade;varying vec2 vP;'+STAGE_NOISE+
+  'void main(){float r=length(vP),a=atan(vP.y,vP.x+1e-6),t=(r-33.)/59.,s=a+uTime*1.6/(.4+t);float n=fbm(vec3(cos(s)*2.5,sin(s)*2.5,t*7.));'+
+  'float ring=smoothstep(0.,.08,t)*smoothstep(1.,.35,t),dop=.55+.45*cos(a-.3);vec3 col=mix(vec3(1.,.95,.8),vec3(1.,.45,.12),clamp(t*1.4,0.,1.));'+
+  'gl_FragColor=vec4(col*ring*(.35+n*1.1)*dop*uFade,1.);}';
+ // Embers rise through the tube and scroll past like the dust; all motion is in the vertex shader.
+ const EMBER_VERT='uniform float uTime;uniform float uTravel;uniform float uScale;uniform float uFade;attribute float aSeed;varying float vA;varying float vSeed;'+
+  'void main(){vec3 p=position;p.y=mod(p.y+uTime*(1.5+aSeed*3.)+30.,60.)-30.;p.x+=sin(uTime*.7+aSeed*20.)*1.5;p.z=mod(p.z+uTravel*(.6+aSeed*.6)+260.,272.)-260.;'+
+  'vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uScale*(.6+aSeed)/max(-mv.z,1.);gl_Position=projectionMatrix*mv;vSeed=aSeed;'+
+  'vA=uFade*smoothstep(-260.,-200.,p.z)*smoothstep(12.,2.,p.z)*(.55+.45*sin(uTime*3.+aSeed*40.));}';
+ const EMBER_FRAG='varying float vA;varying float vSeed;void main(){float a=smoothstep(.5,0.,length(gl_PointCoord-.5));gl_FragColor=vec4(mix(vec3(1.,.42,.08),vec3(1.,.85,.4),vSeed)*a*vA,1.);}';
+ // Megacity: towers stand on a cylinder of radius 150 and point in at the tube. Each instance scrolls by its own centre so no box splits
+ // at the wrap, uRise grows them out of the walls during the crossfade, and windows are a lit/unlit grid in world units per face.
+ const CITY_VERT='uniform float uTravel;uniform float uRise;varying vec3 vW;varying vec3 vN;varying float vDepth;varying float vId;varying vec2 vL;'+
+  'void main(){vec3 lp=position;lp.y*=uRise;vL=position.xz;vW=lp*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vN=normal;'+
+  'vec4 w=modelMatrix*instanceMatrix*vec4(lp,1.);vec3 c0=instanceMatrix[3].xyz;w.z+=mod(c0.z+uTravel+420.,440.)-420.-c0.z;'+
+  'vId=fract(sin(dot(c0.xy,vec2(12.9898,78.233)))*43758.5453);vec4 mv=viewMatrix*w;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}';
+ // The tips face the player, so they stay dark roofs with a thin neon rim; a lit tip face would wash the whole view magenta.
+ const CITY_FRAG='uniform vec3 uBg;varying vec3 vW;varying vec3 vN;varying float vDepth;varying float vId;varying vec2 vL;float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
+  'void main(){vec3 n=abs(vN),col=vec3(.035,.02,.07);if(n.y<.5){vec2 g=(n.x>.5?vec2(vW.z,vW.y):vec2(vW.x,vW.y))/vec2(2.,2.6),cell=floor(g),f=fract(g);'+
+  'float win=step(.22,f.x)*step(f.x,.78)*step(.25,f.y)*step(f.y,.75),k=hh(cell+vId*31.);vec3 wc=k<.5?vec3(.95,.35,1.):k<.8?vec3(.25,1.,.9):vec3(1.,.85,.45);'+
+  'col+=wc*win*step(.5,hh(cell*1.7+vId*17.))*1.1;}else col+=mix(vec3(.9,.3,1.),vec3(.25,1.,.9),step(.6,vId))*step(.44,max(abs(vL.x),abs(vL.y)))*.8;gl_FragColor=vec4(mix(col,uBg,smoothstep(150.,430.,vDepth)),1.);}';
+ function stageColors(s){const c=v=>new THREE.Color(v[0]==='#'?v:token(v));return {bg:c(s.bg),line:c(s.line),glow:c(s.glow),band:c(s.band),ring:c(s.ring),dust:c(s.dust),star:c(s.star),neb:s.neb.map(c),light:c(s.light[0])};}
+ // Palette lerp between the outgoing and incoming stage; cheap enough to run every frame of a fade, and run once when a fade lands.
+ function stagePalette(){
+  const A=stage.c[stage.prev],B=stage.c[stage.cur],t=smooth(0,1,stage.mix),sa=STAGES[stage.prev],sb=STAGES[stage.cur];
+  backgroundColor.base.lerpColors(A.bg,B.bg,t);if($('arena').classList.contains('post-fx'))backgroundColor.damage.copy(backgroundColor.base);
+  scene.fog.color.copy(backgroundColor.base);scene.fog.near=sa.fog[0]+(sb.fog[0]-sa.fog[0])*t;scene.fog.far=sa.fog[1]+(sb.fog[1]-sa.fog[1])*t;
+  tubeUniforms.uLine.value.lerpColors(A.line,B.line,t);tubeUniforms.uGlow.value.lerpColors(A.glow,B.glow,t);tubeUniforms.uBand.value.lerpColors(A.band,B.band,t);
+  if(rings[0])rings[0].material.color.lerpColors(A.ring,B.ring,t);streaks.material.color.lerpColors(A.dust,B.dust,t);
+  for(const l of outerLayers)l.points.material.color.lerpColors(A.star,B.star,t);
+  nebulae.forEach((n,i)=>n.material.color.lerpColors(A.neb[i%A.neb.length],B.neb[i%B.neb.length],t));
+  stage.light.color.lerpColors(A.light,B.light,t);stage.baseLight=sa.light[1]+(sb.light[1]-sa.light[1])*t;
+  if(fx.comp)fx.comp.uniforms.uShade.value.copy(backgroundColor.base).convertLinearToSRGB();
+ }
+ function stageGo(i,fade){stage.prev=fade?stage.cur:i;stage.cur=i;stage.mix=fade?0:1;stage.delay=0;stagePalette();}
+ // The hole sits up and right of the vanishing point, where enemies spawn, so the lens rarely bends a ball.
+ function stageBuild(){
+  stage.c=STAGES.map(stageColors);stage.holePos=new THREE.Vector3(HOLE_DIST*.34,HOLE_DIST*.2,-HOLE_DIST);stage.screen=new THREE.Vector3();stage.skyBg=new THREE.Color();
+  stage.light=new THREE.DirectionalLight('#ffffff',0);stage.light.position.set(2,-6,5);scene.add(stage.light);
+  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
+  stage.sky=new THREE.Mesh(tri,new THREE.ShaderMaterial({vertexShader:SKY_VERT,fragmentShader:SKY_FRAG,depthTest:false,depthWrite:false,fog:false,
+   uniforms:{uInvProj:{value:camera.projectionMatrixInverse},uCamWorld:{value:camera.matrixWorld},uA:{value:0},uB:{value:0},uMix:{value:1},uTime:{value:0},uTravel:{value:0},uSteps:{value:3},uOct:{value:4},uFlash:{value:0},uBg:{value:stage.skyBg},
+    uHole:{value:new THREE.Vector2(stage.holePos.x/HOLE_DIST,stage.holePos.y/HOLE_DIST)}}}));
+  stage.sky.frustumCulled=false;stage.sky.renderOrder=-10;stage.sky.visible=false;scene.add(stage.sky);
+  const r=HOLE_DIST*.0866; // angular radius .0866 matches the sky's photon ring at .093
+  stage.hole=new THREE.Mesh(new THREE.SphereGeometry(r,32,16),new THREE.MeshBasicMaterial({color:'#000000',fog:false}));stage.hole.position.copy(stage.holePos);stage.hole.visible=false;scene.add(stage.hole);
+  stage.disk=new THREE.Mesh(new THREE.RingGeometry(r*1.27,r*3.54,160,4),new THREE.ShaderMaterial({vertexShader:DISK_VERT,fragmentShader:DISK_FRAG,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,
+   uniforms:{uTime:{value:0},uFade:{value:0},uOct:{value:4}}}));
+  stage.disk.position.copy(stage.holePos);stage.disk.rotation.x=-Math.PI/2+.2;stage.disk.visible=false;scene.add(stage.disk);
+  {const pos=new Float32Array(EMBER_MAX*3),seed=new Float32Array(EMBER_MAX);
+   for(let i=0;i<EMBER_MAX;i++){const a=Math.random()*Math.PI*2,rr=3+Math.random()*(TUBE_RADIUS-4);pos[i*3]=Math.cos(a)*rr;pos[i*3+1]=Math.random()*60-30;pos[i*3+2]=-260+Math.random()*272;seed[i]=Math.random();}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aSeed',new THREE.BufferAttribute(seed,1));
+   stage.embers=new THREE.Points(g,new THREE.ShaderMaterial({vertexShader:EMBER_VERT,fragmentShader:EMBER_FRAG,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
+    uniforms:{uTime:{value:0},uTravel:{value:0},uScale:{value:300},uFade:{value:0}}}));stage.embers.frustumCulled=false;stage.embers.visible=false;scene.add(stage.embers);}
+  {const box=new THREE.BoxGeometry(1,1,1).translate(0,.5,0),mesh=new THREE.InstancedMesh(box,new THREE.ShaderMaterial({vertexShader:CITY_VERT,fragmentShader:CITY_FRAG,fog:false,
+    uniforms:{uTravel:{value:0},uRise:{value:.001},uBg:{value:stage.skyBg}}}),CITY_MAX);
+   const pose=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),inward=new THREE.Vector3(),BASE=150;
+   for(let i=0;i<CITY_MAX;i++){const a=Math.random()*Math.PI*2,tip=TUBE_RADIUS+8+Math.random()*Math.random()*70;inward.set(-Math.cos(a),-Math.sin(a),0);
+    pose.position.set(Math.cos(a)*BASE,Math.sin(a)*BASE,-420+Math.random()*440);pose.quaternion.setFromUnitVectors(up,inward);pose.scale.set(5+Math.random()*9,BASE-tip,5+Math.random()*9);pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);}
+   mesh.frustumCulled=false;mesh.visible=false;stage.city=mesh;scene.add(mesh);}
+  stagePalette();
+  // Compile the stage shaders now, behind the menu, so the first fade into a stage does not stall a frame (about 300 ms on desktop).
+  // Touch devices never draw them. compileAsync collects the materials synchronously, so the meshes can hide again straight away.
+  if(!coarse.matches){const extra=[stage.sky,stage.hole,stage.disk,stage.embers,stage.city];for(const m of extra)m.visible=true;
+   try{renderer.compileAsync?renderer.compileAsync(scene,camera).catch(()=>{}):renderer.compile(scene,camera);}catch{}for(const m of extra)m.visible=false;}
+ }
+ on('onInit',stageBuild);
+ // A warp that crosses a stage boundary starts the fade 0.6 s in, as the tunnel speeds up; the new level then names the stage.
+ on('onWarp',()=>{const next=stageOf(state.wave+1);if(next===stage.cur)return;stageGo(next,true);stage.delay=.6;stage.announce=true;});
+ on('onLevel',wave=>{if(stage.announce){stage.announce=false;notify(`Level ${wave} · ${STAGES[stage.cur].name}`,2.4);}});
+ on('onMode',(m,prev)=>{if(m==='playing'&&(prev==='ready'||prev==='over')&&stage.c){stage.announce=false;if(stage.cur!==0)stageGo(0,true);}});
+ on('preRender',raw=>{
+  if(!stage.c)return;
+  if(stage.mix<1){if(stage.delay>0)stage.delay-=raw;else{stage.mix=Math.min(1,stage.mix+raw/STAGE_FADE);if(stage.mix>=1)stage.prev=stage.cur;}stagePalette();}
+  const rich=!fx.broken&&!coarse.matches&&(fx.tier==='high'||fx.tier==='ultra'),ultra=rich&&fx.tier==='ultra',motion=!reduced.matches;
+  if(ultra&&!stage.extraStars){makeStars(6000,.6,.5,[],0);stage.extraStars=outerLayers[outerLayers.length-1];stagePalette();}
+  if(stage.extraStars)stage.extraStars.points.visible=ultra;
+  const w1=stageWeight(1),w2=stageWeight(2),w3=stageWeight(3),w4=stageWeight(4),time=tubeUniforms.uTime.value;
+  // Lightning: a flash every 3-7 s with a second flicker; off with reduced motion (no strobing for players who asked for less motion).
+  if(rich&&w1>0&&motion){stage.flashIn-=raw;if(stage.flashIn<=0){stage.flash=1;stage.flicker=.12;stage.flashIn=3+Math.random()*4;}
+   if(stage.flicker>0){stage.flicker-=raw;if(stage.flicker<=0)stage.flash=Math.max(stage.flash,.7);}}
+  stage.flash=Math.max(0,stage.flash-raw*5);
+  stage.light.intensity=stage.baseLight+stage.flash*3.5*w1*(rich?1:0);
+  const sky=stage.sky,u=sky.material.uniforms;sky.visible=rich&&!(stage.cur===0&&stage.mix>=1);
+  if(sky.visible){u.uA.value=STAGES[stage.cur].sky;u.uB.value=STAGES[stage.prev].sky;u.uMix.value=smooth(0,1,stage.mix);u.uTime.value=time;u.uTravel.value=starTravel;
+   u.uSteps.value=ultra?6:3;u.uOct.value=ultra?6:4;u.uFlash.value=stage.flash*w1;stage.skyBg.copy(scene.background).convertLinearToSRGB();}
+  stage.hole.visible=stage.disk.visible=rich&&w2>0;
+  if(stage.disk.visible){const d=stage.disk.material.uniforms;d.uTime.value=time;d.uFade.value=w2;d.uOct.value=ultra?6:4;stage.hole.scale.setScalar(Math.max(.001,w2));}
+  stage.embers.visible=rich&&w3>0;
+  if(stage.embers.visible){const e=stage.embers.material.uniforms;e.uTime.value=time;e.uTravel.value=starTravel*.8;e.uFade.value=w3;e.uScale.value=renderer.getPixelRatio()*height*.25;stage.embers.geometry.setDrawRange(0,ultra?EMBER_MAX:1600);}
+  stage.city.visible=rich&&w4>0;
+  if(stage.city.visible){const c=stage.city.material.uniforms;c.uTravel.value=starTravel*.6;c.uRise.value=Math.max(.001,w4);stage.city.count=ultra?CITY_MAX:1100;if(!sky.visible)stage.skyBg.copy(scene.background).convertLinearToSRGB();}
+  if(fx.comp){const fu=fx.comp.uniforms;fu.uHaze.value=rich&&motion?w3:0;fu.uLens.value.z=0;
+   if(rich&&w2>0){camera.updateMatrixWorld();stage.screen.copy(stage.holePos).project(camera);if(stage.screen.z<1)fu.uLens.value.set(stage.screen.x*.5+.5,stage.screen.y*.5+.5,.0009*w2);}}
+ });
+ if(debugApi)debugApi.setStage=i=>{if(!debugOn()||!ready||!stage.c)return null;const n=((Math.floor(Number(i))||0)%STAGES.length+STAGES.length)%STAGES.length;stageGo(n,false);return STAGES[n].name;};
+ // ==== END I ====
+
+
+ $('start-run').onclick=start;$('resume-run').onclick=resume;$('exit-run').onclick=exitRun;$('pause').onclick=pause;$('pulse').onclick=pulse;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
  addEventListener('scroll',locateArena,{passive:true});
  $('scene').addEventListener('pointermove',e=>setAim(e.clientX-arenaX,e.clientY-arenaY));
  $('scene').addEventListener('pointerdown',e=>{if(e.button!==0||state.mode!=='playing')return;e.preventDefault();setAim(e.clientX-arenaX,e.clientY-arenaY);pointerFiring=true;$('scene').setPointerCapture(e.pointerId);fire();});
@@ -1480,7 +1711,15 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const streakGeometry=new THREE.BufferGeometry();streakGeometry.setAttribute('position',new THREE.BufferAttribute(streakPositions,3));streakGeometry.setAttribute('color',new THREE.BufferAttribute(streakColors,3));
   streaks=new THREE.LineSegments(streakGeometry,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));streaks.frustumCulled=false;scene.add(streaks);
   const particleGeometry=new THREE.BufferGeometry();particlePositions=new Float32Array(particleCount*3);particleColors=new Float32Array(particleCount*3);particlePositions.fill(1000);
-  particleGeometry.setAttribute('position',new THREE.BufferAttribute(particlePositions,3));particleGeometry.setAttribute('color',new THREE.BufferAttribute(particleColors,3));particlePoints=new THREE.Points(particleGeometry,new THREE.PointsMaterial({size:.45,map:glowTexture,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));particlePoints.frustumCulled=false;scene.add(particlePoints);
+  particleGeometry.setAttribute('position',new THREE.BufferAttribute(particlePositions,3).setUsage(THREE.DynamicDrawUsage));particleGeometry.setAttribute('color',new THREE.BufferAttribute(particleColors,3).setUsage(THREE.DynamicDrawUsage));
+  particleGeometry.setAttribute('aLife',new THREE.BufferAttribute(particleAlpha,1).setUsage(THREE.DynamicDrawUsage));
+  const particleMaterial=new THREE.PointsMaterial({size:.45,map:glowTexture,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending});
+  // Keep Three's point sizing, fog and colour management; add only a per-particle lifetime fade to the stock shader.
+  particleMaterial.onBeforeCompile=shader=>{
+   shader.vertexShader='attribute float aLife; varying float vLife;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLife = aLife;');
+   shader.fragmentShader='varying float vLife;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a *= vLife;');
+  };
+  particlePoints=new THREE.Points(particleGeometry,particleMaterial);particlePoints.frustumCulled=false;scene.add(particlePoints);
   shardMesh=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:token('white'),metalness:.45,roughness:.38,flatShading:true,emissive:token('ember'),emissiveIntensity:.18}),SHARDS);
   dummy.scale.setScalar(0);dummy.updateMatrix();for(let k=0;k<SHARDS;k++){shardMesh.setMatrixAt(k,dummy.matrix);shardMesh.setColorAt(k,tint.set(token('white')));}shardMesh.frustumCulled=false;scene.add(shardMesh);
   const waveGeometry=new THREE.RingGeometry(.82,1,56);
@@ -1495,13 +1734,17 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   requestAnimationFrame(()=>{try{render();requestAnimationFrame(()=>{try{buildDeferred();emit('onInit');ready=true;$('start-run').textContent='Start run';$('start-run').disabled=false;hud();requestAnimationFrame(frame);}catch(e){initFail(e);}});}catch(e){initFail(e);}});
   }catch(e){initFail(e);}
  function initFail(e){console.error('BLUE BALLS initialization failed:',e);$('error').hidden=false;$('error').textContent=e.message.includes('local 3D')?e.message:'BLUE BALLS needs WebGL. Enable hardware acceleration and reload this page.';$('start-run').textContent='3D display unavailable';}
- const screen=v=>{const p=v.clone().project(camera);return{x:(p.x*.5+.5)*width,y:(-p.y*.5+.5)*height};};
+ const screen=v=>{
+  const x=camera.position.x,y=camera.position.y;camera.position.x=rig.bodyX;camera.position.y=rig.bodyY;camera.updateMatrixWorld();
+  const p=v.clone().project(camera);camera.position.x=x;camera.position.y=y;camera.updateMatrixWorld();return{x:(p.x*.5+.5)*width,y:(-p.y*.5+.5)*height};
+ };
  const gameApi={get ready(){return ready;},get state(){return {...state};},get level(){return state.wave;},get quota(){return quota;},get warp(){return warp;},get weaponRank(){return weaponRank();},get weapon(){return weaponNames[weaponRank()];},
   get spawned(){return enemiesSpawned;},
   get perks(){return {...state.perks};},get offers(){return upgradeOffers.map(p=>p.id);},
   get difficulty(){return record.difficulty;},get difficulties(){return DIFF_KEYS.map(k=>({key:k,label:DIFF[k].label,best:record.bestBy[k]||0}));},setDifficulty,
   get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>({kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,speed:e.speed,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points}));},
   get spawnIn(){return spawnIn;},
+  get stage(){return {index:stage.cur,name:STAGES[stage.cur].name,mix:stage.mix,rich:!!(stage.sky&&(stage.sky.visible||stage.city.visible||stage.hole.visible||stage.embers.visible))};},get fxTier(){return fx.tier;},
   get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:'ALPHA',...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size}));},
   get perf(){const n=Math.min(120,perf.frames);let s=0;for(let i=0;i<n;i++)s+=perf.last[i];return {frames:perf.frames,avgMs:n?s/n:0,worstMs:perf.worst,drawCalls:renderer?renderer.info.render.calls:0};},
   resetPerf(){perf.frames=0;perf.ms=0;perf.worst=0;perf.last.fill(0);perf.cursor=0;},
