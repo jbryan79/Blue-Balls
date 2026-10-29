@@ -237,7 +237,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  //  registerVariant(id,{fire(start,end,target,damage),update(dt),reset()}): rank-5 shots at BETAS/misses go to the equipped variant;
  //   a shot stopped by an ALPHA always flies as a core Recycler ball, so friendly fire stays in core.
  //  damageEnemy(e,damage,point,src='child'): hit an `enemies` member only; e.killedBy ('gun'|'recycled'|'child'|'pulse') is set before onKill.
- //  e.custom: the core loop leaves its motion to its region. e.uncounted: off the level clear and "targets left". contactHit(e): core shield hit.
+ //  e.custom: the core loop leaves its motion to its region, including the hit flash (e.flash countdown and the hitMaterial/baseMaterial
+ //   swap), lunge and contact; the region must do those itself. e.uncounted: off the level clear and "targets left". contactHit(e): core shield hit.
  //  registerSpawner(type,fn(x,y,z,opts)->enemy): debug.spawn(type,...) falls back to it. debug.grant(n), debug.setRank(r), debug.setOwned(o).
  //  blueballs.bank: a deep copy of record.bank.
  // In plain words: this part is the set of plugs that the shop, the bank and new enemies will use. It remembers your money and what you
@@ -307,6 +308,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  const hairyHp=(wave=state.wave)=>8+Math.min(88,Math.floor(Math.max(0,wave-5)/5));
  // Dense Rounds stops at rank 4: the Recycler's power already scales with level.
  const weaponDamage=()=>{const r=weaponRank();return (r<2?1:r===5?Math.max(2,Math.ceil(hairyHp()/4)):2)+(r<5?mods.damage:0)+state.perks.damage;};
+ // In plain words: these lines decide how hard and how fast your gun shoots. Upgrades you bought in the shop make the wait between
+ // shots a little shorter and each shot a little stronger, and they let you reach the best gun after fewer kills.
  const COOLDOWNS=[.135,.105,.105,.085,.065,.065]; // per rank, seconds between shots
  const weaponCooldown=(rank=weaponRank())=>COOLDOWNS[rank]*Math.pow(.88,state.perks.rate)*mods.cooldown;
  // Blue Ball variants (REGION L) and region-owned enemy types (REGION K) plug in here; see the seam list at the top.
@@ -475,7 +478,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function bolt(start,end,target=null,damage=0,red=false){
   if(weaponRank()===5){
    // An equipped variant fires instead of the Recycler, except at an ALPHA: that ball stays core so the penalty rule never moves.
-   const v=red?null:equippedVariant();if(v){try{v.fire(start,end,target,damage);}catch(err){if(!v.failed){v.failed=true;console.error('variant fire failed:',err);}}return;}
+   // A variant that has already thrown falls back to the Recycler ball, so a broken variant never leaves the player with no gun.
+   // In plain words: if the fancy blue ball you bought breaks, the plain blue ball fires instead, so you are never left unarmed.
+   const v=red?null:equippedVariant();if(v&&!v.failed){try{v.fire(start,end,target,damage);}catch(err){if(!v.failed){v.failed=true;console.error('variant fire failed:',err);}}return;}
    const mesh=new THREE.Mesh(geometry,blueMaterial);mesh.scale.setScalar(.34);const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(1.5);mesh.add(glow);
    mesh.position.copy(start);scene.add(mesh);const duration=Math.max(.13,start.distanceTo(end)/230);bolts.push({mesh,life:duration,max:duration,start:start.clone(),end:end.clone(),recycled:true,target,damage,red});return;
   }
@@ -599,6 +604,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function start(){
   if(!ready)return;clearInput();for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);for(const b of bolts)scene.remove(b.mesh);bolts=[];
   for(const p of pulses)scene.remove(p.mesh);pulses=[];resetFeedback();
+  // In plain words: a new run starts with the extra shield bars and pulses you bought, and any leftover special blue balls are cleared.
   applyMods();for(const id in variants)variantCall(variants[id],'reset'); // store perks apply from the first frame; variants drop old balls
   Object.assign(state,{wave:1,score:0,shield:5+mods.shield,maxShield:5+mods.shield,kills:0,shots:0,hits:0,penalties:0,pulses:2+mods.pulses,pulseCap:3+mods.pulses,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;redBallIn=2+Math.random()*1.5;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.bestBy[record.difficulty]||0;
@@ -695,6 +701,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(state.elapsed-lastKill>comboWindow()&&state.combo!==1)state.combo=1;hud();
  }
  // One enemy reaching the player: the shield-hit rules shared by core balls and region-moved (custom) ones. Returns true if the run ended.
+ // In plain words: when a ball crashes into you, you lose one shield bar, the screen flashes and shakes, and the run ends at zero.
+ // Every kind of enemy uses this same rule, so new enemies hurt you exactly like the old ones.
  function contactHit(e){
   if(!enemies.includes(e)||state.mode!=='playing')return false;
   const p=e.mesh.position;e.resolved=true;state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(p,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(p));emit('onDamage',e);notify('Shield hit',.6);
@@ -1401,9 +1409,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
     const e=x!==undefined&&y!==undefined&&z!==undefined?spawnBlueBall(false,null,0,0,type,{x,y,z,counted:false}):spawnBlueBall(false,null,0,0,type);
     if(opts&&typeof opts==='object'){if(opts.custom)e.custom=true;if(opts.uncounted)e.uncounted=true;}return enemies.indexOf(e);},
    // Store and save seams (see the seam list at the top). grant adds to the wallet only; lifetime earnings belong to the economy region.
+   // In plain words: testing tools only. They give free money, jump straight to a gun level, pretend shop items were bought, or
+   // read a save without loading it. Players never see them; they only work when the page is opened in test mode.
    grant(n){if(!debugOn())return null;record.bank.wallet+=bankInt(Number(n));save();return record.bank.wallet;},
    setRank(r){if(!debugOn()||!ready)return null;state.kills=Math.max(0,Math.round(Number(r)*mods.killsPerRank)||0);hud();return weaponRank();},
    setOwned(owned){if(!debugOn())return null;record.bank=loadBank({...record.bank,owned});applyMods();save();return {...record.bank.owned};},
+   loadBank(raw){if(!debugOn())return null;return loadBank(raw);}, // pure: clamps a bank value without touching record or the save
    weaponStats(){return {rank:weaponRank(),cooldown:weaponCooldown(),damage:weaponDamage(),hitArea:mods.hitArea,killsPerRank:mods.killsPerRank};},
    damage(side=-1){
     if(!debugOn()||!ready||state.mode!=='playing')return;

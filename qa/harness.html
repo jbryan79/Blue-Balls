@@ -179,8 +179,11 @@
   api.debug.setMode('over');await sleep(120);api.debug.setOwned({});
   const ws0=api.debug.weaponStats();
   log(JSON.stringify(api.bank.owned)==='{"recycler":1}'&&ws0.killsPerRank===50&&ws0.hitArea===1,'mods: owned reset to the default ('+JSON.stringify(api.bank.owned)+')');
-  // 1. Old saves: reload the game page on an old-format save (no bank), then on one with a garbage bank.
-  const reload=async raw=>{w.localStorage.setItem(KEY,raw);await new Promise(r=>{f.onload=r;f.contentWindow.location.reload();});
+  // 1. Old saves. A valid bank is checked through the pure debug.loadBank (no reload); then only two real reloads, one on an old-format
+  // save (no bank) and one on a garbage bank. Each reload waits for the iframe's load event before polling for the new game to be ready.
+  const vb=api.debug.loadBank({wallet:1e3,vault:250.9,owned:{hive:5},equipped:'hive',goal:'orbiter'});
+  log(vb.wallet===1000&&vb.vault===250&&vb.owned.hive===1&&vb.equipped==='hive'&&vb.goal==='orbiter'&&api.bank.equipped==='recycler','save: a valid bank passes loadBank intact (equipped '+vb.equipped+', vault '+vb.vault+'), live bank untouched');
+  const reload=async raw=>{w.localStorage.setItem(KEY,raw);await new Promise(r=>{f.onload=()=>{f.onload=null;r();};f.contentWindow.location.reload();});
    for(let n=0;n<600;n++){const cw=f.contentWindow;if(cw.blueballs&&cw.blueballs.ready){cw.addEventListener('error',e=>errors.push(String(e.message)));return cw.blueballs;}await sleep(50);}const cw=f.contentWindow,eb=cw.document&&cw.document.getElementById('error');
    throw new Error('game never became ready after reload (api '+!!cw.blueballs+', start "'+(cw.document.getElementById('start-run')||{}).textContent+'", error "'+(eb&&!eb.hidden?eb.textContent:'')+'")');};
   const oldSave={best:4321,sound:true,soundChosen:true,difficulty:'hard',bestBy:{hard:4321,beginner:7}};
@@ -191,8 +194,6 @@
   a2=await reload(JSON.stringify({...oldSave,bank:{wallet:'500',vault:-40,goal:'nope',owned:{trigger:99,bogus:2,dense:-1,seeker:'1',plating:2.7,hive:null},equipped:'hive',lifetime:null}}));
   const gb=a2.bank;
   log(gb.wallet===0&&gb.vault===0&&gb.goal===null&&gb.equipped==='recycler'&&gb.lifetime===0&&JSON.stringify(gb.owned)==='{"trigger":3,"plating":2,"recycler":1}'&&sameBests(a2),'save: garbage bank clamped '+JSON.stringify(gb)+', bests and difficulty kept');
-  a2=await reload(JSON.stringify({...oldSave,bank:{wallet:1e3,vault:250.9,owned:{hive:5},equipped:'hive',goal:'orbiter'}}));
-  log(a2.bank.wallet===1000&&a2.bank.vault===250&&a2.bank.owned.hive===1&&a2.bank.equipped==='hive'&&a2.bank.goal==='orbiter','save: a valid bank survives a reload (equipped '+a2.bank.equipped+', vault '+a2.bank.vault+')');
   if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}
