@@ -20,7 +20,7 @@ the seam comment at the top of the script.
 | `weaponCooldown(rank=weaponRank())` | new helper | `COOLDOWNS[rank] × .88^rate × mods.cooldown`. It also replaces the array literal that `fire()` used to allocate on every call. |
 | hit test | `× mods.hitArea` | Applied to BETA hit spheres only. ALPHA spheres are unchanged, so Seeker Tips cannot add friendly fire. This is a judgement call, flagged below. |
 | `start()` | shield/maxShield `5+mods.shield`, pulses `2+mods.pulses`, pulseCap `3+mods.pulses` | Also calls `reset()` on every registered variant. |
-| `registerVariant(id, impl)` | `impl={fire(start,end,target,damage),update(dt),reset()}` | Accepts only `Blue Balls` ids other than `recycler`. At rank 5, `bolt()` calls `fire` on the equipped variant for BETA hits and misses. A shot stopped by an ALPHA (`red=true`) always flies as the core Recycler ball, so the penalty rule stays in core. With nothing registered, or `'recycler'` equipped, the old path runs unchanged. `update(dt)` runs for every registered variant on each playing frame, after the enemy loop. A throwing variant is logged once (like a hook) and does not stop the frame. Once a variant has `failed` set, `bolt()` falls back to the core Recycler ball instead of firing nothing. |
+| `registerVariant(id, impl)` | `impl={fire(start,end,target,damage),update(dt),reset()}` | `start` and `end` are shared vectors (`start` is the reused muzzle point), so clone them before keeping them. With Punch-Through, `fire` is called once per pierced target. Accepts only `Blue Balls` ids other than `recycler`. At rank 5, `bolt()` calls `fire` on the equipped variant for BETA hits and misses. A shot stopped by an ALPHA (`red=true`) always flies as the core Recycler ball, so the penalty rule stays in core. With nothing registered, or `'recycler'` equipped, the old path runs unchanged. `update(dt)` runs for every registered variant on each playing frame, after the enemy loop. A throwing variant is logged once (like a hook) and does not stop the frame. Once a variant has `failed` set, `bolt()` falls back to the core Recycler ball instead of firing nothing. |
 | `damageEnemy(e,damage,point,src='child')` | `-> boolean` | Works only on live members of `enemies`, and only while playing. It goes through the existing `applyHit`. |
 | `applyHit(target,point,damage,src='gun')` | 4th arg added | Stores `target.hitBy`. The Recycler landing passes `'recycled'`. |
 | `e.killedBy` | `'gun'|'recycled'|'child'|'pulse'` | Set in `destroy()` just before `emit('onKill')`. It is `'pulse'` for pulse kills, otherwise `e.hitBy` or `'gun'`. A debug kill reads as `'gun'`. |
@@ -63,6 +63,13 @@ the seam comment at the top of the script.
 - Follow-up gate, two runs in a row:
   - run 1: `exit 0 · 72 PASS · 0 FAIL`
   - run 2: `exit 0 · 72 PASS · 0 FAIL`
+- Final gate: `node qa/check.js` five times in a row after the seam-comment update (variant `fire` gets shared vectors that must be
+  cloned, and is called once per pierced target):
+  - run 1: `exit 0 · 72 PASS · 0 FAIL`
+  - run 2: `exit 0 · 72 PASS · 0 FAIL`
+  - run 3: `exit 0 · 72 PASS · 0 FAIL`
+  - run 4: `exit 0 · 72 PASS · 0 FAIL`
+  - run 5: `exit 0 · 72 PASS · 0 FAIL`
 - The failed-variant fallback in `bolt()` has no harness check. `registerVariant` isn't reachable from outside the IIFE, and REGION L
   should test it once a variant exists.
 

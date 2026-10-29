@@ -235,7 +235,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  //  STORE_ITEMS: frozen catalogue {id,tab,name,prices,desc}; tier n costs prices[n-1]. loadBank(raw): clamped bank from any value.
  //  record.bank={wallet,vault,goal,owned:{id:tier},equipped,lifetime}, persisted by save(). mods + applyMods(): perks rebuilt from owned.
  //  registerVariant(id,{fire(start,end,target,damage),update(dt),reset()}): rank-5 shots at BETAS/misses go to the equipped variant;
- //   a shot stopped by an ALPHA always flies as a core Recycler ball, so friendly fire stays in core.
+ //   a shot stopped by an ALPHA always flies as a core Recycler ball, so friendly fire stays in core. start/end are shared vectors
+ //   (start is the reused muzzle point): clone them before keeping them. With Punch-Through, fire() is called once per pierced target.
  //  damageEnemy(e,damage,point,src='child'): hit an `enemies` member only; e.killedBy ('gun'|'recycled'|'child'|'pulse') is set before onKill.
  //  e.custom: the core loop leaves its motion to its region, including the hit flash (e.flash countdown and the hitMaterial/baseMaterial
  //   swap), lunge and contact; the region must do those itself. e.uncounted: off the level clear and "targets left". contactHit(e): core shield hit.
