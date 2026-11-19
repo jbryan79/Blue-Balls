@@ -1,0 +1,207 @@
+PASS syntax: inline script parses
+PASS regions: all markers present once and ordered
+PASS api: all expected getters present
+PASS hit-stop: softened constants in place
+PASS init: game ready, error box hidden=true
+PASS api: perf/timeScale/rig getters respond
+PASS start: mode is playing (got playing)
+PASS start: targets spawned (2)
+PASS aim: 1 hit(s) after 1 aimed shot(s), state.shots=1
+PASS debug: damage() dropped shield 5 -> 4
+PASS perf: 7 frames, avg 4.94 ms, worst 34.6 ms, draw calls 1 (headless software GPU; informational)
+PASS pause: mode is paused (got paused)
+PASS resume: mode is playing (got playing)
+PASS sound: toggle off/on did not throw
+PASS difficulty: setDifficulty refused during a run
+PASS difficulty: debug.setMode(over) (got over)
+PASS difficulty beginner: selected and run started (hud "Level 1/40 · Beginner")
+PASS difficulty beginner: first BETA speed 12.16 (expected 12.16)
+PASS difficulty beginner: spawnIn reset to 3.107 on the second spawn (expected 3.107)
+PASS difficulty intermediate: selected and run started (hud "Level 1/40 · Intermediate")
+PASS difficulty intermediate: first BETA speed 15.20 (expected 15.20)
+PASS difficulty intermediate: spawnIn reset to 2.390 on the second spawn (expected 2.390)
+PASS difficulty hard: selected and run started (hud "Level 1/40 · Hard")
+PASS difficulty hard: first BETA speed 19.76 (expected 19.76)
+PASS difficulty hard: spawnIn reset to 2.031 on the second spawn (expected 2.031)
+PASS difficulty expert: selected and run started (hud "Level 1/40 · Expert")
+PASS difficulty expert: first BETA speed 24.32 (expected 24.32)
+PASS difficulty expert: spawnIn reset to 0.816 on the second spawn (expected 0.816)
+PASS paint expert: visor coverage 1.9% after a kill at z=-6 (12 frames)
+PASS wipe expert: onWipeStart fired (1, 13 frames)
+PASS wipe expert: coverage 0.0% after 3 swipes (peak 8.4%)
+PASS wipe expert: clean after 3 swipes (coverage 0.0%, last onWipeEnd 0, 48 frames)
+PASS paint beginner: visor stays clean (0)
+PASS pixel ratio: 1 -> 1.25 after 4 s of fast frames, -> 1 after 40 slow frames (devicePixelRatio 1.5)
+PASS difficulty: per-tier bests exposed
+PASS feel: dodge still moves 9 units/s (0.36)
+PASS feel: view interpolates behind the body (0.22215856104895965)
+PASS feel: view settles without overshooting
+PASS feel: aiming stays aligned with the interpolated view (hits 0 -> 1, shots 0 -> 1, target 638.3,340.0)
+PASS feel: new run clears every feedback pool immediately
+PASS feel: normal kill keeps its original points and combo rule
+PASS feel: scoring emits pooled particles and one exact-value reward
+PASS feel: reward displays the actual score delta
+PASS feel: pause freezes feedback
+PASS feel: particles fade before retiring
+PASS feel: repeated kills reuse bounded GPU and DOM pools
+PASS feel: all feedback retires after its lifetime
+PASS feel: restart resets visual movement
+PASS stage: run starts in Deep Space
+PASS stage: level 5 is Nebula Storm (fade 1.00)
+PASS stage: all five stages drew on FX high (last Neon Megacity, detail true)
+PASS fx: ultra on a software renderer falls back to high
+PASS stage: a new run returns to Deep Space
+PASS exit: button hidden during play
+PASS exit: pause -> Exit run ends the run (mode over, title "Run ended")
+PASS seams: debug.grant(100) raised the wallet 37 -> 137 and saved (137)
+PASS seams: blueballs.bank is a copy (mutating it changed nothing)
+PASS seams: e.killedBy is set before onKill (debug kill gun, pulse pulse)
+PASS seams: rank-5 Recycler path unchanged with no variant (kill source recycled, rank 5)
+PASS seams: onRunEnd lines appear in #results
+PASS seams: an uncounted enemy does not block the level clear (clears 1, mode upgrade, spawned 8/8)
+PASS mods: shield 8/8, pulses 3/4 (expected 8/8, 3/4)
+PASS mods: rank-0 cooldown 0.10385 (expected 0.10385)
+PASS mods: rank-0 damage 3 (expected base 1 + 2)
+PASS mods: hit area scale 1.2
+PASS mods: Fast Promotion II reaches rank 5 at 100 kills (rank 4 at 99), Dense Rounds off at rank 5
+PASS mods: owned reset to the default ({"recycler":1})
+PASS save: a valid bank passes loadBank intact (equipped hive, vault 250), live bank untouched
+PASS save: old save without a bank loads the empty bank {"wallet":0,"vault":0,"goal":null,"owned":{"recycler":1},"equipped":"recycler","lifetime":0}, bests and difficulty kept
+PASS save: garbage bank clamped {"wallet":0,"vault":0,"goal":null,"owned":{"trigger":3,"plating":2,"recycler":1},"equipped":"recycler","lifetime":0}, bests and difficulty kept
+PASS trade-in beginner: hopper starts at 0 (got 0)
+PASS trade-in beginner: 10 BETA + 2 big + 1 hairy + 2 shards pay 10+12+5+2 = 29 (got 29)
+PASS trade-in beginner: a pulse on 3 BETAS pays half each, 1.5 (got 1.5)
+PASS trade-in beginner: one ALPHA hit costs 10 (penalties 1, hopper 32.5 -> 22.5)
+PASS trade-in beginner: hopper 22.5 equals kills 32.5 - 10 (expected 22.5)
+PASS trade-in beginner: Exit run pays 16 ("22 balls → 16 Blue Bucks (Beginner ×0.75)"), wallet 16, lifetime 16, no interest at level 1
+PASS trade-in hard: hopper starts at 0 (got 0)
+PASS trade-in hard: 10 BETA + 2 big + 1 hairy + 2 shards pay 10+12+5+2 = 29 (got 29)
+PASS trade-in hard: a pulse on 3 BETAS pays half each, 1.5 (got 1.5)
+PASS trade-in hard: one ALPHA hit costs 10 (penalties 1, hopper 34.5 -> 24.5)
+PASS trade-in hard: hopper 24.5 equals kills 34.5 - 10 (expected 24.5)
+PASS trade-in hard: Exit run pays 30 ("24 balls → 30 Blue Bucks (Hard ×1.25)"), wallet 30, lifetime 30, no interest at level 1
+PASS trade-in expert: hopper starts at 0 (got 0)
+PASS trade-in expert: 10 BETA + 2 big + 1 hairy + 2 shards pay 10+12+5+2 = 29 (got 29)
+PASS trade-in expert: a pulse on 3 BETAS pays half each, 1.5 (got 1.5)
+PASS trade-in expert: one ALPHA hit costs 10 (penalties 1, hopper 38.5 -> 28.5)
+PASS trade-in expert: hopper 28.5 equals kills 38.5 - 10 (expected 28.5)
+PASS trade-in expert: Exit run pays 42 ("28 balls → 42 Blue Bucks (Expert ×1.5)"), wallet 42, lifetime 42, no interest at level 1
+PASS trade-in intermediate: hopper starts at 0 (got 0)
+PASS trade-in intermediate: 10 BETA + 2 big + 1 hairy + 2 shards pay 10+12+5+2 = 29 (got 29)
+PASS trade-in intermediate: a pulse on 3 BETAS pays half each, 1.5 (got 1.5)
+PASS trade-in intermediate: one ALPHA hit costs 10 (penalties 1, hopper 32.5 -> 22.5)
+PASS trade-in intermediate: clearing level 1 adds 5 x 1 on top of its kills (clears 1, hopper +12, kills +7)
+PASS trade-in intermediate: hopper 34.5 equals kills 39.5 + level bonus 5 - 10 (expected 34.5)
+PASS trade-in intermediate: Exit run pays 34 ("34 balls → 34 Blue Bucks (Intermediate ×1)"), wallet 34, lifetime 34, no interest at level 1
+PASS interest level 3: level 3, vault 1000 -> 1050 (expected +50), line "0 balls → 0 Blue Bucks (Intermediate ×1) · Vault interest +50"
+PASS interest level 2: level 2, vault 1000 -> 1000 (expected +0), no interest line
+PASS interest cap: level 3, vault 20000 -> 20500 (expected +500), line "0 balls → 0 Blue Bucks (Intermediate ×1) · Vault interest +500"
+PASS interest spec line: level 3, vault 800 -> 840 (expected +40), line "142 balls → 213 Blue Bucks (Expert ×1.5) · Vault interest +40"
+PASS interest: results line matches the spec example
+PASS vault: opens from the menu and shows the balances
+PASS vault: over-balance, negative, NaN, empty and zero input move nothing (500/200)
+PASS vault: debug.vault refuses NaN, negatives, Infinity, text, booleans and overdrafts
+PASS vault: a typed deposit of 150 then withdraw of 50 (350/350 then 400/300)
+PASS vault: quick amounts 100 / half / all, and 100 with an empty wallet is refused (300/400 500/200 0/700 0/700 700/0)
+PASS vault: goal bar shows (300+400)/3750 = 18% ("Goal: Hive Ball · 700 of 3,750")
+PASS vault: the goal uses the next tier's price (200 of 200 = 100%)
+PASS vault: Escape closes it and focus returns to the Vault button
+PASS store: opens with 4 tabs and the 2 Guns items showing
+PASS store: Trigger Tuning I (75) is refused with 50 Blue Bucks ("Not enough Blue Bucks: Trigger Tuning I costs 75, you have 50.")
+PASS store: tier 2 or 3 cannot be bought first (order, order, order)
+PASS store: Trigger Tuning I, II, III cost 75, 200, 450 in order (owned/wallet 1/1425 2/1225 3/775)
+PASS store: a maxed item shows Owned and cannot be bought again
+PASS store: payment takes the Wallet first, then the Vault (125: 100+25 -> 0/475, then 75 -> 0/400)
+PASS store: wallet + vault below the price is refused and nothing is spent
+PASS store: Red Balls tab lists 5, the Recycler is equipped by default and unowned variants cannot be equipped
+PASS store: Five-Spread bought (1,500) and equipped; exactly one variant is equipped
+PASS store: an unowned variant cannot be equipped
+PASS store: Pin as goal toggles the goal on and off (hive/true, then null)
+PASS store: Left/Right arrows move between tabs and wrap (Right -> Guns, Left -> Red Balls)
+PASS store: Tab on the last control wraps to the first (Back)
+PASS store: Escape closes it and focus returns to the Store button
+PASS store: with Five-Spread equipped, a rank-5 kill by the aimed (primary) ball reads as recycled (kill source recycled)
+PASS store: Store and Vault stay closed during a run and their buttons are hidden
+PASS store: closed on the pause menu too, and buying or moving money is refused mid-run
+PASS store: the Wallet row comes back on the results screen
+PASS persist: purchases, equipped variant, goal, balances and lifetime survive a reload ({"wallet":2025,"vault":55,"goal":"orbiter","owned":{"trigger":1,"seeker":1,"recycler":1,"fivespread":1},"equipped":"fivespread","lifetime":321})
+PASS bank: default bank restored (empty owned, Recycler equipped)
+PASS traitors: plan table matches (none before level 9; 1/2/3 per level, caps 2/3/4; level 25 -> 5 and 4; max 6 and 4)
+PASS traitors: level 8 (stage 2) left alone: spawned 0 (count 0), most live at once 0 (cap 0), level cleared in 414 ticks
+PASS traitors: level 9 (stage 3) left alone: spawned 1 (count 1), most live at once 1 (cap 2), level cleared in 423 ticks
+PASS traitors: level 13 (stage 4) left alone: spawned 2 (count 2), most live at once 2 (cap 3), level cleared in 410 ticks
+PASS traitors: level 17 (stage 5) left alone: spawned 3 (count 3), most live at once 3 (cap 4), level cleared in 310 ticks
+PASS traitors: level 25 (stage 7, past the wrap) left alone: spawned 5 (count 5), most live at once 4 (cap 4), level cleared in 341 ticks
+PASS traitors: level 8 (stage 2) shot on sight: spawned 0 of 0, level cleared in 414 ticks
+PASS traitors: level 9 (stage 3) shot on sight: spawned 1 of 1, level cleared in 422 ticks
+PASS traitors: level 13 (stage 4) shot on sight: spawned 2 of 2, level cleared in 436 ticks
+PASS traitors: level 17 (stage 5) shot on sight: spawned 3 of 3, level cleared in 340 ticks
+PASS traitors: level 25 (stage 7, past the wrap) shot on sight: spawned 5 of 5, level cleared in 340 ticks
+PASS traitors: warn phase is 1 s at 2 flashes per second (limit 3)
+PASS traitors: beginner red 7.00 s (want 7), warn 1.00 s (want 1.00)
+PASS traitors: beginner targets entry carries kind TRAITOR, phase "blue" and uncounted
+PASS traitors: intermediate red 5.52 s (want 5.5), warn 1.00 s (want 1.00)
+PASS traitors: intermediate targets entry carries kind TRAITOR, phase "blue" and uncounted
+PASS traitors: hard red 4.52 s (want 4.5), warn 1.00 s (want 1.00)
+PASS traitors: hard targets entry carries kind TRAITOR, phase "blue" and uncounted
+PASS traitors: expert red 3.52 s (want 3.5), warn 1.00 s (want 1.00)
+PASS traitors: expert targets entry carries kind TRAITOR, phase "blue" and uncounted
+PASS traitors: shooting a red TRAITOR with the gun charged no ALPHA penalty (penalties 0 -> 0, score +900)
+PASS traitors: Caught (red) kill paid 3x BETA points (900 = 300 x combo 3) and the hopper gained 4
+PASS traitors: a warn-phase kill paid 1500 (300 x combo 5) and 4 bucks
+PASS traitors: a blue-phase kill paid 500 (100 x combo 5) and 2 bucks
+PASS traitors: a pulse destroyed a blue+red pair at 50 points each (score +100)
+PASS traitors: a blue TRAITOR hit the shield on contact (shield 5 -> 4, onDamage by "traitor", 145 ticks)
+PASS traitors: the level cleared with 2 TRAITORS still live, then none remain, no penalty (462 ticks)
+PASS traitors: pool slots free after the clear (live 0)
+PASS traitors: label reads TRAITORS, class "node-label traitor", colour rgb(198, 255, 94) vs ALPHA rgb(255, 63, 98) vs BETA rgb(178, 178, 199)
+PASS traitors: label contrast against all five stage backgrounds is at least 16.1:1
+PASS traitors: pool of 8 (made 8, refused 2), all 8 slots free again after the kills
+PASS traitors: run closed and difficulty restored (mode over)
+PASS variants: fivespread fired 200 rank-5 shots, pools within capacity (peak primary 2/192, seekers 41/448, orbits 0/640, minis 0/192, hives 0/3, rain 0/4), failed [], page errors 0
+PASS variants: fivespread reset() on a new run empties every pool (primary 0, seekers 0, orbits 0, minis 0, hives 0, rain 0)
+PASS variants: orbiter fired 200 rank-5 shots, pools within capacity (peak primary 2/192, seekers 0/448, orbits 28/640, minis 0/192, hives 0/3, rain 0/4), failed [], page errors 0
+PASS variants: orbiter reset() on a new run empties every pool (primary 0, seekers 0, orbits 0, minis 0, hives 0, rain 0)
+PASS variants: hive fired 200 rank-5 shots, pools within capacity (peak primary 2/192, seekers 0/448, orbits 0/640, minis 4/192, hives 3/3, rain 0/4), failed [], page errors 0
+PASS variants: hive reset() on a new run empties every pool (primary 0, seekers 0, orbits 0, minis 0, hives 0, rain 0)
+PASS variants: sweaty fired 200 rank-5 shots, pools within capacity (peak primary 4/192, seekers 0/448, orbits 0/640, minis 0/192, hives 0/3, rain 4/4), failed [], page errors 0
+PASS variants: sweaty reset() on a new run empties every pool (primary 0, seekers 0, orbits 0, minis 0, hives 0, rain 0)
+PASS damage: baseline recycler 15.6 dmg/s, 2.50 kills/s (56.0 dmg, 9 kills, 0 child hits, 3.60 s, 31 left)
+PASS damage: fivespread 31.0 dmg/s, 3.61 kills/s (111.6 dmg, 13 kills, 68 child hits, 3.60 s, 27 left) > Recycler 15.6 dmg/s
+PASS damage: orbiter 35.8 dmg/s, 3.89 kills/s (129.0 dmg, 14 kills, 96 child hits, 3.60 s, 26 left) > Recycler 15.6 dmg/s
+PASS damage: hive 19.7 dmg/s, 3.06 kills/s (71.0 dmg, 11 kills, 56 child hits, 3.60 s, 29 left) > Recycler 15.6 dmg/s
+PASS damage: sweaty 21.1 dmg/s, 3.33 kills/s (76.0 dmg, 12 kills, 61 child hits, 3.60 s, 28 left) > Recycler 15.6 dmg/s
+PASS alpha safety: fivespread ran 4 s beside 5 ALPHAS: penalties 0 -> 0, ALPHAS left 5, child hits 38
+PASS alpha safety: orbiter ran 4 s beside 5 ALPHAS: penalties 0 -> 0, ALPHAS left 5, child hits 65
+PASS alpha safety: hive ran 4 s beside 5 ALPHAS: penalties 0 -> 0, ALPHAS left 5, child hits 62
+PASS alpha safety: sweaty ran 4 s beside 5 ALPHAS: penalties 0 -> 0, ALPHAS left 5, child hits 36
+PASS alpha safety: sweaty rain excited 5 ALPHA(s) and harmed none
+PASS alpha safety: an excited ALPHA drifts at 1.300 units/s (vx 1, want 1.3), label ALPHA, penalties 0
+PASS hive: at most 3 hives at once (peak 3)
+PASS hive: under constant fire a hive still hovers 1.08 s (needs >= 1 s before the oldest may pop early)
+PASS sweaty: one shot opens 2 rain columns (want 2)
+PASS render: recycler drew 40 FX-high frames with 4 TRAITORS live before each frame, no errors
+PASS render: fivespread drew 40 FX-high frames with 4 TRAITORS live before each frame, no errors
+PASS render: orbiter drew 40 FX-high frames with 4 TRAITORS live before each frame, no errors
+PASS render: hive drew 40 FX-high frames with 4 TRAITORS live before each frame and up to 3 hives, no errors
+PASS render: sweaty drew 40 FX-high frames with 4 TRAITORS live before each frame, no errors
+PASS variants: put back (equipped recycler, owned {"recycler":1})
+PASS pairs: a run starts with two matching balls at the same depth
+PASS line-up: zigzags are no longer spawnable
+PASS big ball: twice the old maximum radius, multiple hits, 600 points
+PASS weapons: all six ranks fire growing red balls; damage waits for arrival
+PASS campaign: all 40 levels clear through ten distinct stages (Deep Space, Nebula Storm, Event Horizon, Molten Core, Neon Megacity, Asteroid Belt, Crystal Cavern, Storm Front, Capital Skyline, The White House)
+PASS finale: level 40 ends in victory with the White House still visible
+PASS victory: result includes the difficulty-scaled 500 Bucks bonus
+PASS victory: cash-out occurs exactly once
+PASS victory: completed difficulty gets a check mark
+PASS scenery: all five additions render on FX off, low and high
+PASS restart: victory resets to level 1 and clears the run-win flag
+PASS expert: no free shield at level 6; third-level pulse granted
+PASS expert: no free shield or pulse at level 7
+PASS expert: final pressure grows to 161.6 speed, 34-ball cap and 0.2 s pair gap
+PASS shield: visible segments track actual bars
+PASS save: campaign completion survives a real page reload
+PASS errors: 0 uncaught page error(s)
+DONE
+PASS console: no page errors

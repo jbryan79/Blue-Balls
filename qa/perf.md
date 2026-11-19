@@ -126,3 +126,10 @@ The bigger pools cost nothing measurable. The mesh `count` follows the highest l
 3. FX low renders the scene target without multisampling.
 5. Hair, outer stars and nebulae build on the second animation frame.
 6. `pack.py` strips comment lines and indentation from the game script in `dist/`.
+
+## 2026-11-19: ten-stage campaign
+
+See [campaign-review.md](campaign-review.md) for scope and caveats. `campaign-perf.json` is a complete 40-level FX-ultra real-GPU run with sound running, before final Expert armour tuning: p99 under 8 ms, sampled rolling CPU maximum 1.02 ms. `campaign-perf-release.json` is the follow-up with final Expert mechanics; focus interruptions must be checked before quoting FPS. `node qa/play-campaign.cjs` reproduces the visible run; `BB_PIN=1` holds shields for rendering/progression testing and must never be used as difficulty evidence.
+
+
+Final measurement: Final Expert mechanics, real GPU, FX ultra, sound running @0.27: sampled 40 levels through 40; max level p99 8.2 ms; max reported rolling CPU average 0.97 ms; 0 page errors. A focus interruption invalidates this as an uninterrupted difficulty/performance certification. The run was manually ended at level 40 after its timing samples were collected; it does not prove a victory. The functional gate separately proves victory and payout. No full-campaign FPS guarantee is claimed.

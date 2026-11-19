@@ -21,7 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import os from 'node:os';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +30,8 @@ const root = path.resolve(here, '../../..');
 const shots = path.join(here, 'shots');
 const argv = process.argv.slice(2);
 const flag = f => { const i = argv.indexOf(f); if (i < 0) return false; argv.splice(i, 1); return true; };
+const baseline=flag('--baseline');
+const baselineHtml=baseline?execFileSync('git',['show','914bf1b:index.html'],{cwd:root,encoding:'utf8'}):null;
 const opt = { dist: flag('--dist'), headed: flag('--headed'), gpu: flag('--gpu'), mobile: flag('--mobile'), repl: flag('--repl') };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -44,7 +46,7 @@ const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]), file = path.join(root, url === '/' ? 'index.html' : url);
   if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  fs.createReadStream(file).pipe(res);
+  if(baseline&&url==='/index.html')res.end(baselineHtml);else fs.createReadStream(file).pipe(res);
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const port = server.address().port, profile = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-drive-'));
@@ -150,6 +152,7 @@ const commands = {
       weaponRank:b.weaponRank,difficulty:b.difficulty,fxTier:b.fxTier,
       liveEnemies:b.targets.filter(t=>!t.resolved&&t.kind!=='ALPHA').length,wallet:b.bank.wallet};})()`)));
   },
+  async script(file) { const source=fs.readFileSync(path.resolve(root,file),'utf8');console.log(JSON.stringify(await evaluate(source))); },
   async eval(...js) { console.log(JSON.stringify(await evaluate(js.join(' ')))); },
   async shot(name = 'shot-' + Date.now()) {
     fs.mkdirSync(shots, { recursive: true });
