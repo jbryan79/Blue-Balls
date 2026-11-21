@@ -11,7 +11,7 @@
  --bg:#0f0f1a; --panel:#1a1a2e; --surface:#24243b; --border:#363650;
  --ink:#f0f0f5; --muted:#b2b2c7; --accent:#90b9ed; --cyan:#65dfef;
  --gold:#f1ce63; --danger:#ff8d9e; --good:#9fe0a8; --white:#ffffff; --tunnel:#253b59;
- --skin:#e9b28c; --skin-shade:#b9785a; --nail:#f6dccb; --sleeve:#2a2f4a;
+ --skin:#e9b28c; --skin-shade:#b9785a; --nail:#f6dccb; --sleeve:#1b2440; --lapel:#27335c; --hair:#f6ae2d; --tan:#f0a264; --tie:#d3222f;
  --fire:#ffb04a; --ember:#ff5a36; --ball-blue:#258cff; --ball-red:#ff3f62;
  font-family:Inter,system-ui,sans-serif; color-scheme:dark;
 }
@@ -31,16 +31,23 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 .score-block span{display:block;font-size:12px;color:var(--muted);margin-top:5px}.wave-block{text-align:right}.wave-block b{font-size:16px;font-weight:500}.wave-block span{display:block;font-size:12px;color:var(--muted);margin-top:7px}
 .shield-wrap{display:flex;align-items:center;gap:9px;margin-top:14px}.shield-wrap small{font-size:12px;color:var(--muted)}#shield{display:flex;gap:5px}.shield-cell{width:21px;height:6px;background:var(--cyan);border-radius:2px}.shield-cell.empty{background:var(--border)}
 .wave-block #weapon-rank{color:var(--cyan);font-size:11px}
+/* In plain words: the longer gun names stay on one line on a phone, cut with an ellipsis, so they never run under the toolbar. */
+@media(max-width:640px){.wave-block #weapon-rank{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw;margin-left:auto}}
 .toolbar{position:absolute;right:24px;top:100px;display:flex;gap:7px}.toolbar button{font-size:12px;padding:7px 10px}
-#reticle{position:absolute;width:36px;height:36px;left:0;top:0;will-change:transform;border:1px solid var(--cyan);border-radius:50%;pointer-events:none}
-#reticle::before,#reticle::after{content:'';position:absolute;background:var(--cyan)}#reticle::before{width:1px;height:12px;left:17px;top:11px}#reticle::after{height:1px;width:12px;top:17px;left:11px}
-#reticle.hit{border-color:var(--gold)}#reticle.hit::before,#reticle.hit::after{background:var(--gold)}
+/* In plain words: during play the shooter is seen from behind at the bottom centre, under the shield bar: orange-blond hair, collar and suit shoulders. It never takes clicks. */
+#shooter-back{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:min(96px,14vh);width:auto;pointer-events:none}#shooter-back[hidden]{display:none}
+/* In plain words: the sight is a white ring, four ticks and a centre dot, each traced in black so it shows on any colour and in any crowd.
+   It turns red and closes in when a ball is under it (you will hit), and flashes gold when a shot lands. Name tags near it fade away. */
+#reticle{position:absolute;width:48px;height:48px;left:0;top:0;will-change:transform;pointer-events:none;color:var(--white);z-index:3}
+#reticle svg{width:100%;height:100%;overflow:visible;display:block}#reticle .rk{fill:none;stroke:#000;stroke-opacity:.85;stroke-width:5}#reticle .rf{fill:none;stroke:currentColor;stroke-width:2.2}
+#reticle .dot{fill:currentColor;stroke:#000;stroke-opacity:.85;stroke-width:1.6}#reticle .tick{transition:transform .08s}
+#reticle.lock{color:var(--ball-red)}#reticle.lock .tick{transform:scale(.72)}#reticle.hit{color:var(--gold)}
+.node-label.near{opacity:.15}
 .bottom-hud{position:absolute;left:24px;right:24px;bottom:22px;display:flex;justify-content:space-between;gap:14px;align-items:end;pointer-events:none}
 .bottom-hud p{margin:0;font-size:12px;color:var(--muted);line-height:1.9}.bottom-hud .combo{color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500}.bottom-hud small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
 #touch-fire{display:none;min-width:82px;min-height:64px;border-color:var(--cyan);color:var(--cyan);pointer-events:auto;touch-action:none;font-weight:600}
 #notice{position:absolute;top:27%;left:16px;right:16px;text-align:center;pointer-events:none;font-size:22px;font-weight:500;color:var(--gold);text-shadow:0 2px 12px var(--bg)}
 #labels{position:absolute;inset:0;pointer-events:none}.node-label{position:absolute;left:0;top:0;will-change:transform;max-width:190px;white-space:nowrap;text-overflow:ellipsis;overflow:clip;font-size:11px;color:var(--muted);text-shadow:0 1px 4px var(--bg)}
-.node-label.red-ball{color:var(--ball-red);font-weight:600;letter-spacing:.06em}
 .node-label.hairy-ball{color:var(--accent);font-weight:700;letter-spacing:.035em}
 .node-label.splitter{color:var(--gold);font-weight:600;letter-spacing:.05em}.node-label.zigzag{color:var(--cyan);font-weight:600;letter-spacing:.05em}
 .upgrade-panel{width:min(760px,100%);text-align:center;padding:24px 12px}.upgrade-panel h2{font-size:clamp(28px,4.5vw,44px);letter-spacing:-.03em;font-weight:500;margin:0 0 8px}.upgrade-panel>p{color:var(--muted);font-size:14px;margin:0 0 22px}
@@ -48,6 +55,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 @media(max-width:640px){.upgrade-grid{grid-template-columns:1fr}.upgrade-card{min-height:0}}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 77%,transparent);padding:20px;overflow-y:auto}
 .intro{width:min(530px,100%);text-align:center;padding:24px 12px}.intro h2{font-size:clamp(40px,7vw,76px);letter-spacing:-.04em;font-weight:500;margin:0 0 12px;line-height:1.05}
+/* In plain words: the shooter is a cartoon of Donald Trump: swept orange-blond hair, navy suit, long red tie, flag pin. He stands beside the menu on wide screens and sits small above the title on narrow ones, so the buttons stay where they were; in play you see his suit sleeves and white shirt cuffs. */
+.shooter-art{position:absolute;left:calc(50% - 520px);top:50%;transform:translateY(-50%);width:230px;height:auto;pointer-events:none}@media(max-width:1100px){.shooter-art{position:static;transform:none;display:block;width:52px;margin:0 auto 2px}}
 .intro .description{color:var(--muted);font-size:15px;line-height:1.75;max-width:43ch;margin:0 auto 26px}.primary{background:var(--cyan);color:var(--bg);border-color:var(--cyan);min-width:180px;padding:14px 22px;font-weight:600}.primary:hover:not(:disabled){color:var(--bg);background:var(--accent);border-color:var(--accent)}
 .primary:disabled{background:var(--panel);color:var(--muted);border-color:var(--border)}
 .instructions{display:flex;justify-content:center;gap:22px;margin:26px auto 0;font-size:12px;color:var(--muted);line-height:1.8;flex-wrap:wrap}.instructions b{display:block;color:var(--ink);font-weight:500}
@@ -93,11 +102,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 /* ==== END CSS J ==== */
 
 /* ==== CSS K ==== */
-/* In plain words: this gives TRAITORS their own look. Their name tag is lime green, so you can tell it from the red ALPHA tag without reading,
-   and the tag is bold and underlined with dots. The small line on the start menu uses the same green. */
-:root{--traitor:#c6ff5e}
-.node-label.traitor{color:var(--traitor);font-weight:700;letter-spacing:.09em;text-decoration:underline dotted;text-underline-offset:3px}
-.traitor-note{color:var(--traitor);margin-top:10px}
+/* In plain words: name-tag colours for the new balls (green for stinky, brown for shitty and the giant brown pair, pink for swollen), and
+   the green stink haze that fills the view for a moment when you pop a stinky ball close by. */
+:root{--stink:#8fd94f;--poo:#8a5a2b;--swell:#ff8fb4;--brown:#b07a48}
+.node-label.family-stinky{color:var(--stink);font-weight:700;letter-spacing:.05em}.node-label.family-shitty{color:var(--brown);font-weight:700;letter-spacing:.05em}
+.node-label.family-swollen{color:var(--swell);font-weight:700;letter-spacing:.05em}.node-label.family-brown{color:var(--brown);font-weight:800;letter-spacing:.08em;font-size:13px}
+#stink-haze{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--stink) 55%,transparent),color-mix(in srgb,var(--stink) 20%,transparent) 60%,transparent)}
 /* ==== END CSS K ==== */
 
 /* ==== CSS L ==== */
@@ -173,14 +183,26 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 }
 @media(pointer:coarse){#touch-fire{display:block}.touch-instructions{display:block}.desktop-instructions{display:none}}
 .shield-arc{position:absolute;left:12%;right:12%;bottom:106px;display:flex;justify-content:center;gap:6px;pointer-events:none;z-index:6}.shield-arc i{width:min(6vw,54px);height:7px;background:#7ef5d2;box-shadow:0 0 9px #7ef5d277;border:1px solid #d9fff0;transform:skewX(-20deg);transition:background .2s,opacity .2s}.shield-arc i.extra{background:#e9c06d;border-color:#fff2cd}.shield-arc i.empty{background:transparent;box-shadow:none;opacity:.25}.shield-arc[hidden]{display:none}@media(max-width:600px){.shield-arc{bottom:153px;left:8%;right:8%}}
-.results-menu .intro{padding:10px 12px}.results-menu .intro h2{font-size:clamp(30px,4vw,46px)}.results-menu .description{margin-bottom:10px}.results-menu .results{font-size:13px;line-height:1.7;margin:14px 0}.results-menu .instructions,.results-menu #menu-hint,.results-menu .traitor-help{display:none}.results-menu{place-items:safe center}
+/* In plain words: the victory screen. The dark cover thins out so the fireworks and the White House show through, the final score is huge,
+   and the Hall of Fame lists the best winning runs on this device with name, score, difficulty and date. Your new row is highlighted. */
+#fireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fireworks[hidden]{display:none}.victory .intro{position:relative;z-index:1}
+.overlay.victory{background:color-mix(in srgb,var(--bg) 28%,transparent)}.victory .intro{background:color-mix(in srgb,var(--panel) 84%,transparent);border:1px solid var(--border);border-radius:16px}
+.victory .intro h2{color:var(--gold)}#victory{margin:4px 0 14px}#victory[hidden]{display:none}.v-score{font-size:clamp(40px,7vw,64px);font-weight:700;letter-spacing:-.03em;color:var(--gold);margin:0;line-height:1.1}
+.v-tier{margin:4px 0 14px;color:var(--ink);font-size:15px;letter-spacing:.04em;text-transform:uppercase}
+#hof-form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}#hof-form[hidden]{display:none}#hof-form label{width:100%;font-size:13px;color:var(--muted)}
+#hof-name{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font:inherit;width:min(240px,100%)}#hof-name:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.hof-list{list-style:none;counter-reset:hof;margin:8px auto 0;padding:0;max-width:420px;text-align:left}.hof-list li{counter-increment:hof;display:grid;grid-template-columns:2em 1fr auto;gap:2px 10px;padding:6px 10px;border-radius:8px;font-size:13px}
+.hof-list li::before{content:counter(hof);color:var(--muted);grid-row:span 2}.hof-list li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hof-list li span{color:var(--gold);font-weight:600;text-align:right}
+.hof-list li small{grid-column:2/4;color:var(--muted);font-size:11px}.hof-list li.mine{background:color-mix(in srgb,var(--gold) 18%,transparent)}.hof-list li.hof-empty{display:block;color:var(--muted)}.hof-list li.hof-empty::before{content:none}
+.hof-mini{margin-top:16px}.hof-mini[hidden]{display:none}.hof-mini h3,#victory h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:10px 0 0;font-weight:600}#hof-status{font-size:13px;color:var(--good);min-height:1.2em;margin:4px 0}
+.results-menu .intro{padding:10px 12px}.results-menu .intro h2{font-size:clamp(30px,4vw,46px)}.results-menu .description{margin-bottom:10px}.results-menu .results{font-size:13px;line-height:1.7;margin:14px 0}.results-menu .instructions,.results-menu #menu-hint{display:none}.results-menu{place-items:safe center}
 </style>
 </head>
 <body>
 <div class="app">
  <header><h1>BLUE BALLS <span>Alpha vs Beta · First-person shooter</span></h1></header>
  <main id="arena" class="arena" aria-label="BLUE BALLS: Alpha vs Beta first-person shooter">
-  <div id="scene" tabindex="0" role="application" aria-label="3D shooter. Fire red balls to destroy paired blue BETAS across 40 levels and ten stages. Red ALPHAS are friendly and cost 150 points if hit. From Level 9, TRAITORS start red with a green label and a blue glow but are enemies: shoot them while red or flashing for triple points, before they turn blue and attack. They never cost points. Mouse or touch aims; hold to fire. Space fires, WASD moves, arrow keys aim, E uses a pulse, and P or Escape pauses."></div>
+  <div id="scene" tabindex="0" role="application" aria-label="3D shooter. Destroy the blue balls coming at you across 40 levels and ten stages. Mouse or touch aims; hold to fire. Space fires, WASD moves, arrow keys aim, Q switches gun, E fires an RPG, and P or Escape pauses."></div>
   <div id="vignette" aria-hidden="true"></div>
   <!-- ==== HTML A ==== -->
   <!-- ==== END HTML A ==== -->
@@ -243,28 +265,33 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   </div></section>
   <!-- ==== END HTML J ==== -->
   <!-- ==== HTML K ==== -->
+  <div id="stink-haze" aria-hidden="true"></div>
   <!-- ==== END HTML K ==== -->
   <!-- ==== HTML L ==== -->
   <!-- ==== END HTML L ==== -->
 
 
-  <div id="labels" aria-hidden="true"></div><div id="reticle" hidden aria-hidden="true"></div>
+  <div id="labels" aria-hidden="true"></div><div id="reticle" hidden aria-hidden="true"><svg viewBox="-24 -24 48 48"><circle class="rk" r="14"/><circle class="rf" r="14"/><g class="tick"><path class="rk" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/><path class="rf" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/></g><circle class="dot" r="2.4"/></svg></div><svg id="shooter-back" hidden aria-hidden="true" viewBox="0 0 260 120"><path fill="var(--sleeve)" d="M0 120 8 92Q14 70 70 62l34-8h52l34 8q56 8 62 30l8 28Z"/><path fill="none" stroke="var(--lapel)" stroke-width="3" d="M130 66v54"/><path fill="var(--tan)" d="M112 34h36v24h-36Z"/><path fill="var(--white)" d="M102 52q28 12 56 0v9q-28 12-56 0Z"/><ellipse fill="var(--tan)" cx="99" cy="30" rx="6" ry="9"/><ellipse fill="var(--tan)" cx="161" cy="30" rx="6" ry="9"/><path fill="var(--hair)" d="M98 34Q90 2 130 0q40 2 32 34 3 13-10 16-22 5-44 0-13-3-10-16Z"/><path fill="none" stroke="#fbd05a" stroke-width="4" stroke-linecap="round" d="M106 15q24-13 50 1M103 30q27-13 55 1"/></svg>
   <div class="hud"><div class="score-block"><strong id="score">0</strong><span>Score · best <b id="best">0</b></span><div class="shield-wrap"><small>Shield</small><div id="shield" aria-label="5 of 5 shield"></div></div></div><div class="wave-block"><b id="wave">Level 1</b><span id="remaining">Ready for launch</span><span id="weapon-rank">Weapon 0 · Standard</span></div></div>
-  <div class="toolbar"><button id="pulse" disabled>Pulse · 2</button><button id="sound" aria-pressed="false">Sound off</button><button id="pause" disabled>Pause</button></div>
+  <div class="toolbar"><button id="gun" disabled title="Switch gun (Q)">Guns</button><button id="pulse" disabled title="Fire an RPG (E)">RPG · 2</button><button id="sound" aria-pressed="false">Sound off</button><button id="pause" disabled>Pause</button></div>
   <div id="notice" role="status" hidden></div>
-  <div class="bottom-hud"><div><span class="combo" id="combo">×1</span><small id="combat-stats">0 BETA balls destroyed</small></div><p>Aim + hold to fire · WASD to dodge · ALPHA hit = −150<br>E pulse · P pause · Arrow keys aim</p><button id="touch-fire" disabled aria-label="Fire weapon">Fire</button></div>
-  <section class="overlay" id="menu" aria-label="Start or resume game"><div class="intro">
-   <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Forty levels. Ten worlds. Reach the White House and win. Fire red shots at blue BETAS arriving in pairs; avoid friendly red ALPHAS (−150 points). SPLITTERS break apart, HAIRY BLUE BALLS take extra hits, and enormous BIG BLUE BALLS arrive from level 6. TRAITORS have a green label: catch them before they turn blue. Upgrade your gun every 25 kills and choose a perk after each level. Expert adds armoured enemies and demands dodging and careful pulses: free shield refills stop after level 5.</p>
+  <div class="bottom-hud"><div><span class="combo" id="combo">×1</span><small id="combat-stats">0 BETA balls destroyed</small></div><p>Aim + hold to fire · WASD to dodge · Q switch gun<br>E RPG · P pause · Arrow keys aim</p><button id="touch-fire" disabled aria-label="Fire weapon">Fire</button></div>
+  <section class="overlay" id="menu" aria-label="Start or resume game"><canvas id="fireworks" aria-hidden="true" hidden></canvas><div class="intro">
+   <svg class="shooter-art" viewBox="0 0 200 190" role="img" aria-label="The shooter: a cartoon of Donald Trump in a navy suit and long red tie"><path fill="var(--sleeve)" d="M6 190 16 122Q20 96 60 88l22-8h36l22 8q40 8 44 34l10 68Z"/><path fill="var(--white)" d="M82 80l18 52 18-52Z"/><path fill="var(--lapel)" d="M82 80 62 92l32 66 6-26Zm36 0 20 12-32 66-6-26Z"/><path fill="var(--tie)" d="M94 90h12l-2 10 6 68-10 16-10-16 6-68Z"/><path fill="#c98452" d="M86 66h28v18l-14 9-14-9Z"/><ellipse fill="var(--tan)" cx="70" cy="52" rx="5" ry="8"/><ellipse fill="var(--tan)" cx="130" cy="52" rx="5" ry="8"/><path fill="var(--tan)" d="M71 44q-2-26 29-27 31 1 29 27 3 24-9 33-20 12-40 0-12-9-9-33Z"/><ellipse fill="#fbd3ad" cx="88" cy="49" rx="9" ry="5.5"/><ellipse fill="#fbd3ad" cx="112" cy="49" rx="9" ry="5.5"/><path fill="none" stroke="#1c2233" stroke-width="2.4" stroke-linecap="round" d="M83 50q5-2 10 0m14 0q5-2 10 0"/><path fill="none" stroke="#f8c95a" stroke-width="3.4" stroke-linecap="round" d="M80 41l14 3m12 0 14-3"/><path fill="none" stroke="#c98452" stroke-width="2" stroke-linecap="round" d="M97 52q-3 8 3 9"/><ellipse fill="#c96a5c" cx="100" cy="69" rx="6.5" ry="3.2"/><path fill="none" stroke="#c98452" stroke-width="1.6" stroke-linecap="round" d="M88 74q12 7 24 0"/><path fill="var(--hair)" d="M68 50Q58 22 82 9q30-13 52 6 12 14-2 35 2-16-12-22-24-8-40 2-9 7-12 20Z"/><path fill="#fbd05a" d="M72 36Q86 12 128 24 100 20 84 34q-7 5-12 2Z"/><path fill="var(--hair)" d="M68 46q-4 12 1 22l4-18Zm64 0q4 12-1 22l-4-18Z"/><path fill="#d3222f" d="M128 104h10v6h-10Z"/><path fill="#fff" d="M128 106h10v2h-10Z"/><path fill="#27408f" d="M128 104h4v3h-4Z"/></svg>
+   <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Forty levels. Ten worlds. Reach the White House and win. Blue balls come at you in pairs: SPLITTERS break apart, HAIRY balls take extra hits, STINKY balls leave green fumes, SHITTY balls splatter your visor, SWOLLEN balls throb and grow, and from level 16 the giant BROWN BALLS roll in as a pair. You start with finger guns. Kills upgrade them to dual machine guns firing exploding red balls, then unlock a piercing laser (Q switches). E fires an RPG. Expert adds armour and stops free shield refills after level 5.</p>
    <div class="results" id="results" hidden></div>
+   <div id="victory" hidden><p class="v-score" id="v-score">0</p><p class="v-tier" id="v-tier"></p>
+    <form id="hof-form" autocomplete="off"><label for="hof-name">Put your name in the Hall of Fame</label><input id="hof-name" maxlength="16" placeholder="Your name" spellcheck="false"><button type="submit" class="primary" id="hof-save">Save</button></form>
+    <p id="hof-status" role="status" aria-live="polite"></p><h3>Hall of Fame</h3><ol class="hof-list" id="hof"></ol></div>
    <!-- ==== HTML H ==== -->
    <div class="menu-difficulty" id="menu-difficulty" role="group" aria-label="Difficulty"></div>
    <!-- ==== END HTML H ==== -->
    <div class="overlay-actions"><button class="primary" id="start-run" disabled>Loading…</button><button class="primary" id="resume-run" hidden>Resume run</button><button id="exit-run" hidden>Exit run</button></div>
-   <div class="instructions desktop-instructions"><span><b>Mouse + hold</b>Aim and fire</span><span><b>WASD / arrows</b>Dodge / aim</span><span><b>E / P</b>Pulse / pause</span><span><b>Blue enemies</b>Red ALPHAS are friendly</span></div>
-   <div class="instructions touch-instructions"><span><b>Drag on the arena</b>Aim and fire</span><span><b>Pulse button</b>Clear blue balls</span><span><b>Blue enemies</b>Red ALPHAS are friendly</span></div>
-   <p class="subtle" id="menu-hint">Five shield bars. Two pulse charges. Each red ball costs 150 points.<br>Your best score saves on this device.</p>
-   <!-- In plain words: one line on the start menu that warns about TRAITORS, the red balls that turn into enemies from Level 9. -->
-   <p class="subtle traitor-note" id="traitor-note">TRAITORS start red but are enemies. Shoot them before they turn blue.</p><div id="error" role="alert" hidden></div>
+   <div class="instructions desktop-instructions"><span><b>Mouse + hold</b>Aim and fire</span><span><b>WASD / arrows</b>Dodge / aim</span><span><b>Q / E</b>Switch gun / RPG</span><span><b>P</b>Pause</span></div>
+   <div class="instructions touch-instructions"><span><b>Drag on the arena</b>Aim and fire</span><span><b>RPG button</b>Rocket the swarm</span><span><b>Gun button</b>Switch gun</span></div>
+   <p class="subtle" id="menu-hint">Five shield bars. Two RPG rockets.<br>Your best score saves on this device.</p>
+   <div class="hof-mini" id="hof-mini" hidden><h3>Hall of Fame</h3><ol class="hof-list" id="hof-top"></ol></div>
+   <div id="error" role="alert" hidden></div>
   </div></section>
   <section class="overlay" id="upgrade" aria-label="Choose an upgrade" hidden><div class="upgrade-panel">
    <h2 id="upgrade-title">Level cleared</h2><p>Pick one upgrade before the warp. Press 1, 2 or 3, or tap a card.</p>
@@ -286,15 +313,16 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  //  onPulse  onLevel(wave)  onWarp  onMode(mode,prev)  onQuality(tier): FX tier chosen via settings or debug
  //  onDifficulty(key,prev)  onSplash(x,y,z): a paint droplet reached the visor depth   onWipeStart(side)  onWipeEnd(side,coverageAfter)
  //  (stages, REGION I, listen to onWarp/onLevel/onMode and write the palette and the post pass's uLens/uHaze; they emit nothing)
- //  onPenalty(redBall): an ALPHA was hit and the 150 points were charged   onRunEnd(lines): gameover() (lost or Exit run) is building the
+ //  onRunEnd(lines): gameover() (lost or Exit run) is building the
  //  results; push extra lines onto `lines`   onLevelClear(wave): the quota was met, once, as the upgrade screen or warp starts
- // ---- Core seams for the store, vault, TRAITORS and variant regions (J, K, L). All are outer-scope consts/functions of this IIFE:
+ // ---- Core seams for the store, vault, blue ball family and variant regions (J, K, L). All are outer-scope consts/functions of this IIFE:
  //  STORE_ITEMS: frozen catalogue {id,tab,name,prices,desc}; tier n costs prices[n-1]. loadBank(raw): clamped bank from any value.
  //  record.bank={wallet,vault,goal,owned:{id:tier},equipped,lifetime}, persisted by save(). mods + applyMods(): perks rebuilt from owned.
- //  registerVariant(id,{fire(start,end,target,damage),update(dt),reset()}): rank-5 shots at BETAS/misses go to the equipped variant;
- //   a shot stopped by an ALPHA always flies as a core Recycler ball, so friendly fire stays in core. start/end are shared vectors
+ //  registerVariant(id,{fire(start,end,target,damage),update(dt),reset()}): rank-5 machine-gun shots go to the equipped variant;
+ //   start/end are shared vectors
  //   (start is the reused muzzle point): clone them before keeping them. With Punch-Through, fire() is called once per pierced target.
- //  damageEnemy(e,damage,point,src='child'): hit an `enemies` member only; e.killedBy ('gun'|'recycled'|'child'|'pulse') is set before onKill.
+ //  damageEnemy(e,damage,point,src='child'): hit an `enemies` member only; e.killedBy ('gun'|'recycled'|'child'|'splash'|'laser'|'pulse') is set before onKill.
+ //  The pulse is now the RPG (E): the names pulse/pulses/onPulse/byPulse stay so the listening regions keep working; 'pulse' = an RPG blast kill.
  //  e.custom: the core loop leaves its motion to its region, including the hit flash (e.flash countdown and the hitMaterial/baseMaterial
  //   swap), lunge and contact; the region must do those itself. e.uncounted: off the level clear and "targets left". contactHit(e): core shield hit.
  //  registerSpawner(type,fn(x,y,z,opts)->enemy): debug.spawn(type,...) falls back to it. debug.grant(n), debug.setRank(r), debug.setOwned(o).
@@ -326,7 +354,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   {id:'dense',tab:'Rounds',name:'Dense Rounds',prices:[125,350,800],desc:'+1 damage per tier on ranks 0–4.'},
   {id:'seeker',tab:'Rounds',name:'Seeker Tips',prices:[400],desc:'Hit area +20%.'},
   {id:'plating',tab:'Shields',name:'Shield Plating',prices:[150,450,1000],desc:'+1 starting and max shield bar per tier.'},
-  {id:'pulsecell',tab:'Shields',name:'Pulse Cell',prices:[350],desc:'Start each run with +1 pulse (cap +1).'},
+  {id:'pulsecell',tab:'Shields',name:'RPG Rack',prices:[350],desc:'Start each run with +1 RPG rocket (cap +1).'},
   {id:'recycler',tab:'Red Balls',name:'Recycler',prices:[0],desc:'Max rank recycles BETA balls into red shots.'},
   {id:'fivespread',tab:'Red Balls',name:'Five-Spread',prices:[1500],desc:'Five red balls in a fan; the outer four curve toward BETAS.'},
   {id:'orbiter',tab:'Red Balls',name:'Orbiter',prices:[2250],desc:'A big red ball whose three orbiters chase nearby enemies on impact.'},
@@ -342,21 +370,28 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const known=typeof b.goal==='string'&&STORE_ITEMS.some(it=>it.id===b.goal);
   return {wallet:bankInt(b.wallet),vault:bankInt(b.vault),goal:known?b.goal:null,owned,equipped:typeof b.equipped==='string'&&owned[b.equipped]&&STORE_ITEMS.some(it=>it.id===b.equipped&&it.tab==='Red Balls')?b.equipped:'recycler',lifetime:bankInt(b.lifetime)};
  }
- let record={best:0,sound:true,soundChosen:false,difficulty:'intermediate',bestBy:{},won:{},bank:loadBank(null)};
- try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){record.bank=loadBank(r.bank);if(r.won&&typeof r.won==='object')for(const k of DIFF_KEYS)record.won[k]=r.won[k]===true;record.best=Number.isFinite(r.best)&&r.best>=0?Math.floor(r.best):0;record.soundChosen=r.soundChosen===true;record.sound=record.soundChosen?r.sound===true:true;
+ // Hall of Fame: campaign winners only, the best BOARD_MAX by score, saved in the record. Names are cleaned plain text, only ever shown with textContent.
+ const BOARD_MAX=10,NAME_MAX=16;
+ const cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,NAME_MAX);
+ function loadBoard(raw){
+  return (Array.isArray(raw)?raw:[]).filter(x=>x&&typeof x==='object').map(x=>({name:cleanName(x.name)||'Anonymous',score:bankInt(x.score),difficulty:DIFF[x.difficulty]?x.difficulty:'intermediate',date:typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:''}))
+   .sort((a,b)=>b.score-a.score).slice(0,BOARD_MAX);
+ }
+ let record={best:0,sound:true,soundChosen:false,difficulty:'intermediate',bestBy:{},won:{},god:null,board:[],lastName:'',bank:loadBank(null)}; // god: the real purchases set aside while the secret all-items switch is on
+ try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){record.bank=loadBank(r.bank);record.board=loadBoard(r.board);record.lastName=cleanName(r.lastName);if(r.god&&typeof r.god==='object'){const g=loadBank(r.god);record.god={owned:g.owned,equipped:g.equipped};}if(r.won&&typeof r.won==='object')for(const k of DIFF_KEYS)record.won[k]=r.won[k]===true;record.best=Number.isFinite(r.best)&&r.best>=0?Math.floor(r.best):0;record.soundChosen=r.soundChosen===true;record.sound=record.soundChosen?r.sound===true:true;
   record.difficulty=DIFF[r.difficulty]?r.difficulty:'intermediate';if(r.bestBy&&typeof r.bestBy==='object')for(const k of DIFF_KEYS){const v=Number(r.bestBy[k]);if(Number.isFinite(v)&&v>=0)record.bestBy[k]=Math.floor(v);}}}catch{}
  const CAMPAIGN_LEVELS=40;
  const WARP_TIME=3.4,SHARDS=720,FIREBALLS=12,INNER_STARS=800,TUBE_RADIUS=30;
  const freshPerks=()=>({rate:0,damage:0,bore:0,shield:0,pulse:0,pierce:0,combo:0});
- const state={mode:'ready',wave:1,won:false,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,penalties:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks(),visor:0,pixelRatio:1};
- const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[],onPenalty:[],onRunEnd:[],onLevelClear:[]};
+ const state={mode:'ready',wave:1,won:false,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks(),visor:0,pixelRatio:1,gun:'mg'};
+ const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[],onRunEnd:[],onLevelClear:[]};
  // A hook that throws is reported once and skipped, so one feature's bug cannot stop the frame loop.
  const on=(n,f)=>{hooks[n].push(f);return f;},emit=(n,a,b,c)=>{const l=hooks[n];for(let i=0;i<l.length;i++){try{l[i](a,b,c);}catch(err){if(!l[i].failed){l[i].failed=true;console.error('hook '+n+' failed:',err);}}}};
  let timeScale=1,timeScaleHold=0; // hit-stop: frame() multiplies dt by timeScale; hold is seconds remaining
  const rig={yaw:0,pitch:0,roll:0,kick:0,fovPunch:0,bodyX:0,bodyY:0,lookMode:'reticle',offset:null,jitter:true}; // bodyX/Y follow the gameplay position for rendering only
  const perf={frames:0,ms:0,worst:0,last:new Float32Array(120),cursor:0};
  let compressor,debugApi=null; // compressor is exposed so an audio region can insert a filter before it; debugApi is filled by REGION G
- const weaponNames=['Standard','Rapid Fire','Heavy Rounds','Overdrive','Impact Core','Red Ball Recycler'];
+ const weaponNames=['Finger Guns','Dual Machine Guns','Heavy Machine Guns','Overdrive Machine Guns','Impact Machine Guns','Red Ball Recycler'];
  // Store modifiers, rebuilt from record.bank.owned at each run start and after each purchase. All-zero tiers give exactly the base game.
  const mods={cooldown:1,damage:0,hitArea:1,killsPerRank:25,shield:0,pulses:0};
  function applyMods(){const o=record.bank.owned,t=id=>o[id]||0;
@@ -384,15 +419,15 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   {id:'rate',name:'Hair Trigger',max:3,desc:'Fire 20% faster.'},
   {id:'damage',name:'Hollow Points',max:3,desc:'+1 damage on every shot.'},
   {id:'bore',name:'Wide Bore',max:3,desc:'Hit area 25% larger.'},
-  {id:'pierce',name:'Punch-Through',max:2,desc:'Shots pass through one more BETA. ALPHAS still stop them.'},
+  {id:'pierce',name:'Punch-Through',max:2,desc:'Shots pass through one more ball.'},
   {id:'shield',name:'Shield Cell',max:3,desc:'+1 max shield bar and +1 shield now.'},
-  {id:'pulse',name:'Pulse Capacitor',max:2,desc:'+1 pulse now and +1 pulse capacity.'},
+  {id:'pulse',name:'Rocket Rack',max:2,desc:'+1 RPG rocket now and +1 rocket capacity.'},
   {id:'combo',name:'Long Fuse',max:2,desc:'Combo lasts 1 second longer between kills.'}];
  let ready=false,renderer,scene,camera,tubeUniforms,streaks,streakPositions,innerStars,outerLayers=[],nebulae=[],particlePoints,particlePositions,particleColors;
  let shotMaterial,shotGlow;
- let geometry,blueMaterial,redMaterial,ballWireMaterial,blueGlow,redGlow,hitMaterial,hairGeometry,hairMaterial,ringGeometry,pulseMaterial,hands=[],boltGeometry,boltMaterial,glowTexture,zigMaterial,seamGeometry,seamMaterial,upgradeOffers=[];
+ let geometry,blueMaterial,ballWireMaterial,blueGlow,hitMaterial,hairGeometry,hairMaterial,ringGeometry,pulseMaterial,hands=[],boltGeometry,boltMaterial,glowTexture,zigMaterial,seamGeometry,seamMaterial,upgradeOffers=[];
  let shardMesh,fireballs=[],shockwaves=[],flashLight,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
- let enemies=[],redBalls=[],bolts=[],pulses=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,redBallIn=0,intermission=0,warp=0,warpSounded=false;
+ let enemies=[],bolts=[],pulses=[],rockets=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,intermission=0,warp=0,warpSounded=false;
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
  let arenaX=0,arenaY=0,lastShield=-1,lastVignette='',particlesLive=false,starTravel=0;
  let lastTime=0,particleCursor=0,lastHud='',lastSoundShot=-10,initialBest=record.best,shake=0,bank=0,strafe=0,handX=.78,baseFov=76;
@@ -447,6 +482,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
     noise(t,'highpass',3600,1800,.6,.4,.001,.16,out);noise(t+.07,'lowpass',950,70,.5,.5,.06,1.15*k,boom);}
    else if(kind==='hit'){tone(t,'triangle',1550,720,.28,.002,.14,out);noise(t,'highpass',4200,3000,.7,.22,.001,.05,out);}
    else if(kind==='damage'){tone(t,'sawtooth',150,42,.6,.003,.42,boom);noise(t,'lowpass',1600,180,.6,.55,.002,.32,boom);}
+   else if(kind==='pop'){tone(t,'sine',230,55,.3,.004,.28,out);noise(t+.04,'highpass',6500,3200,.5,.22,.002,.45,out);}
+   else if(kind==='mg'){noise(t,'bandpass',2300,650,.9,.5,.001,.05,out);tone(t,'square',190,60,.22,.002,.06,boom);}
+   else if(kind==='zap'){tone(t,'sawtooth',2400,320,.2,.002,.15,out);tone(t,'sine',1250,880,.16,.002,.12,out);}
+   else if(kind==='rpg'){noise(t,'bandpass',500,2600,1.2,.6,.01,.5,out);tone(t,'sawtooth',95,40,.4,.005,.35,boom);}
    else if(kind==='pulse'){tone(t,'sine',64,28,.95,.005,.75,boom);noise(t,'bandpass',260,3200,1,.5,.01,.7,out);}
    else if(kind==='warp'){noise(t,'bandpass',220,4200,1.3,.42,.7,.9,out);noise(t+1.5,'bandpass',4200,180,1.3,.32,.05,1.5,out);tone(t,'sine',70,560,.2,.6,1.2,out);}
    else if(kind==='nooo'){voice(t,330,128,1.25,[[620,430,6,1.7],[1050,760,8,2.3],[2550,2400,8,.8]],.7,.06,out);}
@@ -457,17 +496,18 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
  function notify(text,seconds=1.6){$('notice').textContent=text;$('notice').hidden=false;noticeTime=seconds;}
  function clearInput(){pointerFiring=false;keyFiring=false;touchFiring=false;keys.clear();}
- function setAim(x,y){aim.x=Math.max(2,Math.min(width-2,x));aim.y=Math.max(2,Math.min(height-2,y));$('reticle').style.transform=`translate3d(${aim.x-18}px,${aim.y-18}px,0)`;}
+ function setAim(x,y){aim.x=Math.max(2,Math.min(width-2,x));aim.y=Math.max(2,Math.min(height-2,y));$('reticle').style.transform=`translate3d(${aim.x-24}px,${aim.y-24}px,0)`;}
  const hudVariant={id:null,name:'Recycler'}; // cached display name of the equipped Blue Ball for the weapon line
  function hud(){
-  const live=liveEnemies(),counted=countedEnemies(),signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.penalties,state.shots,state.hits,state.pulses,state.maxShield,state.mode,enemies.length,live,counted,enemiesSpawned,intermission>0,record.sound,record.difficulty].join('/');
+  const live=liveEnemies(),counted=countedEnemies(),signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.shots,state.hits,state.pulses,state.gun,state.maxShield,state.mode,enemies.length,live,counted,enemiesSpawned,intermission>0,record.sound,record.difficulty].join('/');
   if(signature===lastHud)return;lastHud=signature;
   $('score').textContent=state.score.toLocaleString();$('best').textContent=Math.max(record.bestBy[record.difficulty]||0,state.score).toLocaleString();$('wave').textContent='Level '+state.wave+'/40 · '+diff().label;
   $('remaining').textContent=state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,counted+quota-enemiesSpawned)} targets left`;
   // In plain words: at the best gun level, the weapon line names the red ball you picked in the Store (Recycler if you picked none).
   // The name is looked up only when the equipped id changes (hud() itself redraws on every score/kill change).
   const rank=weaponRank();if(hudVariant.id!==record.bank.equipped){const it=STORE_ITEMS.find(i=>i.id===record.bank.equipped&&(i.id==='recycler'||variants[i.id]));hudVariant.id=record.bank.equipped;hudVariant.name=it?it.name:'Recycler';}
-  $('weapon-rank').textContent=rank===5?`Weapon MAX · ${hudVariant.name} · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()} · ${mods.killsPerRank-state.kills%mods.killsPerRank} kills to upgrade`;
+  const toGo=rank<5?` · ${mods.killsPerRank-state.kills%mods.killsPerRank} kills to upgrade`:'';
+  $('weapon-rank').textContent=(laserOn()?`Weapon ${rank===5?'MAX':rank} · Laser (pierces) · Power ${laserDamage()}`:rank===5?`Weapon MAX · ${hudVariant.name} · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()}`)+toGo;
   const shieldKey=state.shield+'/'+state.maxShield;
   if(shieldKey!==lastShield){lastShield=shieldKey;$('shield').replaceChildren();for(let i=0;i<state.maxShield;i++){const p=document.createElement('span');p.className='shield-cell'+(i>=state.shield?' empty':'');$('shield').appendChild(p);}
    $('shield').setAttribute('aria-label',`${state.shield} of ${state.maxShield} shield`);}
@@ -475,13 +515,13 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   arc.hidden=state.mode!=='playing'&&state.mode!=='paused';
   if(arc.dataset.key!==shieldKey){arc.dataset.key=shieldKey;arc.replaceChildren();for(let i=0;i<state.maxShield;i++){const el=document.createElement('i');el.className=(i>=5?'extra ':'')+(i>=state.shield?'empty':'');arc.appendChild(el);}}
   $('combo').textContent='×'+state.combo;
-  $('combat-stats').textContent=`${state.kills} BETA balls destroyed · ALPHA penalties: ${state.penalties}${state.shots?' · '+Math.round(state.hits/state.shots*100)+'% accuracy':''}`;
-  $('pulse').textContent='Pulse · '+state.pulses;$('pulse').disabled=state.mode!=='playing'||state.pulses<=0||!live;
+  $('combat-stats').textContent=`${state.kills} balls destroyed${state.shots?' · '+Math.round(state.hits/state.shots*100)+'% accuracy':''}`;
+  $('gun').textContent=laserOn()?'Laser':rank<1?'Fingers':'Guns';$('gun').disabled=state.mode!=='playing'||rank<LASER_RANK;
+  $('pulse').textContent='RPG · '+state.pulses;$('pulse').disabled=state.mode!=='playing'||state.pulses<=0||!live;
   $('pause').disabled=state.mode!=='playing';$('touch-fire').disabled=state.mode!=='playing';
   $('sound').textContent=record.sound?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(record.sound));
  }
  function removeEnemy(e){scene.remove(e.mesh);e.label.remove();const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);if(e.group){const gi=e.group.members.indexOf(e);if(gi>=0)e.group.members.splice(gi,1);}}
- function removeRedBall(c){scene.remove(c.sprite);c.label.remove();const i=redBalls.indexOf(c);if(i>=0)redBalls.splice(i,1);}
  function burst(position,color,count=25,force=1,life=.5){
   const c=colorOf(color);
   for(let i=0;i<count;i++){const n=particleCursor++%particleCount,k=n*3;particleLife[n]=life+Math.random()*.4;particleGrav[n]=0;particleVisor[n]=0;
@@ -524,7 +564,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   // Pulse kills score a flat 50 each and leave the combo alone, so a pulse is an emergency button, not a score farm.
   if(byPulse)state.score+=50;
   else{state.combo=state.elapsed-lastKill<comboWindow()?Math.min(5,state.combo+1):1;lastKill=state.elapsed;state.score+=e.points*state.combo;}
-  const oldRank=weaponRank();state.kills++;if(weaponRank()>oldRank){notify('WEAPON UPGRADE · '+weaponNames[weaponRank()],2.4);sound('wave');}
+  const oldRank=weaponRank();state.kills++;if(weaponRank()>oldRank){notify('WEAPON UPGRADE · '+weaponNames[weaponRank()]+(weaponRank()===LASER_RANK?' · LASER UNLOCKED (Q)':''),2.4);sound('wave');}
   if(state.score>(record.bestBy[record.difficulty]||0)){record.bestBy[record.difficulty]=state.score;record.best=Math.max(record.best,state.score);save();}
   const pos=e.mesh.position.clone(),split=e.type==='splitter'&&!byPulse&&pos.z<-12;
   // BETA balls are full of white paint: the shrapnel is paint-coloured (the splash itself is REGION H's).
@@ -539,71 +579,115 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(!enemies.includes(target)||target.resolved)return;
   target.hitBy=src;target.hp-=damage;hitFlash=.13;target.flash=.1;burst(point,token('white'),7);emit('onHit',target,point,damage);
   if(target.hp<=0)destroy(target);else sound('hit',0,panOf(point));
+  // Every aimed red ball bursts on impact (machine-gun ranks, the Recycler and the variants' primary balls); splash and laser hits never chain.
+  if(src==='gun'||src==='recycled')splash(point,target,damage,weaponRank());
  }
  // The variants' hit path for their child balls. Only members of `enemies` can take it, so a red ball can never be hit this way.
  function damageEnemy(e,damage,point,src='child'){if(!enemies.includes(e)||e.resolved||state.mode!=='playing')return false;applyHit(e,point||e.mesh.position,damage,src);return true;}
- function bolt(start,end,target=null,damage=0,red=false){
-  const rank=weaponRank(),v=rank===5&&!red?equippedVariant():null;
+ function bolt(start,end,target=null,damage=0){
+  const rank=weaponRank(),v=rank===5?equippedVariant():null;
   if(v&&!v.failed){try{v.fire(start,end,target,damage);}catch(err){v.failed=true;console.error('variant fire failed:',err);}if(!v.failed)return;}
-  const size=[.16,.18,.26,.30,.38,.46][rank],mesh=new THREE.Mesh(geometry,shotMaterial);
+  const size=[.16,.2,.26,.30,.38,.46][rank],mesh=new THREE.Mesh(geometry,shotMaterial);
   mesh.scale.setScalar(size);const glow=new THREE.Sprite(shotGlow);glow.scale.setScalar(3.5);mesh.add(glow);
   if(rank>=3){const trail=new THREE.Mesh(boltGeometry,shotMaterial);trail.scale.set(.23,4+rank,.23);trail.rotation.x=Math.PI/2;trail.position.z=2;mesh.add(trail);}
   mesh.position.copy(start);scene.add(mesh);const duration=Math.max(.08,start.distanceTo(end)/(260+rank*24));
-  bolts.push({mesh,size,rank,life:duration,max:duration,start:start.clone(),end:end.clone(),recycled:true,target,damage,red,src:rank===5?'recycled':'gun'});
+  bolts.push({mesh,size,rank,life:duration,max:duration,start:start.clone(),end:end.clone(),recycled:true,target,damage,src:rank===5?'recycled':'gun'});
  }
- // A Recycler ball has reached its target: deal its damage now, or charge the friendly-fire penalty.
+ // Weapons. Ranks 0-5 come from kills. Rank 0 is finger guns. From rank 1 each hand holds a machine gun and they alternate, firing red
+ // balls that burst on impact: everything within the splash radius takes SPLASH_SHARE of the hit. From LASER_RANK, Q switches to a laser
+ // that fires slower but hits every ball on the line at once (no pierce limit). E fires an RPG at the ball under the reticle.
+ // In plain words: you start with finger guns. Kill enough balls and you get a machine gun in each hand whose red balls explode and hurt
+ // the balls around the one you hit. A bit later you can switch to a laser that cuts through a whole line of balls. E launches a rocket.
+ const LASER_RANK=2,LASER_COOLDOWN=1.7,LASER_SHARE=.8,SPLASH_SHARE=.4,RPG_RADIUS=13,RPG_SPEED=95;
+ const laserOn=()=>state.gun==='laser'&&weaponRank()>=LASER_RANK;
+ const laserDamage=()=>Math.max(1,Math.round(weaponDamage()*LASER_SHARE));
+ const splashRadius=rank=>rank<1?0:1.6+rank*.35;
+ function switchGun(){
+  if(state.mode!=='playing')return;
+  if(weaponRank()<LASER_RANK){notify(`Laser unlocks at weapon rank ${LASER_RANK}`,1.2);return;}
+  state.gun=state.gun==='laser'?'mg':'laser';notify(state.gun==='laser'?'LASER · pierces every ball in line':'MACHINE GUNS · exploding red balls',1.2);sound('wave');hud();
+ }
+ // A red ball has reached its target: deal its damage now (applyHit adds the machine-gun splash).
  function landRecycled(b){
   if(!b.target||state.mode!=='playing')return;
-  if(b.red){if(redBalls.includes(b.target))penalizeRedBall(b.target);}
-  else {applyHit(b.target,b.end,b.damage,b.src||'recycled');if(b.rank>=4){const w=shockwaves[shockCursor++%FIREBALLS];w.mesh.position.copy(b.end);w.mesh.lookAt(camera.position);w.mesh.material.color.set('#ff8870');w.life=w.max=.3;w.size=3+b.rank;w.mesh.visible=true;}}
+  applyHit(b.target,b.end,b.damage,b.src||'recycled');
  }
- function fire(){
-  const rank=weaponRank(),cooldown=weaponCooldown(rank);
-  if(!ready||state.mode!=='playing'||state.elapsed-lastShot<cooldown)return;
-  const side=state.shots%2?1:-1,hand=hands[side>0?1:0],bore=1+state.perks.bore*.25;
-  lastShot=state.elapsed;state.shots++;aimVector.set(aim.x/width*2-1,1-aim.y/height*2);
-  // Aim from the interpolated eye, then restore the body before any gameplay or hooks read it.
+ function splash(point,skip,damage,rank){
+  const r=splashRadius(rank);if(!r)return;const d=Math.max(.5,damage*SPLASH_SHARE);
+  // Backwards: a kill splices `enemies`, and splitter shards are appended past the start index.
+  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(!e||e===skip||e.resolved)continue;if(e.mesh.position.distanceTo(point)-e.radius<r)applyHit(e,point,d,'splash');}
+  const w=shockwaves[shockCursor++%FIREBALLS];w.mesh.position.copy(point);w.mesh.lookAt(camera.position);w.mesh.material.color.set('#ff8870');w.life=w.max=.3;w.size=r*1.6;w.mesh.visible=true;
+ }
+ let beamAxis=null,beamDir=null;
+ function beam(start,end){
+  if(!beamAxis){beamAxis=new THREE.Vector3(0,1,0);beamDir=new THREE.Vector3();}
+  const len=start.distanceTo(end),mesh=new THREE.Mesh(boltGeometry,boltMaterial);
+  mesh.position.copy(start).lerp(end,.5);beamDir.subVectors(end,start).normalize();mesh.quaternion.setFromUnitVectors(beamAxis,beamDir);mesh.scale.set(.09,len,.09);
+  scene.add(mesh);bolts.push({mesh,size:.09,rank:weaponRank(),life:.13,max:.13,recycled:false,src:'laser'});
+ }
+ // The ray through the reticle, cast from the interpolated eye; the body position is restored before any gameplay or hooks read it.
+ function aimRay(){
+  aimVector.set(aim.x/width*2-1,1-aim.y/height*2);
   const bodyX=camera.position.x,bodyY=camera.position.y;camera.position.x=rig.bodyX;camera.position.y=rig.bodyY;
   camera.updateMatrixWorld();raycaster.setFromCamera(aimVector,camera);camera.position.x=bodyX;camera.position.y=bodyY;camera.updateMatrixWorld();
-  const hits=[];let redHit=null,redDistance=Infinity;
-  // Seeker Tips (mods.hitArea) widens BETA hitboxes only; ALPHAS keep theirs, so the upgrade never adds friendly fire.
+ }
+ function fire(){
+  const rank=weaponRank(),laser=laserOn(),cooldown=weaponCooldown(rank)*(laser?LASER_COOLDOWN:1);
+  if(!ready||state.mode!=='playing'||state.elapsed-lastShot<cooldown)return;
+  const side=state.shots%2?1:-1,hand=hands[side>0?1:0],bore=1+state.perks.bore*.25;
+  lastShot=state.elapsed;state.shots++;aimRay();
+  const hits=[];
+  // Seeker Tips (mods.hitArea) widens every hitbox.
   for(const e of enemies){if(e.resolved)continue;sphere.center.copy(e.mesh.position);sphere.radius=e.radius*(coarse.matches?1.7:rank>=4?1.5:1.18)*bore*mods.hitArea;
    const p=raycaster.ray.intersectSphere(sphere,impact);if(p)hits.push({e,d:p.distanceTo(raycaster.ray.origin),point:p.clone()});
   }
-  // Floaters get a tight hitbox, but anything in front of a node still takes the shot.
-  for(const c of redBalls){sphere.center.copy(c.sprite.position);sphere.radius=c.size*(coarse.matches?1.35:1.1);
-   const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(raycaster.ray.origin);if(d<redDistance){redDistance=d;redHit={c,point:p.clone()};}}
-  }
-  // Punch-Through: the shot keeps going through up to 1+pierce BETAs, but an ALPHA in the way stops it.
-  hits.sort((a,b)=>a.d-b.d);const targets=hits.filter(h=>h.d<redDistance).slice(0,1+state.perks.pierce);
-  const stoppedByRed=redHit&&targets.length<1+state.perks.pierce;
+  // Punch-Through: a red ball keeps going through up to 1+pierce balls. The laser hits every ball on the line.
+  hits.sort((a,b)=>a.d-b.d);const targets=laser?hits:hits.slice(0,1+state.perks.pierce);
   hand.recoil=1;hand.flash=1;emit('onShot',side,hand);hand.muzzle.getWorldPosition(muzzlePoint);
-  if(state.elapsed-lastSoundShot>.12){lastSoundShot=state.elapsed;sound('pew',side);}
-  const damage=weaponDamage();
+  if(state.elapsed-lastSoundShot>(rank?.07:.12)){lastSoundShot=state.elapsed;sound(laser?'zap':rank?'mg':'pew',side);}
   if(targets.length)state.hits++;
-  for(const h of targets)bolt(muzzlePoint,h.point,h.e,damage);
-  if(stoppedByRed)bolt(muzzlePoint,redHit.point,redHit.c,0,true);
-  if(!targets.length&&!stoppedByRed){raycaster.ray.at(150,tmp);bolt(muzzlePoint,tmp.clone());}
+  if(laser){raycaster.ray.at(targets.length?targets[targets.length-1].d+6:160,tmp);beam(muzzlePoint,tmp);const d=laserDamage();for(const h of targets)applyHit(h.e,h.point,d,'laser');}
+  else{const damage=weaponDamage();for(const h of targets)bolt(muzzlePoint,h.point,h.e,damage);if(!targets.length){raycaster.ray.at(150,tmp);bolt(muzzlePoint,tmp.clone());}}
   hud();
  }
- function penalizeRedBall(c){
-  if(!redBalls.includes(c))return;
-  state.score=Math.max(0,state.score-150);state.penalties++;state.combo=1;lastKill=-10;
-  burst(c.sprite.position,token('ball-red'),42,1.1,.65);if(!reduced.matches)shake=Math.max(shake,.42);
-  sound('damage',0,panOf(c.sprite.position));notify('FRIENDLY FIRE · −150 points',1.2);removeRedBall(c);emit('onPenalty',c);hud();
- }
+ // E: the RPG. A rocket leaves the right hand for the first ball under the reticle (or 120 units out) and follows it; on arrival every
+ // ball within RPG_RADIUS of the blast is destroyed at the old pulse value. It replaced the screen-wide pulse, so it must be aimed.
  function pulse(){
-  if(state.mode!=='playing'||state.pulses<=0||!liveEnemies())return;
-  state.pulses--;emit('onPulse');for(const e of [...enemies])destroy(e,true);
-  if(!reduced.matches){const mesh=new THREE.Mesh(ringGeometry,pulseMaterial);mesh.position.copy(camera.position);mesh.position.z-=5;mesh.scale.setScalar(.3);scene.add(mesh);pulses.push({mesh,life:.65});}
-  notify('Pulse discharged');sound('pulse');sound('boom',true);hud();
+  if(!ready||state.mode!=='playing'||state.pulses<=0||!liveEnemies())return;
+  state.pulses--;aimRay();let best=null,bd=Infinity;
+  for(const e of enemies){if(e.resolved)continue;sphere.center.copy(e.mesh.position);sphere.radius=e.radius*1.6;const p=raycaster.ray.intersectSphere(sphere,impact);if(p){const d=p.distanceTo(raycaster.ray.origin);if(d<bd){bd=d;best=e;}}}
+  const hand=hands[1];hand.recoil=1.6;hand.flash=1;hand.muzzle.getWorldPosition(muzzlePoint);
+  const end=best?best.mesh.position.clone():raycaster.ray.at(120,new THREE.Vector3()),mesh=makeRocket(),dur=Math.max(.15,muzzlePoint.distanceTo(end)/RPG_SPEED);
+  mesh.position.copy(muzzlePoint);mesh.lookAt(end);scene.add(mesh);
+  rockets.push({mesh,start:muzzlePoint.clone(),end,target:best,life:dur,max:dur,smoke:0});
+  notify('RPG away!',.8);sound('rpg');hud();
+ }
+ let rocketParts=null;
+ function makeRocket(){
+  if(!rocketParts)rocketParts={body:new THREE.CylinderGeometry(.13,.13,1.1,12),tip:new THREE.ConeGeometry(.13,.4,12),fin:new THREE.BoxGeometry(.5,.03,.25),
+   metal:new THREE.MeshStandardMaterial({color:'#4b5a3a',metalness:.4,roughness:.5}),red:new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.4}),
+   flame:new THREE.SpriteMaterial({map:glowTexture,color:token('fire'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})};
+  const P=rocketParts,g=new THREE.Group(),body=new THREE.Mesh(P.body,P.metal),tip=new THREE.Mesh(P.tip,P.red),fin=new THREE.Mesh(P.fin,P.metal),fin2=new THREE.Mesh(P.fin,P.metal),flame=new THREE.Sprite(P.flame);
+  // lookAt points +z at the target, so the rocket is built along +z: tip forward, fins and flame at the back.
+  body.rotation.x=tip.rotation.x=Math.PI/2;tip.position.z=.75;fin.position.z=fin2.position.z=-.45;fin2.rotation.z=Math.PI/2;flame.position.z=-.75;flame.scale.setScalar(1.3);
+  g.add(body,tip,fin,fin2,flame);return g;
+ }
+ function detonate(point){
+  emit('onPulse');
+  for(const e of [...enemies])if(!e.resolved&&enemies.includes(e)&&e.mesh.position.distanceTo(point)-e.radius<RPG_RADIUS)destroy(e,true);
+  explode(point,token('fire'),true);
+  for(let i=0;i<3;i++){tmp.set(point.x+(Math.random()-.5)*9,point.y+(Math.random()-.5)*6,point.z+(Math.random()-.5)*9);explode(tmp,token('ember'),true,true);}
+  if(!reduced.matches){const mesh=new THREE.Mesh(ringGeometry,pulseMaterial);mesh.position.copy(point);mesh.lookAt(camera.position);mesh.scale.setScalar(.6);scene.add(mesh);pulses.push({mesh,life:.65,still:true});}
+  sound('pulse');hud();
  }
 
- const LABELS={beta:'BETA',hairy:'HAIRY BLUE BALLS',splitter:'SPLITTER',shard:'BETA',big:'BIG BLUE BALL'};
- // type: beta | hairy | splitter | big | shard (a splitter's child). opts.x/y/z place a shard; counted:false keeps it off the level quota.
+ const LABELS={beta:'BETA',hairy:'HAIRY BLUE BALLS',splitter:'SPLITTER',shard:'BETA',big:'BIG BLUE BALL',stinky:'STINKY BALLS',shitty:'SHITTY BALLS',swollen:'SWOLLEN BALLS',brown:'BROWN BALLS'};
+ // Fixed-size types; the family (stinky, shitty, swollen, brown) is dressed and animated by REGION K. BROWN BALLS are the biggest in the game.
+ const SIZED={big:{radius:3.7,points:600},stinky:{radius:1.3,points:220},shitty:{radius:1.25,points:220},swollen:{radius:1.15,points:320},brown:{radius:5.6,points:1000}};
+ // type: beta | hairy | splitter | big | shard (a splitter's child) | stinky | shitty | swollen | brown. opts.x/y/z place a shard; counted:false keeps it off the level quota.
  function spawnBlueBall(preview=false,group=null,offsetX=0,offsetY=0,type='beta',opts={}){
   const sizes=[{radius:.78,points:160},{radius:1.22,points:100},{radius:1.85,points:260}];
-  const size=type==='big'?{radius:3.7,points:600}:type==='hairy'?sizes[1+Math.floor(Math.random()*2)]:type==='splitter'?{radius:1.5,points:220}:type==='shard'?{radius:.66,points:120}:sizes[Math.floor(Math.random()*sizes.length)];
+  const size=SIZED[type]?SIZED[type]:type==='hairy'?sizes[1+Math.floor(Math.random()*2)]:type==='splitter'?{radius:1.5,points:220}:type==='shard'?{radius:.66,points:120}:sizes[Math.floor(Math.random()*sizes.length)];
   const color=token(type==='splitter'?'gold':'ball-blue'),radius=size.radius*(preview?1:1+Math.min(.16,(state.wave-1)*.015));
   const baseMaterial=blueMaterial;
   const mesh=new THREE.Mesh(geometry,baseMaterial);mesh.scale.setScalar(radius);
@@ -611,6 +695,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(radius*3.1);mesh.add(glow);
   let maxHp=radius>1.65?2:1,points=size.points;
   if(type==='big'){maxHp=6+Math.floor(state.wave/4);}
+  else if(type==='brown'){maxHp=10+Math.floor(state.wave/3);}
+  else if(type==='stinky'||type==='shitty'){maxHp=2+Math.floor(state.wave/12);}
+  else if(type==='swollen'){maxHp=3+Math.floor(state.wave/8);}
   else if(type==='hairy'){
    maxHp=hairyHp();
    // Pay for the extra hits: points scale with HP, so a hairy ball is worth chasing.
@@ -624,8 +711,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   else mesh.position.set(Math.cos(angle)*spread+offsetX,Math.sin(angle)*spread*.62+offsetY,preview?-32-Math.random()*50:-115-Math.random()*20);
   mesh.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(mesh);
   const kind=group?'BETAS':LABELS[type];
-  const label=document.createElement('span');label.className='node-label'+(type==='hairy'?' hairy-ball':type==='splitter'?' splitter':type==='big'?' big-ball':'');label.textContent=kind;$('labels').appendChild(label);
-  const e={mesh,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(diff().top,13+state.wave*2.2)*(type==='big'?.7:1)*diff().speed,flash:0,phase:Math.random()*6.28,weave:0};
+  const label=document.createElement('span');label.className='node-label'+(type==='hairy'?' hairy-ball':type==='splitter'?' splitter':type==='big'?' big-ball':SIZED[type]?' family-'+type:'');label.textContent=kind;$('labels').appendChild(label);
+  const e={mesh,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(diff().top,13+state.wave*2.2)*(type==='big'?.7:type==='brown'?.5:1)*diff().speed,flash:0,phase:Math.random()*6.28,weave:0};
   enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();emit('onSpawn',e);return e;
  }
  function spawn(preview=false){spawnBlueBall(preview);}
@@ -634,35 +721,29 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  let pendingSpawn=null;
  function pickSpawn(){
   const w=state.wave,cluster=false;let type='beta';
-  const hairy=w>=5?Math.min(.28,.06+(w-5)*.004):0,split=w>=3?Math.min(.22,.08+(w-3)*.01):0,big=w>=6?diff().big*(record.difficulty==='expert'?.5+.5*Math.min(1,(w-5)/35):Math.min(1,(w-5)/35)):0,r=Math.random();
-  type=r<big?'big':r<big+hairy?'hairy':r<big+hairy+split?'splitter':'beta';
+  const hairy=w>=5?Math.min(.28,.06+(w-5)*.004):0,split=w>=3?Math.min(.22,.08+(w-3)*.01):0,big=w>=6?diff().big*(record.difficulty==='expert'?.5+.5*Math.min(1,(w-5)/35):Math.min(1,(w-5)/35)):0;
+  // The family unlocks one by one: STINKY at 4, SHITTY at 7, SWOLLEN at 11, the BROWN pair at 16. Odds are scaled down if they would crowd out BETAS.
+  const odds=[['big',big],['brown',w>=16?.04+.04*Math.min(1,(w-16)/24):0],['hairy',hairy],['splitter',split],['stinky',w>=4?Math.min(.14,.06+(w-4)*.004):0],['shitty',w>=7?Math.min(.14,.06+(w-7)*.004):0],['swollen',w>=11?Math.min(.12,.05+(w-11)*.003):0]];
+  const sum=odds.reduce((s,o)=>s+o[1],0),k=sum>.8?.8/sum:1;let r=Math.random();
+  for(const [t,p] of odds){if(r<p*k){type=t;break;}r-=p*k;}
   return {type,cluster,angle:Math.random()*Math.PI*2};
  }
  function spawnNext(){
   const p=pendingSpawn||pickSpawn();pendingSpawn=null;
-  // In plain words: a pair shares a starting depth and approach; huge balls need the lane to themselves.
-  const depth=-115-Math.random()*20,spread=22,cx=Math.cos(p.angle)*spread,cy=Math.sin(p.angle)*spread*.62,count=p.type==='big'?1:Math.min(2,quota-enemiesSpawned);
-  for(let i=0;i<count;i++){const e=spawnBlueBall(false,null,0,0,p.type,{x:cx+(i-(count-1)/2)*4.5,y:cy,z:depth});e.laneOffset=count===2?(i?1:-1)*(record.difficulty==='expert'?1.35:.35):0;e.targetX=camera.position.x+e.laneOffset;}
+  // In plain words: a pair shares a starting depth and approach; huge balls need the lane to themselves. BROWN BALLS always come as a pair,
+  // side by side and nearly touching, and they straddle you: move off-centre and only one of them can hit.
+  const depth=-115-Math.random()*20,spread=22,cx=Math.cos(p.angle)*spread,cy=Math.sin(p.angle)*spread*.62,brown=p.type==='brown',count=p.type==='big'?1:brown?2:Math.min(2,quota-enemiesSpawned),gap=brown?11.8:4.5;
+  for(let i=0;i<count;i++){const e=spawnBlueBall(false,null,0,0,p.type,{x:cx+(i-(count-1)/2)*gap,y:cy,z:depth});e.laneOffset=count===2?(i?1:-1)*(brown?4.4:record.difficulty==='expert'?1.35:.35):0;e.targetX=camera.position.x+e.laneOffset;}
   spawnEvents++;
   if(enemiesSpawned<quota){pendingSpawn=pickSpawn();emit('onSpawnSoon',pendingSpawn.type,pendingSpawn.cluster,pendingSpawn.angle);}
  }
- // Red balls drift across the lane as friendly targets. Shooting one costs points but never ends the run.
- function spawnRedBall(preview=false){
-  const side=Math.random()<.5?-1:1,size=.72+Math.random()*1.05;
-  const sprite=new THREE.Mesh(geometry,redMaterial);sprite.scale.setScalar(size);
-  const shell=new THREE.Mesh(geometry,ballWireMaterial);shell.scale.setScalar(1.04);sprite.add(shell);
-  const glow=new THREE.Sprite(redGlow);glow.scale.setScalar(size*3.1);sprite.add(glow);
-  sprite.position.set(-side*(preview?9:12+Math.random()*8),(Math.random()-.5)*12,preview?-30:-48-Math.random()*42);scene.add(sprite);
-  const label=document.createElement('span');label.className='node-label red-ball';label.textContent='ALPHA';$('labels').appendChild(label);
-  redBalls.push({sprite,label,size,vx:side*(1.4+Math.random()*2.4),vz:4.5+Math.random()*4+state.wave*.35,spin:(Math.random()-.5)*.9,phase:Math.random()*6,kind:'red'});
- }
  function start(){
-  if(!ready)return;$('menu').classList.remove('results-menu');clearInput();for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);for(const b of bolts)scene.remove(b.mesh);bolts=[];
-  for(const p of pulses)scene.remove(p.mesh);pulses=[];resetFeedback();
+  if(!ready)return;$('menu').classList.remove('results-menu');clearInput();for(const e of [...enemies])removeEnemy(e);for(const b of bolts)scene.remove(b.mesh);bolts=[];
+  for(const p of pulses)scene.remove(p.mesh);pulses=[];for(const r of rockets)scene.remove(r.mesh);rockets.length=0;resetFeedback();
   // In plain words: a new run starts with the extra shield bars and pulses you bought, and any leftover special blue balls are cleared.
   applyMods();for(const id in variants)variantCall(variants[id],'reset'); // store perks apply from the first frame; variants drop old balls
-  Object.assign(state,{wave:1,won:false,score:0,shield:5+mods.shield,maxShield:5+mods.shield,kills:0,shots:0,hits:0,penalties:0,pulses:2+mods.pulses,pulseCap:3+mods.pulses,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks()});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
-  camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;redBallIn=2+Math.random()*1.5;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.bestBy[record.difficulty]||0;
+  Object.assign(state,{wave:1,won:false,score:0,shield:5+mods.shield,maxShield:5+mods.shield,kills:0,shots:0,hits:0,pulses:2+mods.pulses,pulseCap:3+mods.pulses,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks(),gun:'mg'});setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
+  camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.bestBy[record.difficulty]||0;
   $('menu').hidden=true;$('reticle').hidden=false;resize();setAim(width/2,height/2);spawnNext();spawnIn=pairGap();notify('Level 1 · destroy every BETA',2);sound('wave');hud();$('scene').focus();
  }
  function pause(){
@@ -674,24 +755,70 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // Exit from the pause menu ends the run the same way a lost shield does: the score still counts toward the best.
  function exitRun(){if(state.mode==='paused')gameover(true);}
  function gameover(quit=false,won=false){
-  $('menu').classList.add('results-menu');state.won=won;if(won)record.won[record.difficulty]=true;
+  $('menu').classList.add('results-menu');$('menu').classList.toggle('victory',won);state.won=won;if(won)record.won[record.difficulty]=true;
   setMode('over');clearInput();const newBest=state.score>initialBest,tier=record.difficulty;
   record.bestBy[tier]=Math.max(record.bestBy[tier]||0,state.score);record.best=Math.max(record.best,state.score);save();
   $('notice').hidden=true;noticeTime=0;
-  $('menu-title').textContent=won?'Campaign complete — you won!':newBest?'New high score':quit?'Run ended':'Signal lost';
-  $('menu-description').textContent=won?'All 40 levels cleared. The White House is yours to celebrate.':quit?'You left the run. Your score still counts toward your best.':'The BETAS broke through. Reload your reflexes and try to reach a higher level.';
+  $('menu-title').textContent=won?'YOU WON!':newBest?'New high score':quit?'Run ended':'Signal lost';
+  $('menu-description').textContent=won?'All 40 levels cleared. The White House is yours. Enjoy the fireworks.':quit?'You left the run. Your score still counts toward your best.':'The BETAS broke through. Reload your reflexes and try to reach a higher level.';
   const lines=[];emit('onRunEnd',lines); // regions (the trade-in, vault interest) push their own result lines
-  $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave} · ${DIFF[tier].label}${newBest?' · new best':''}\n${state.kills} BETA balls destroyed · ${state.penalties} ALPHA penalties · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`+(lines.length?'\n'+lines.join('\n'):'');$('results').style.whiteSpace='pre-line';$('results').hidden=false;
+  $('results').textContent=`${state.score.toLocaleString()} points · Level ${state.wave} · ${DIFF[tier].label}${newBest?' · new best':''}\n${state.kills} balls destroyed · ${state.shots?Math.round(state.hits/state.shots*100):0}% accuracy`+(lines.length?'\n'+lines.join('\n'):'');$('results').style.whiteSpace='pre-line';$('results').hidden=false;
   $('start-run').textContent='Play again';$('start-run').hidden=false;$('resume-run').hidden=true;$('exit-run').hidden=true;$('menu-hint').hidden=false;$('menu').hidden=false;$('reticle').hidden=true;hud();$('start-run').focus({preventScroll:true});$('menu').scrollTop=0;
+  showVictory(won);
  }
+ // ---- Victory: fireworks for CELEBRATE seconds over the White House, the score in big type, and one Hall of Fame entry per win.
+ // In plain words: when you beat level 40, fireworks go off, your score and difficulty are shown big, and you can type your name to
+ // put this win on the Hall of Fame (the best ten wins on this device). You can only enter each win once.
+ const CELEBRATE=16,FIREWORK_COLORS=['gold','ball-red','white','cyan','ball-blue','stink','swell'];
+ let celebrate=0,fireworkIn=0,hofPending=null;
+ function renderBoard(el,limit,mark=-1){
+  el.replaceChildren();const rows=record.board.slice(0,limit);
+  if(!rows.length){const li=document.createElement('li');li.className='hof-empty';li.textContent='No winners yet. Clear level 40 to get your name here.';el.appendChild(li);return;}
+  rows.forEach((r,i)=>{const li=document.createElement('li'),n=document.createElement('b'),s=document.createElement('span'),d=document.createElement('small');if(i===mark)li.className='mine';
+   n.textContent=r.name;s.textContent=r.score.toLocaleString();d.textContent=DIFF[r.difficulty].label+(r.date?' · '+r.date:'');li.append(n,s,d);el.appendChild(li);});
+ }
+ function refreshHofMini(){const show=(state.mode==='ready'||(state.mode==='over'&&!state.won))&&record.board.length>0;$('hof-mini').hidden=!show;if(show)renderBoard($('hof-top'),5);}
+ function showVictory(won){
+  $('victory').hidden=!won;celebrate=won?CELEBRATE:0;fireworkIn=0;hofPending=won?{score:state.score,difficulty:record.difficulty}:null;refreshHofMini();if(!won)return;
+  $('v-score').textContent=state.score.toLocaleString();$('v-tier').textContent=`${DIFF[record.difficulty].label} · all ${CAMPAIGN_LEVELS} levels · ${state.kills} balls`;
+  $('hof-form').hidden=false;$('hof-status').textContent='';$('hof-name').value=record.lastName;renderBoard($('hof'),BOARD_MAX);$('hof-name').focus({preventScroll:true});
+ }
+ const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; // the player's calendar day, not UTC
+ function saveHof(name){
+  if(!hofPending)return -1;const entry={name:cleanName(name)||'Anonymous',score:hofPending.score,difficulty:hofPending.difficulty,date:localDate()};hofPending=null;
+  record.lastName=entry.name===`Anonymous`?record.lastName:entry.name;record.board=[...record.board,entry].sort((a,b)=>b.score-a.score).slice(0,BOARD_MAX);save();
+  const at=record.board.indexOf(entry);$('hof-form').hidden=true;renderBoard($('hof'),BOARD_MAX,at);
+  $('hof-status').textContent=at>=0?`${entry.name} is #${at+1} in the Hall of Fame.`:`Saved, but ${entry.score.toLocaleString()} is not in the top ${BOARD_MAX} this time.`;$('start-run').focus({preventScroll:true});return at;
+ }
+ $('hof-form').addEventListener('submit',e=>{e.preventDefault();saveHof($('hof-name').value);});
+ on('onMode',m=>{if(m!=='over'){celebrate=0;$('victory').hidden=true;$('menu').classList.remove('victory');}refreshHofMini();});refreshHofMini();
+ // Fireworks are drawn on a 2D canvas laid over the scene and under the results panel, so they show on every FX tier: a shell rises,
+ // bursts into sparks that fall and fade (fewer, shorter ones under reduced motion), with a panned pop.
+ const fw={sparks:[],shells:[],last:0};
+ // Timed by the larger of the wall clock and the game's .04 s-capped frame step (capped at .1 s), so a slow machine still sees full-speed
+ // fireworks and a test stepping frames under frozen virtual time still sees them move.
+ on('preRender',frameStep=>{
+  const now=performance.now(),raw=Math.min(.1,Math.max(frameStep,(now-(fw.last||now))/1000));fw.last=now;
+  const cv=$('fireworks'),shown=celebrate>0&&state.mode==='over';if(cv.hidden===shown)cv.hidden=!shown;if(!shown){fw.sparks.length=fw.shells.length=0;fw.last=0;return;}
+  const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}const g=cv.getContext('2d');if(!g)return;
+  celebrate-=raw;fireworkIn-=raw;
+  if(fireworkIn<=0){fireworkIn=.35+Math.random()*.4;const side=Math.random()<.5?-1:1;fw.shells.push({x:w/2+side*w*(.22+Math.random()*.25),y:h,vy:-(h*.9+Math.random()*h*.4),fuse:.7+Math.random()*.35,c:token(FIREWORK_COLORS[Math.floor(Math.random()*FIREWORK_COLORS.length)])});}
+  g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,0,w,h);g.globalCompositeOperation='lighter';
+  for(let i=fw.shells.length-1;i>=0;i--){const s=fw.shells[i];s.fuse-=raw;s.y+=s.vy*raw;s.vy+=h*.9*raw;g.fillStyle=token('gold');g.fillRect(s.x-1.5,s.y-1.5,3,3);
+   if(s.fuse<=0){fw.shells.splice(i,1);const n=reduced.matches?40:110;for(let k=0;k<n;k++){const a=Math.random()*6.283,v=(.4+Math.random()*.6)*h*.42;fw.sparks.push({x:s.x,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1+Math.random()*.6,c:Math.random()<.2?token('white'):s.c});}
+    sound('pop',0,Math.max(-1,Math.min(1,(s.x/w)*2-1)));}}
+  for(let i=fw.sparks.length-1;i>=0;i--){const p=fw.sparks[i];p.life-=raw*(reduced.matches?1.5:1);if(p.life<=0){fw.sparks.splice(i,1);continue;}p.vx*=Math.exp(-raw*1.8);p.vy=p.vy*Math.exp(-raw*1.8)+h*.25*raw;p.x+=p.vx*raw;p.y+=p.vy*raw;
+   g.globalAlpha=Math.min(1,p.life);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,2.2,0,6.283);g.fill();}
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ });
  // In plain words: each difficulty keeps growing through level 40; Expert needs dodging, not just more damage.
  const enemyCap=()=>Math.round(10+(diff().cap-10)*Math.min(1,state.wave/40));
  const pairGap=()=>Math.max(diff().pairGap,(1.25-state.wave*.055)*diff().spawnGap*(record.difficulty==='expert'?1.05:2));
  // A resolved enemy has already been judged at the camera (hit or missed) and no longer counts, scores or takes shots.
  const liveEnemies=()=>{let n=0;for(const e of enemies)if(!e.resolved)n++;return n;};
- // The level quota counts these: an uncounted enemy (e.g. a TRAITOR) never holds back a level clear or shows in "targets left".
+ // The level quota counts these: an uncounted enemy (e.g. a splitter shard) never holds back a level clear or shows in "targets left".
  const countedEnemies=()=>{let n=0;for(const e of enemies)if(!e.resolved&&!e.uncounted)n++;return n;};
- function setMode(m){if(state.mode===m)return;const prev=state.mode;state.mode=m;emit('onMode',m,prev);}
+ function setMode(m){if(state.mode===m)return;const prev=state.mode;state.mode=m;$('shooter-back').toggleAttribute('hidden',m!=='playing');emit('onMode',m,prev);}
  function perkLevel(p){return state.perks[p.id];}
  function perkPreview(id){
   const v=state.perks[id];
@@ -699,7 +826,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(id==='damage')return `${weaponDamage()} → ${weaponDamage()+1} damage`;
   if(id==='bore')return `${Math.round((1+v*.25)*100)}% → ${Math.round((1+(v+1)*.25)*100)}% hit area`;
   if(id==='shield')return `${state.maxShield} → ${state.maxShield+1} shield bars`;
-  if(id==='pulse')return `${state.pulseCap} → ${state.pulseCap+1} pulse capacity`;
+  if(id==='pulse')return `${state.pulseCap} → ${state.pulseCap+1} rocket capacity`;
   if(id==='pierce')return `${1+v} → ${2+v} targets per shot`;
   return `${comboWindow()} → ${comboWindow()+1} seconds`;
  }
@@ -725,7 +852,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   upgradeOffers=[];$('upgrade').hidden=true;setMode('playing');clearInput();$('reticle').hidden=false;$('scene').focus();sound('wave');
   beginWarp(p.name);
  }
- function beginWarp(perkName){intermission=WARP_TIME;warpSounded=false;notify((perkName?perkName+' · ':'')+(record.difficulty==='expert'?'Expert: limited refills':'shield +1 · pulse +1'),1.1);hud();emit('onWarp');}
+ function beginWarp(perkName){intermission=WARP_TIME;warpSounded=false;notify((perkName?perkName+' · ':'')+(record.difficulty==='expert'?'Expert: limited refills':'shield +1 · rocket +1'),1.1);hud();emit('onWarp');}
  function update(dt){emit('preUpdate',dt);updateCore(dt);emit('postUpdate',dt);}
  function updateCore(dt){
   state.elapsed+=dt;
@@ -741,9 +868,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    if(intermission<=0){warp=0;state.wave++;quota=6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;if(record.difficulty!=='expert'||state.wave<=5)state.shield=Math.min(state.maxShield,state.shield+1);if(record.difficulty!=='expert'||state.wave%3===0)state.pulses=Math.min(state.pulseCap,state.pulses+1);notify(`Level ${state.wave} · faster, denser swarm`,2);sound('wave');emit('onLevel',state.wave);}
   }
   else if(enemiesSpawned<quota){spawnIn-=dt;if(spawnIn<=0&&liveEnemies()<=enemyCap()-2){spawnNext();spawnIn=pairGap();}}
-  const maxAlphas=Math.min(7,3+Math.floor((state.wave-1)/3));
-  if(intermission<=0){redBallIn-=dt;if(redBallIn<=0&&redBalls.length<maxAlphas){spawnRedBall();redBallIn=Math.max(1.4,7-state.wave*.45)+Math.random()*2;}}
-  for(let i=redBalls.length-1;i>=0;i--){const c=redBalls[i],p=c.sprite.position;p.x+=c.vx*dt;p.z+=c.vz*dt*(1+warp*14);p.y+=Math.sin(state.elapsed*1.3+c.phase)*dt*.8;c.sprite.rotation.y+=c.spin*dt;if(p.z>2||Math.abs(p.x)>TUBE_RADIUS+6)removeRedBall(c);}
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],p=e.mesh.position;
    if(e.custom)continue; // its region moves it and calls contactHit(e); hit tests, labels and pulse still treat it as an enemy
    // A missed enemy was judged already: it coasts past the camera, untargetable and uncounted, then leaves.
@@ -778,8 +902,11 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function effects(dt,raw){
   if(state.mode!=='playing')warp=Math.max(0,warp-dt*2);
   const motion=!reduced.matches,travel=(state.mode==='playing'?(18+state.wave*1.6)*diff().speed:4)*(1+warp*(motion?22:8));
-  for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;if(b.recycled){const p=1-Math.max(0,b.life)/b.max;if(b.target){const live=b.red?redBalls.includes(b.target):enemies.includes(b.target);if(live)b.end.copy(b.red?b.target.sprite.position:b.target.mesh.position);}b.mesh.position.copy(b.start).lerp(b.end,Math.min(1,p));b.mesh.scale.setScalar((b.size||.34)*(.7+.3*Math.sin(p*Math.PI)));}else b.mesh.scale.x=b.mesh.scale.z=.045*Math.max(0,b.life/b.max);if(b.life<=0){scene.remove(b.mesh);bolts.splice(i,1);if(b.recycled)landRecycled(b);}}
-  for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.life-=dt;p.mesh.scale.multiplyScalar(1+dt*6);p.mesh.position.z-=dt*100;if(p.life<=0){scene.remove(p.mesh);pulses.splice(i,1);}}
+  for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;if(b.recycled){const p=1-Math.max(0,b.life)/b.max;if(b.target&&enemies.includes(b.target))b.end.copy(b.target.mesh.position);b.mesh.position.copy(b.start).lerp(b.end,Math.min(1,p));b.mesh.scale.setScalar((b.size||.34)*(.7+.3*Math.sin(p*Math.PI)));}else b.mesh.scale.x=b.mesh.scale.z=(b.size||.045)*Math.max(0,b.life/b.max);if(b.life<=0){scene.remove(b.mesh);bolts.splice(i,1);if(b.recycled)landRecycled(b);}}
+  for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.life-=dt;if(r.target&&enemies.includes(r.target)&&!r.target.resolved)r.end.copy(r.target.mesh.position);
+   r.mesh.position.copy(r.start).lerp(r.end,Math.min(1,1-Math.max(0,r.life)/r.max));if(r.life>0)r.mesh.lookAt(r.end);r.smoke-=dt;if(r.smoke<=0){r.smoke=.03;burst(r.mesh.position,token('muted'),2,.15,.45);}
+   if(r.life<=0){scene.remove(r.mesh);rockets.splice(i,1);if(state.mode==='playing')detonate(r.end);}}
+  for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.life-=dt;p.mesh.scale.multiplyScalar(1+dt*6);if(!p.still)p.mesh.position.z-=dt*100;if(p.life<=0){scene.remove(p.mesh);pulses.splice(i,1);}}
   // Upload particles only while some are alive, plus one final frame that parks the last ones off-screen.
   let live=false;
   for(let i=0;i<particleCount;i++){const k=i*3;if(particleLife[i]>0){live=true;particleLife[i]=Math.max(0,particleLife[i]-dt);const drag=Math.exp(-dt*1.6);if(particleGrav[i])particleVelocity[k+1]-=9*dt;for(let j=0;j<3;j++){particleVelocity[k+j]*=drag;particlePositions[k+j]+=particleVelocity[k+j]*dt;}
@@ -812,7 +939,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   tubeUniforms.uScroll.value=(tubeUniforms.uScroll.value+travel*dt)%2800;tubeUniforms.uWarp.value=warp;tubeUniforms.uTime.value+=dt;
   bank=damp(bank,motion&&state.mode==='playing'?-strafe*.075:0,6,dt);
   const ax=aim.x/width*2-1,ay=1-aim.y/height*2;
-  for(const h of hands){h.recoil*=Math.exp(-dt*14);h.flash*=Math.exp(-dt*22);
+  const gear=gearMode();
+  for(const h of hands){setGear(h,gear);h.recoil*=Math.exp(-dt*14);h.flash*=Math.exp(-dt*22);
    // Smooth the idle pose separately: a visor wipe can override the hand without feeding back into its next grip pose.
    h.swayX=damp(h.swayX,motion?-strafe*.03:0,16,raw);h.aimX=damp(h.aimX,ax,18,raw);h.aimY=damp(h.aimY,ay,18,raw);
    h.group.position.set(h.side*handX+h.swayX,-.72+h.recoil*.03,-1.6+h.recoil*.09);
@@ -825,19 +953,22 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  }
  // Labels move by transform (no layout) and only touch `hidden` when visibility actually flips.
  function placeLabel(label,visible,x,y){if(label.hidden===visible)label.hidden=!visible;if(visible)label.style.transform=`translate3d(${x}px,${y}px,0)`;}
+ // Lock-on: the reticle turns red while its centre is inside a live ball's on-screen disc (radius scaled by the same hitbox factor the
+ // gun uses, so red means the shot will connect). Labels whose anchor is within 90 px of the reticle fade so they never cover the sight.
+ let aimLocked=false;const pxPerUnit=()=>height/2/Math.tan(camera.fov*Math.PI/360);
  function labels(){
-  camera.updateMatrixWorld();
-  for(const c of redBalls){projected.copy(c.sprite.position);projected.y+=c.size+.45;projected.project(camera);
-   const visible=state.mode==='playing'&&projected.z<1&&projected.z>-1&&Math.abs(projected.x)<.92&&Math.abs(projected.y)<.85;
-   placeLabel(c.label,visible,(projected.x*.5+.5)*width-40,(-projected.y*.5+.5)*height-16);}
+  camera.updateMatrixWorld();let lock=false;const ppu=pxPerUnit(),hitScale=(coarse.matches?1.7:weaponRank()>=4?1.5:1.18)*(1+state.perks.bore*.25)*mods.hitArea;
   for(const e of enemies){
+   if(state.mode==='playing'&&!e.resolved&&!lock){projected.copy(e.mesh.position).project(camera);if(projected.z<1){const sx=(projected.x*.5+.5)*width,sy=(-projected.y*.5+.5)*height,dist=Math.max(.1,e.mesh.position.distanceTo(camera.position)),r=e.radius*hitScale*ppu/dist;if(Math.hypot(sx-aim.x,sy-aim.y)<r)lock=true;}}
    projected.copy(e.mesh.position);projected.y+=e.radius+.55;projected.project(camera);
    const labelOwner=!e.group||e.group.members[0]===e;
    // In plain words: the little balls and rain can take off part of a hit point, so the tag rounds up instead of showing long decimals.
    if(e.maxHp>2&&e.shownHp!==e.hp){e.shownHp=e.hp;e.label.textContent=`${e.kind} · ${Math.max(0,Math.ceil(e.hp))}/${e.maxHp}`;}
    const visible=state.mode==='playing'&&!e.resolved&&labelOwner&&projected.z<1&&projected.z>-1&&Math.abs(projected.x)<.9&&Math.abs(projected.y)<.8;
-   placeLabel(e.label,visible,(projected.x*.5+.5)*width+12,(-projected.y*.5+.5)*height);
+   const lx=(projected.x*.5+.5)*width+12,ly=(-projected.y*.5+.5)*height;placeLabel(e.label,visible,lx,ly);
+   if(visible){const near=Math.abs(lx+40-aim.x)<90&&Math.abs(ly-aim.y)<60;if(near!==e.label.classList.contains('near'))e.label.classList.toggle('near',near);}
   }
+  if(lock!==aimLocked){aimLocked=lock;$('reticle').classList.toggle('lock',lock);}
  }
  let render=()=>renderer.render(scene,camera); // a post-process region swaps this for its own pass
  function frame(ms){step(ms,false);requestAnimationFrame(frame);}
@@ -868,15 +999,35 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const ball=new THREE.SphereGeometry(1,24,18),finger=new THREE.CapsuleGeometry(.052,.3,6,14),thumb=new THREE.CapsuleGeometry(.05,.13,6,12);
   add(ball,skin,0,0,0,0,0,0,.135,.18,.23);
   for(let i=0;i<3;i++)add(ball,skin,-side*.035,.02-i*.068,-.19+i*.012,0,0,0,.062,.052,.075);
-  add(finger,skin,-side*.01,.09,-.38,-Math.PI/2);
-  add(ball,nail,-side*.01,.13,-.54,0,0,0,.036,.014,.05);
-  add(thumb,skin,-side*.055,.19,-.07,.3,0,side*.18);
+  const fingerParts=[add(finger,skin,-side*.01,.09,-.38,-Math.PI/2),add(ball,nail,-side*.01,.13,-.54,0,0,0,.036,.014,.05),add(thumb,skin,-side*.055,.19,-.07,.3,0,side*.18)];
   add(new THREE.CapsuleGeometry(.1,.2,6,14),skin,0,-.02,.24,Math.PI/2);
   add(new THREE.CylinderGeometry(.15,.18,.7,20),sleeve,0,-.03,.62,Math.PI/2);
   add(new THREE.TorusGeometry(.152,.022,8,28),cuff,0,-.03,.29);
   const muzzle=new THREE.Object3D();muzzle.position.set(-side*.01,.09,-.6);group.add(muzzle);
   const flashSprite=new THREE.Sprite(flashMaterial);flashSprite.visible=false;flashSprite.renderOrder=21;muzzle.add(flashSprite);
-  camera.add(group);return {side,group,muzzle,flashSprite,recoil:0,flash:0,swayX:0,aimX:0,aimY:0};
+  camera.add(group);return {side,group,muzzle,flashSprite,recoil:0,flash:0,swayX:0,aimX:0,aimY:0,fingerParts,gear:buildGear(group),mode:'finger'};
+ }
+ // Hand gear: finger guns at rank 0, a machine gun in each fist from rank 1, a white laser rifle while the laser is selected.
+ // Gear materials are transparent and drawn at renderOrder 20 like the hands, so they stay in front of the visor paint.
+ let gearMats=null;
+ const MUZZLE={finger:[-.01,.09,-.6],mg:[0,.14,-1.05],laser:[0,.13,-.84]};
+ function buildGear(group){
+  if(!gearMats)gearMats={metal:new THREE.MeshStandardMaterial({color:'#2b303c',metalness:.75,roughness:.32,transparent:true}),dark:new THREE.MeshStandardMaterial({color:'#15181f',metalness:.6,roughness:.5,transparent:true}),
+   red:new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.5,transparent:true}),white:new THREE.MeshStandardMaterial({color:'#e9eef6',metalness:.3,roughness:.25,transparent:true}),
+   glow:new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true})};
+  const M=gearMats,box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(r,l)=>new THREE.CylinderGeometry(r,r,l,14);
+  const part=(g,geo,mat,x,y,z,rx=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=rx;m.renderOrder=20;g.add(m);return m;};
+  const mg=new THREE.Group(),laser=new THREE.Group();
+  part(mg,box(.12,.15,.44),M.metal,0,.13,-.33);part(mg,box(.126,.03,.32),M.red,0,.215,-.31);part(mg,cyl(.046,.28),M.dark,0,.14,-.64,Math.PI/2);
+  part(mg,cyl(.026,.36),M.metal,0,.14,-.86,Math.PI/2);part(mg,box(.07,.22,.1),M.dark,0,-.03,-.38,.25);part(mg,box(.05,.12,.06),M.dark,0,0,-.18,-.3);
+  part(laser,box(.11,.13,.52),M.white,0,.13,-.36);part(laser,cyl(.05,.22),M.glow,0,.13,-.72,Math.PI/2);part(laser,box(.04,.06,.2),M.glow,0,.21,-.3);
+  for(let i=0;i<3;i++)part(laser,new THREE.TorusGeometry(.07,.012,8,20),M.glow,0,.13,-.66-i*.07);
+  mg.visible=laser.visible=false;group.add(mg,laser);return {mg,laser};
+ }
+ function gearMode(){return weaponRank()<1?'finger':laserOn()?'laser':'mg';}
+ function setGear(h,mode){
+  if(h.mode===mode)return;h.mode=mode;for(const p of h.fingerParts)p.visible=mode==='finger';h.gear.mg.visible=mode==='mg';h.gear.laser.visible=mode==='laser';
+  const m=MUZZLE[mode];h.muzzle.position.set(mode==='finger'?m[0]*h.side:m[0],m[1],m[2]);
  }
  function makeStars(count,size,speed,clusters,clusterShare){
   const positions=new Float32Array(count*3),colors=new Float32Array(count*3),spd=new Float32Array(count),palette=['white','accent','cyan','gold','ball-blue','ball-red','white'].map(n=>new THREE.Color(token(n)));
@@ -934,8 +1085,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // Hit-stop is softened (perf pass 1): the holds read as impact, not as random slowdowns.
  on('onDamage',e=>{if(!reduced.matches){shoveAway(e.mesh.position,.8);pitchKickVel+=.62;}hitStop(.55,.06);});
  on('onPulse',()=>{hitStop(.25,.08);if(!reduced.matches)rig.fovPunch=Math.min(5,rig.fovPunch+4);});
- // Friendly fire jolts the view in a random direction. In plain words: when you hit a red ALPHA by mistake, the view gives a small shove.
- on('onPenalty',()=>{if(reduced.matches)return;const a=Math.random()*6.283;shove(Math.cos(a),Math.sin(a),.42);});
  on('preUpdate',dt=>{
   if(rig.lookMode==='reticle'){
    if(reduced.matches)rig.yaw=rig.pitch=0;
@@ -977,7 +1126,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  }
  function coastEnemy(e,dt){const p=e.mesh.position;p.x+=e.vx*dt;p.y+=e.vy*dt;p.z+=Math.max(e.vz,e.speed)*dt;e.mesh.rotation.x+=dt*.45;e.mesh.rotation.y+=dt*.65;e.flash=Math.max(0,e.flash-dt);e.mesh.material=e.flash>0?hitMaterial:e.paintMaterial||e.baseMaterial;poseEnemy(e,dt);}
  // Telegraph chevrons ping-pong between two elements so one fades out on spawn while the next fades in.
- const TELE_TONE={splitter:'gold',hairy:'accent',big:'cyan'},THREAT_VARS=['--threat-left','--threat-right','--threat-top','--threat-bottom'],threatNear=new Float32Array(4),threatLast=['','','',''];
+ const TELE_TONE={splitter:'gold',hairy:'accent',big:'cyan',swollen:'danger',brown:'gold'},THREAT_VARS=['--threat-left','--threat-right','--threat-top','--threat-bottom'],threatNear=new Float32Array(4),threatLast=['','','',''];
  let teleEls=[],teleCur=0,teleOn=false,threatEls=[],arenaEl=null;
  const hideTele=()=>{if(!teleOn)return;teleOn=false;for(const el of teleEls)el.classList.remove('on');};
  function hideThreat(t){if(t.on){t.on=false;t.el.hidden=true;}}
@@ -1494,6 +1643,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    setShield(n){if(!debugOn()||!ready)return;state.shield=Math.max(0,Math.min(state.maxShield,Math.floor(Number(n))||0));hud();},
    kill(i){if(!debugOn()||!ready)return;const e=enemies[i];if(e&&!e.resolved)destroy(e);},
    warp(){if(!debugOn()||!ready||state.mode!=='playing'||intermission>0)return;beginWarp();},
+   // setLevel(n,quota): jump to a fresh level n (field cleared) so a stage can be tested without warping; a huge quota keeps it from clearing.
+   setLevel(n,q){if(!debugOn()||!ready||state.mode!=='playing')return null;for(const e of [...enemies])removeEnemy(e);
+    state.wave=Math.max(1,Math.floor(Number(n))||1);quota=q>0?Math.floor(q):6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;intermission=0;warp=0;pendingSpawn=null;emit('onLevel',state.wave);hud();return {wave:state.wave,quota};},
+   // pick(w): the spawn type the real roll would give at level w (state untouched). spawnEvent(type): run one real spawn event of that type.
+   pick(w){if(!debugOn())return null;const keep=state.wave;state.wave=w;try{return pickSpawn().type;}finally{state.wave=keep;}},
+   spawnEvent(type){if(!debugOn()||!ready||state.mode!=='playing')return false;pendingSpawn={type,cluster:false,angle:0};spawnNext();return true;},
    setMode(m){
     if(!debugOn()||!ready||m===state.mode)return;
     if(m==='playing'){if(state.mode==='paused')resume();else start();}
@@ -1542,8 +1697,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   on('onMode',m=>{for(const b of difficultyButtons){b.disabled=m==='paused';b.textContent=DIFF[b.dataset.key].label+(record.won[b.dataset.key]?' ✓':'');}});
  }
  // -- Blotch: a core disc plus 4-7 lobes, each a radial gradient with a soft edge (6 px at 512). Shared by the splat sprite and the visor.
- function blotch(g,x,y,r,alpha,edge=6){
-  const disc=(cx,cy,cr)=>{const grad=g.createRadialGradient(cx,cy,0,cx,cy,cr);grad.addColorStop(0,`rgba(${PAINT_RGB},${alpha})`);grad.addColorStop(Math.max(0,1-edge/cr),`rgba(${PAINT_RGB},${alpha})`);grad.addColorStop(1,`rgba(${PAINT_RGB},0)`);g.fillStyle=grad;g.beginPath();g.arc(cx,cy,cr,0,6.2832);g.fill();};
+ function blotch(g,x,y,r,alpha,edge=6,rgb=PAINT_RGB){
+  const disc=(cx,cy,cr)=>{const grad=g.createRadialGradient(cx,cy,0,cx,cy,cr);grad.addColorStop(0,`rgba(${rgb},${alpha})`);grad.addColorStop(Math.max(0,1-edge/cr),`rgba(${rgb},${alpha})`);grad.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=grad;g.beginPath();g.arc(cx,cy,cr,0,6.2832);g.fill();};
   disc(x,y,r*.62);
   const lobes=4+Math.floor(Math.random()*4);
   for(let i=0;i<lobes;i++){const a=i/lobes*6.2832+Math.random()*.9,d=r*(.3+Math.random()*.4);disc(x+Math.cos(a)*d,y+Math.sin(a)*d,r*(.26+Math.random()*.3));}
@@ -1591,9 +1746,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(!any)visorClear();else{v.any=true;v.quad.visible=true;}
  }
  // Landing: NDC x/y of a droplet that reached the visor depth -> one blotch sized by the tier, drawn at that screen position.
- function visorPaint(nx,ny){
-  const v=visor,s=v.size,[lo,hi]=SPLAT_SIZE[diff().visorSize],r=(lo+Math.random()*(hi-lo))*.5*s/512,x=(nx*.5+.5)*s,y=(.5-ny*.5)*s;
-  v.g.globalCompositeOperation='source-over';blotch(v.g,x,y,r,1,6*s/512);v.tex.needsUpdate=true;
+ // rgb/scale: SHITTY BALLS (REGION K) splash brown blotches through here on every tier, so the same wipe clears them.
+ function visorPaint(nx,ny,rgb=PAINT_RGB,scale=1){
+  const v=visor,s=v.size,[lo,hi]=SPLAT_SIZE[diff().visorSize],r=(lo+Math.random()*(hi-lo))*.5*s/512*scale,x=(nx*.5+.5)*s,y=(.5-ny*.5)*s;
+  v.g.globalCompositeOperation='source-over';blotch(v.g,x,y,r,1,6*s/512,rgb);v.tex.needsUpdate=true;
   const m=v.mask,cr=r*.75/s*MASK,cx=x/s*MASK,cy=y/s*MASK;
   for(let j=Math.max(0,Math.floor(cy-cr));j<Math.min(MASK,Math.ceil(cy+cr));j++)for(let i=Math.max(0,Math.floor(cx-cr));i<Math.min(MASK,Math.ceil(cx+cr));i++)if(Math.hypot(i+.5-cx,j+.5-cy)<=cr)m[j*MASK+i]=1;
   v.swipes[y<s*.5?0:1]=0;visorMeasure();
@@ -1665,7 +1821,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // device add a full-screen sky shader, the black hole and its disk, embers and an instanced city, and the post pass bends light around
  // the hole or shimmers with heat. The crossfade starts during the warp and the stage is named with the new level. Visual only.
  const STAGE_LEVELS=4,STAGE_FADE=2.2,HOLE_DIST=300,CITY_MAX=2600,EMBER_MAX=4000;
- // Colours are tokens or hex. Stage 0 is the original look; no stage background is mostly blue or red, so BETAS and ALPHAS keep their contrast.
+ // Colours are tokens or hex. Stage 0 is the original look; no stage background is mostly blue or red, so the balls keep their contrast.
  const STAGES=[
   {name:'Deep Space',sky:0,bg:'bg',fog:[65,215],line:'cyan',glow:'tunnel',band:'accent',ring:'cyan',dust:'#ffffff',star:'#ffffff',neb:['accent','ball-red','cyan','ball-blue','gold','accent'],light:['#ffffff',0]},
   {name:'Nebula Storm',sky:1,bg:'#130d22',fog:[55,190],line:'#c7a4ff',glow:'#33204f',band:'#f1ce63',ring:'#c7a4ff',dust:'#e8dcff',star:'#e6d8ff',neb:['#9b6bff','#f1ce63','#c7a4ff','#6b4bd6','#ffd9a0','#9b6bff'],light:['#d9ccff',.2]},
@@ -1699,10 +1855,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    'return c*smoothstep(.084,.09,rq);}'+
   'vec3 molten(vec2 cs,float dep){vec3 c=vec3(0.);for(int i=0;i<2;i++){if(float(i)>=uSteps/3.)break;float R=48.*(1.+float(i)*.8);vec3 p=vec3(cs*R,R*dep+uTravel)/30.;'+
    'float n=fbm(p),cr=max(0.,1.-abs(2.*fbm(p*1.6+vec3(4.1))-1.)),lava=pow(cr,7.)*(.7+.3*sin(uTime*1.7+n*9.));'+
-   // Kept dim: bright orange walls bloom out and swallow the red ALPHAS.
+   // Kept dim: bright orange walls bloom out and swallow the red shots.
    'c+=(vec3(.09,.035,.015)*n+mix(vec3(1.,.42,.06),vec3(1.,.78,.3),lava)*lava*.5)*(i==0?1.:.5);}'+
    'return c*smoothstep(10.,2.,dep)+vec3(1.,.55,.18)*smoothstep(4.,20.,dep)*.1;}'+
-  // The sun sits above the vanishing point and runs orange to gold: behind the spawn point, pink would hide the red ALPHAS.
+  // The sun sits above the vanishing point and runs orange to gold: behind the spawn point, pink would hide the red shots.
   'vec3 city(vec3 d,vec2 cs,float ang,float dep){vec3 c=vec3(0.);if(d.z<0.){vec2 q=d.xy/(-d.z)-vec2(0.,.3);float rs=length(q),y=q.y/.12,sun=smoothstep(.12,.11,rs);'+
    'if(y<0.)sun*=step(clamp(-y*.6,0.,.6),fract(y*8.));c+=mix(vec3(1.,.42,.2),vec3(1.,.85,.4),y*.5+.5)*sun*.45+vec3(.8,.3,.7)*exp(-rs*6.)*.15;}'+
    'float z=(70.*dep+uTravel)/14.,g=max(smoothstep(.93,1.,abs(fract(ang/6.2832*28.)-.5)*2.),smoothstep(.9,1.,abs(fract(z)-.5)*2.));'+
@@ -1862,15 +2018,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 
  // ==== REGION J: store and vault ====
  // Earning (the hopper), the Wallet and Vault, and the Store. All money lives in record.bank; every change goes through save().
- // In plain words: while you play, every ball you pop drops a few coins into a hopper (a bucket). Good shots pay extra, and shooting a
- // friendly red ball takes some back. When the run ends, the bucket is cashed in for Blue Bucks, a little more on harder levels. The
+ // In plain words: while you play, every ball you pop drops a few coins into a hopper (a bucket). Good shots pay extra. When the run ends, the bucket is cashed in for Blue Bucks, a little more on harder levels. The
  // Vault is a piggy bank that grows a bit after good runs. The Store sells permanent upgrades. Both are only open between runs.
  {
-  // Pay per kill (contract table): BETA 1, big 6, hairy 5, shard 1, TRAITOR 4 red/warn or 2 blue. A splitter is not in the
+  // Pay per kill (contract table): BETA 1, big 6, hairy 5, shard 1. A splitter is not in the
   // table, so it pays like a BETA (its shards pay on top). Pulse pays half; a recycled or child kill pays +50%.
   const TRADE_MULT={beginner:.75,intermediate:1,hard:1.25,expert:1.5},BASE_PAY={big:6,hairy:5},ROMAN=['I','II','III'],TABS=['Guns','Rounds','Shields','Red Balls'];
   const killValue=e=>{
-   let v=e.type==='traitor'?(e.phase==='blue'?2:4):BASE_PAY[e.type]||1;
+   let v=BASE_PAY[e.type]||1;
    if(e.killedBy==='pulse')v*=.5;else if(e.killedBy==='recycled'||e.killedBy==='child')v*=1.5;
    return v;
   };
@@ -1882,7 +2037,6 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   // -- Hopper: a fresh one for each run (not on resume from pause or the upgrade screen). It keeps fractions; the trade-in rounds down.
   on('onKill',e=>{hop+=killValue(e);});
   on('onLevelClear',wave=>{hop+=5*wave;});
-  on('onPenalty',()=>{hop=Math.max(0,hop-10);});
   on('onMode',(m,prev)=>{
    if(m==='playing'&&(prev==='ready'||prev==='over')){hop=0;traded=false;}
    menuRow.hidden=!(m==='ready'||m==='over');
@@ -2031,6 +2185,17 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    const b=record.bank;walletText.textContent=`Wallet ${money(b.wallet)} Blue Bucks`+(b.vault?` · Vault ${money(b.vault)}`:'');
    refreshStore();refreshVault();
   }
+  // In plain words: a secret switch for the grown-up. On the menu, tap the big title seven times quickly and you own every shop item at
+  // its best level. Do it again and your real purchases come back. Money is never touched. The title blinks gold for on, dim for off.
+  let godTaps=0,godAt=0;
+  $('menu-title').addEventListener('click',()=>{
+   const now=performance.now(),t=$('menu-title'),b=record.bank;godTaps=now-godAt<600?godTaps+1:1;godAt=now;
+   if(godTaps<7||!canOpen())return;godTaps=0;
+   if(record.god){b.owned=record.god.owned;b.equipped=record.god.equipped;record.god=null;}
+   else{record.god={owned:{...b.owned},equipped:b.equipped};for(const it of STORE_ITEMS)b.owned[it.id]=it.prices.length;}
+   applyMods();save();refreshAll();
+   t.style.color=record.god?token('gold'):'';t.style.opacity=record.god?'':'.35';setTimeout(()=>{t.style.color='';t.style.opacity='';},900);
+  });
   menuRow.hidden=!canOpen();refreshAll();
   // Test helpers (debug mode only): read the hopper, value a kill, replace the whole bank, and call the logic without the screens.
   if(debugApi){
@@ -2046,130 +2211,82 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // ==== END J ====
 
 
- // ==== REGION K: traitors ====
- // TRAITORS are red balls that defect. They drift in the lane like an ALPHA (red phase), flash red and blue for exactly one second (warn phase),
- // then turn into a hostile BETA that approaches, lunges and hits the shield through contactHit (blue phase). They are members of `enemies`
- // (type 'traitor', kind 'TRAITOR', phase 'red'|'warn'|'blue', custom, uncounted), so shooting one in any phase can never cost the ALPHA penalty.
- // In plain words: a TRAITOR looks like a red friendly ball, but it is secretly an enemy. It has a blue glow around it, a green label that says
- // TRAITORS, and it wears a red coat for a few seconds. Then it flashes for one second as a warning and turns blue and attacks you. If you
- // shoot it while it is still red or flashing, you get triple points and extra Blue Bucks. It never costs you the red-ball penalty, and it
- // never stops a level from ending. When the level ends, any TRAITOR still flying around just flies away.
+ // ==== REGION K: blue ball family ====
+ // In plain words: the new members of the blue ball family. STINKY BALLS (level 4+) trail green fumes and, popped close, leave a green cloud
+ // that hazes your view for a few seconds. SHITTY BALLS (level 7+) are blue balls smeared with brown; popped close, they splatter brown on
+ // your visor, which your hand wipes off like paint. SWOLLEN BALLS (level 11+) throb like a heartbeat and swell as they come, so their
+ // hitbox grows too; you hear the beat when one is near. BROWN BALLS (level 16+) are the biggest balls in the game, brown and wrinkled, and
+ // always come as a pair. Core spawnBlueBall sets their size, HP, points and labels; this region only dresses and animates them.
  {
-  const TRADER_FIRST_STAGE=2; // 0-based stage index: 2 = Event Horizon (levels 9-12); set 3 to start at Molten Core
-  const TRAITOR_MAX=6,LIVE_MAX=4,POOL=8,WARN_TIME=1,FLASH_HALF=.25,BETA_POINTS=100,BASE_RADIUS=1.22,RIM_HZ=.7,LANE=TUBE_RADIUS-6;
-  const RED_TIME={beginner:7,intermediate:5.5,hard:4.5,expert:3.5}; // seconds spent red, by difficulty
-  // Stage step counts up with the level and never wraps, so after level 21 the numbers keep growing (until the caps).
-  const stageStep=wave=>Math.floor((wave-1)/STAGE_LEVELS)-TRADER_FIRST_STAGE;
-  const traitorCount=wave=>{const s=stageStep(wave);return s<0?0:Math.min(TRAITOR_MAX,s+1);}; // per level: 1, 2, 3, then +1 per stage, max 6
-  const traitorCap=wave=>{const s=stageStep(wave);return s<0?0:Math.min(LIVE_MAX,s+2);}; // live at once: 2, then +1 per stage, max 4
-  const pool=[],plan={count:0,cap:0,done:0};let told=false,cRed,cBlue;
-  const resetPlan=()=>{plan.count=traitorCount(state.wave);plan.cap=traitorCap(state.wave);plan.done=0;};
-  // The cue is two rising beeps a second, built from the shared tone helper (so the sound switch and mix apply).
-  function warnCue(e){if(!ctx())return;try{const t=audio.currentTime+.005,out=panned(panOf(e.mesh.position));
-   tone(t,'square',440,440,.16,.004,.11,out);tone(t+.25,'square',660,660,.16,.004,.11,out);tone(t+.5,'square',440,440,.16,.004,.11,out);tone(t+.75,'square',660,660,.16,.004,.11,out);}catch{}}
-  // Meshes, glow materials, rim shells and labels are built once and reused: a spawn only picks a free slot, so play never allocates scene objects.
-  on('onInit',()=>{
-   cRed=new THREE.Color(token('ball-red'));cBlue=new THREE.Color(token('ball-blue'));
-   for(let i=0;i<POOL;i++){
-    const mesh=new THREE.Mesh(geometry,redMaterial),shell=new THREE.Mesh(geometry,ballWireMaterial);shell.scale.setScalar(1.04);mesh.add(shell);
-    const glow=new THREE.Sprite(redGlow);mesh.add(glow);
-    // The blue rim: a slightly bigger back-facing shell that only shows as a ring around the red ball, pulsing slowly.
-    const rim=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:token('ball-blue'),transparent:true,opacity:.45,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending}));rim.scale.setScalar(1.16);mesh.add(rim);
-    const label=document.createElement('span');label.className='node-label traitor';label.textContent='TRAITORS';label.hidden=true;
-    // Own materials for the steady red-to-blue blend used under reduced motion (the flashing path swaps the shared red and blue ones).
-    pool.push({mesh,glow,rim,label,warnMat:redMaterial.clone(),warnGlow:redGlow.clone(),e:null});
-   }
+  const BROWN_RGB='92,54,24',FUMES=5,CLOUDS=6,CLOUD_PUFFS=6,CLOUD_LIFE=4,HAZE_TIME=3.2;
+  let mats=null,hazeT=0,lastBeat=-1;const clouds=[];
+  const heart=x=>{const f=x-Math.floor(x);return Math.exp(-Math.pow(f/.05,2))+.6*Math.exp(-Math.pow((f-.2)/.05,2));}; // lub-dub, 0..1
+  function build(){
+   if(mats)return mats;const blue=token('ball-blue');
+   const sc=document.createElement('canvas');sc.width=sc.height=256;const g=sc.getContext('2d');g.fillStyle=blue;g.fillRect(0,0,256,256);
+   for(let i=0;i<22;i++){g.fillStyle=`rgba(${BROWN_RGB},${.75+Math.random()*.25})`;const x=Math.random()*256,y=Math.random()*256,r=6+Math.random()*26;g.beginPath();g.arc(x,y,r,0,6.283);g.fill();
+    for(let j=0;j<4;j++){g.beginPath();g.arc(x+(Math.random()-.5)*r*2.2,y+(Math.random()-.5)*r*2.2,r*(.2+Math.random()*.35),0,6.283);g.fill();}}
+   const map=new THREE.CanvasTexture(sc);map.colorSpace=THREE.SRGBColorSpace;
+   // Wrinkled skin for the brown pair: the shared ball shape with every vertex pushed in or out a little.
+   const wr=geometry.clone(),p=wr.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.05*Math.sin(x*9+y*4)*Math.cos(z*7-y*5);p.setXYZ(i,x*k,y*k,z*k);}wr.computeVertexNormals();
+   const glow=c=>new THREE.SpriteMaterial({map:glowTexture,color:c,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false});
+   mats={
+    stinky:new THREE.MeshStandardMaterial({color:blue,emissive:token('stink'),emissiveIntensity:.32,metalness:.25,roughness:.45}),
+    shitty:new THREE.MeshStandardMaterial({map,color:'#ffffff',emissive:blue,emissiveIntensity:.12,metalness:.15,roughness:.6}),
+    swollen:new THREE.MeshStandardMaterial({color:blue,emissive:token('swell'),emissiveIntensity:.3,metalness:.2,roughness:.3}),
+    brown:new THREE.MeshStandardMaterial({color:token('poo'),emissive:token('poo'),emissiveIntensity:.18,metalness:.05,roughness:.82,flatShading:true}),
+    wrinkled:wr,glows:{stinky:glow(token('stink')),shitty:glow(token('brown')),swollen:glow(token('swell')),brown:glow(token('brown'))},
+    // Fumes are murky, not glowing: normal blending, one material per puff slot so each slot fades on its own phase.
+    fumes:Array.from({length:FUMES},()=>new THREE.SpriteMaterial({map:glowTexture,color:token('stink'),transparent:true,opacity:.4,depthWrite:false}))};
+   for(let i=0;i<CLOUDS;i++){const group=new THREE.Group(),mat=new THREE.SpriteMaterial({map:glowTexture,color:token('stink'),transparent:true,opacity:0,depthWrite:false});
+    for(let j=0;j<CLOUD_PUFFS;j++){const s=new THREE.Sprite(mat);s.position.set((Math.random()-.5)*5,(Math.random()-.5)*4,(Math.random()-.5)*4);s.userData.base=3+Math.random()*3;group.add(s);}
+    group.visible=false;scene.add(group);clouds.push({group,mat,life:0});}
+   return mats;
+  }
+  on('onSpawn',e=>{
+   if(!SIZED[e.type]||e.type==='big')return;const m=build(),glow=e.mesh.children[1];
+   e.baseMaterial=m[e.type];e.mesh.material=m[e.type];if(glow&&glow.isSprite)glow.material=m.glows[e.type];
+   if(e.type==='brown'){e.mesh.geometry=m.wrinkled;e.color=token('poo');}
+   else if(e.type==='stinky'){e.fumes=[];for(let i=0;i<FUMES;i++){const s=new THREE.Sprite(m.fumes[i]);e.mesh.add(s);e.fumes.push(s);}}
+   else if(e.type==='swollen'){e.r0=e.radius;e.beatPhase=Math.random();}
   });
-  function setPhase(e,it,phase){
-   e.phase=phase;
-   if(phase==='red'){e.baseMaterial=redMaterial;e.color=token('ball-red');e.points=BETA_POINTS*3;it.glow.material=redGlow;it.rim.visible=true;}
-   else if(phase==='warn'){e.points=BETA_POINTS*3;it.rim.visible=true;warnCue(e);}
-   else{ // blue: from here it is a BETA on the core's own approach, lunge and contact rules
-    const p=e.mesh.position;e.baseMaterial=blueMaterial;e.color=token('ball-blue');e.points=BETA_POINTS;it.glow.material=blueGlow;it.rim.visible=false;e.mesh.material=blueMaterial;
-    e.startX=p.x;e.startY=p.y;e.startZ=p.z;e.s=0;e.lunged=false;e.targetX=camera.position.x;e.targetY=camera.position.y;
+  // Swelling runs before the core moves and poses enemies, so the pose and every hit test this frame use the grown size.
+  on('preUpdate',dt=>{
+   if(!mats)return;const t=state.elapsed,calm=reduced.matches;let nearest=null;
+   for(const e of enemies){
+    if(e.type==='swollen'&&e.baseScale){
+     const prog=Math.max(0,Math.min(1,1-e.mesh.position.z/e.startZ)),rate=1.1+prog*1.4,beat=heart(t*rate+e.beatPhase);
+     e.radius=e.r0*(1+.55*prog);e.baseScale.setScalar(e.radius*(1+(calm?.03:.13)*beat));e.beat=beat;
+     if(!e.resolved&&(!nearest||e.mesh.position.z>nearest.mesh.position.z))nearest=e;}
+    else if(e.fumes){for(let i=0;i<FUMES;i++){const s=e.fumes[i],f=(t*.55+i/FUMES)%1;s.position.set(Math.sin(t*1.3+i*2.1)*(.5+f),.4+f*1.2+Math.cos(t+i)*.3,.8+f*1.8);s.scale.setScalar(.8+f*2.2);}}
    }
-  }
-  function spawnTraitor(x,y,z){
-   let it=null;for(let i=0;i<pool.length;i++)if(!pool[i].e||!enemies.includes(pool[i].e)){it=pool[i];break;} // a slot whose ball is gone is free
-   if(!it||!ready)return null;
-   const side=Math.random()<.5?-1:1,radius=BASE_RADIUS*(1+Math.min(.16,(state.wave-1)*.015)),m=it.mesh;
-   m.scale.setScalar(radius);m.position.set(x!==undefined?x:-side*(9+Math.random()*6),y!==undefined?y:(Math.random()-.5)*8,z!==undefined?z:-55-Math.random()*15);
-   m.rotation.set(Math.random()*3,Math.random()*3,0);m.material=redMaterial;it.glow.material=redGlow;it.glow.scale.setScalar(radius*3.1);it.rim.visible=true;
-   scene.add(m);$('labels').appendChild(it.label);it.label.hidden=true;
-   const e={mesh:m,label:it.label,color:token('ball-red'),radius,hp:1,maxHp:1,shownHp:1,hairy:false,type:'traitor',baseMaterial:redMaterial,points:BETA_POINTS*3,kind:'TRAITOR',group:null,
-    startX:m.position.x,startY:m.position.y,startZ:m.position.z,targetX:0,targetY:0,speed:Math.min(72,13+state.wave*2.2)*diff().speed*.85,flash:0,phase:'red',custom:true,uncounted:true,
-    clock:0,dx:-Math.sign(m.position.x||side)*(1.2+Math.random()*1.4),dz:2+Math.random()*2,baseY:m.position.y,seed:Math.random()*6.28,spin:(Math.random()-.5)*.9,leaving:false,leave:0};
-   it.e=e;enemies.push(e);hud();emit('onSpawn',e);
-   if(!told){told=true;notify('TRAITOR · shoot it while it is red',2);}
-   return e;
-  }
-  registerSpawner('TRAITOR',spawnTraitor);registerSpawner('traitor',spawnTraitor);
-  // Spread the level's TRAITORS across its quota: the k-th one is due after about (k+1)/(count+1) of the level, and only while a live slot is free.
-  function trySpawn(live){
-   if(plan.done>=plan.count||live>=plan.cap||intermission>0||enemiesSpawned>=quota)return;
-   if(enemiesSpawned<Math.max(1,Math.floor(quota*(plan.done+1)/(plan.count+1)*.85)))return;
-   if(spawnTraitor())plan.done++;
-  }
-  function tickTraitors(dt){
-   const cam=camera.position,red=RED_TIME[record.difficulty]||5.5,calm=reduced.matches;let live=0;
-   for(let i=0;i<pool.length;i++){
-    const it=pool[i],e=it.e;if(!e)continue;
-    if(!enemies.includes(e)){it.e=null;continue;} // killed, hit the shield or cleared elsewhere: the slot is free again
-    const p=e.mesh.position;
-    if(e.leaving){e.leave+=dt;p.x+=e.vx*dt;p.y+=e.vy*dt;p.z+=e.vz*dt;if(e.leave>.9)removeEnemy(e);continue;} // flying off after a level clear
-    if(e.resolved){coastEnemy(e,dt);if(p.z>4)removeEnemy(e);continue;} // a blue TRAITOR that missed the player, like a dodged BETA
-    live++;e.clock+=dt;e.flash=Math.max(0,e.flash-dt);
-    if(e.phase==='red'&&e.clock>=red)setPhase(e,it,'warn');
-    if(e.phase==='warn'&&e.clock>=red+WARN_TIME)setPhase(e,it,'blue');
-    const m=e.mesh;
-    if(e.phase!=='blue'){
-     // Drift sideways in the lane, bounce off its edges, creep forward, stop short of the player, bob up and down.
-     p.x+=e.dx*dt;if(Math.abs(p.x)>LANE){p.x=Math.sign(p.x)*LANE;e.dx=-e.dx;}
-     p.z=Math.min(-22,p.z+e.dz*dt);p.y=e.baseY+Math.sin(state.elapsed*1.3+e.seed)*1.1;m.rotation.y+=e.spin*dt;
-     it.rim.material.opacity=e.phase==='warn'?.9:calm?.5:.28+.3*(.5+.5*Math.sin(e.clock*RIM_HZ*6.2832));
-     if(e.phase==='red')m.material=redMaterial; // undo a hit flash
-     if(e.phase==='warn'){
-      const w=Math.min(1,(e.clock-red)/WARN_TIME);
-      if(calm){it.warnMat.color.copy(cRed).lerp(cBlue,w);it.warnMat.emissive.copy(it.warnMat.color);it.warnGlow.color.copy(it.warnMat.color);m.material=it.warnMat;it.glow.material=it.warnGlow;}
-      else{const blue=Math.floor((e.clock-red)/FLASH_HALF)%2===1;m.material=blue?blueMaterial:redMaterial;it.glow.material=blue?blueGlow:redGlow;} // 2 flashes a second
-     }
-    }else{
-     const ox=p.x,oy=p.y,oz=p.z;
-     e.s+=e.speed*dt;const u=e.s/Math.max(.01,-e.startZ);p.z=e.startZ*(1-lungeEase(u));
-     if(!e.lunged&&u>=.8){e.lunged=true;emit('onLunge',e);}
-     if(e.startZ+e.s<-18){e.targetX+=(cam.x-e.targetX)*Math.min(1,dt*3);e.targetY+=(cam.y-e.targetY)*Math.min(1,dt*3);}
-     const t=Math.min(1,Math.max(0,u));p.x=e.startX*(1-t)+e.targetX*t;p.y=e.startY*(1-t)+e.targetY*t;
-     m.rotation.x+=dt*.45;m.rotation.y+=dt*.65;m.material=blueMaterial;
-     if(dt>0){e.vx=(p.x-ox)/dt;e.vy=(p.y-oy)/dt;e.vz=(p.z-oz)/dt;}poseEnemy(e,dt);
-     if(e.startZ+e.s>=-.8){
-      const d=Math.hypot(p.x-cam.x,p.y-cam.y);e.resolved=true;
-      if(d<e.radius+1.3){if(contactHit(e))return;}
-      else{if(d<e.radius+4){emit('onDodge',e);notify('Dodged',.5);}emit('onPass',e,Math.sign(p.x-cam.x)||1);}
-      continue;
-     }
-    }
-    if(e.flash>0)m.material=hitMaterial;
-   }
-   trySpawn(live);
-  }
-  on('postUpdate',dt=>{if(state.mode==='playing'&&pool.length)tickTraitors(dt);});
-  // A cleared level never waits for a TRAITOR: the ones still live are marked resolved (so nothing can hit them or count them) and fly off.
-  on('onLevelClear',()=>{for(const it of pool){const e=it.e;if(!e||e.leaving||!enemies.includes(e))continue;
-   const s=Math.sign(e.mesh.position.x)||1;e.leaving=true;e.resolved=true;e.leave=0;e.vx=s*26;e.vy=6;e.vz=-30;}});
-  on('onLevel',resetPlan);
-  on('onMode',(m,prev)=>{if(m==='playing'&&(prev==='ready'||prev==='over')){for(const it of pool)it.e=null;resetPlan();told=false;}}); // start() already removed the old balls
-  if(debugApi){
-   // Test helpers. plan(w) is the pure table; setLevel(n,quota) jumps to a fresh level n (clearing the field) so a stage can be tested without warping.
-   debugApi.traitors={
-    constants:{warnSeconds:WARN_TIME,flashesPerSecond:1/(2*FLASH_HALF),firstStage:TRADER_FIRST_STAGE,redSeconds:{...RED_TIME}},
-    plan(wave){const w=Math.max(1,Math.floor(Number(wave))||1);return {count:traitorCount(w),cap:traitorCap(w),step:stageStep(w)};},
-    get state(){let live=0,free=0;for(const it of pool){if(!it.e||!enemies.includes(it.e))free++;else if(!it.e.resolved)live++;}return {live,free,size:pool.length,spawned:plan.done,count:plan.count,cap:plan.cap};},
-    setLevel(n,q){if(!debugOn()||!ready||state.mode!=='playing')return null;
-     for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);
-     state.wave=Math.max(1,Math.floor(Number(n))||1);quota=q>0?Math.floor(q):6+state.wave*2;enemiesSpawned=0;spawnEvents=0;spawnIn=.1;intermission=0;warp=0;pendingSpawn=null; // q: a huge quota keeps a test level from clearing
-     emit('onLevel',state.wave);hud();return {wave:state.wave,quota};}
-   };
-  }
+   for(let i=0;i<FUMES;i++){const f=(t*.55+i/FUMES)%1;mats.fumes[i].opacity=.45*Math.sin(f*Math.PI);}
+   // The nearest swollen ball sets the shared glow and, inside 60 units, a low heartbeat thump.
+   if(nearest){mats.swollen.emissiveIntensity=.25+.65*nearest.beat;const up=nearest.beat>.7;if(up&&lastBeat<=.7&&nearest.mesh.position.z>-60&&ctx()){try{const at=audio.currentTime+.005;tone(at,'sine',78,40,.55,.006,.16,panned(panOf(nearest.mesh.position)));}catch{}}lastBeat=nearest.beat;}
+   else lastBeat=-1;
+  });
+  on('postUpdate',dt=>{
+   for(const c of clouds){if(c.life<=0)continue;c.life-=dt;const k=Math.max(0,c.life/CLOUD_LIFE);c.mat.opacity=.5*Math.min(1,k*2.5);
+    for(const s of c.group.children)s.scale.setScalar(s.userData.base*(1.6-k*.6));c.group.position.y+=dt*.6;if(c.life<=0)c.group.visible=false;}
+   if(hazeT>0){hazeT=Math.max(0,hazeT-dt);$('stink-haze').style.opacity=(.85*hazeT/HAZE_TIME).toFixed(3);}
+  });
+  on('onKill',(e,pos,byPulse)=>{
+   if(!mats)return;const d=pos.distanceTo(camera.position);
+   if(e.type==='stinky'){
+    const c=clouds.find(x=>x.life<=0)||clouds[0];c.group.position.copy(pos);c.group.visible=true;c.life=CLOUD_LIFE;burst(pos,token('stink'),36,1.2,.9);
+    if(d<38){hazeT=HAZE_TIME*Math.min(1,1.4-d/38);notify('PEE-YEW!',.8);}}
+   else if(e.type==='shitty'){
+    burst(pos,token('poo'),46,1.7,.8);
+    // Close kills splatter the visor brown on every tier (a lot more when very close); the idle hand wipes it off like paint.
+    if(d<45&&visorOk()&&state.mode==='playing'){projected.copy(pos).project(camera);const n=d<20?4:2;
+     for(let i=0;i<n;i++){const nx=Math.max(-.95,Math.min(.95,projected.x+(Math.random()-.5)*.9)),ny=Math.max(-.95,Math.min(.95,projected.y+(Math.random()-.5)*.9));visorPaint(nx,ny,BROWN_RGB,d<20?1.3:.9);}
+     notify('SPLAT!',.7);}}
+   else if(e.type==='swollen'){burst(pos,token('swell'),50,2,.7);if(!byPulse)sound('boom',true,panOf(pos));}
+   else if(e.type==='brown'){explode(pos,token('poo'),true,true,token('poo'));burst(pos,token('poo'),70,2.6,1);}
+  });
+  const clearClouds=()=>{for(const c of clouds){c.life=0;c.group.visible=false;}};
+  on('onMode',(m,prev)=>{if(m!=='playing'){hazeT=0;$('stink-haze').style.opacity='0';}else if(prev==='ready'||prev==='over')clearClouds();});
+  on('onWarp',clearClouds);
  }
  // ==== END K ====
 
@@ -2177,17 +2294,14 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // ==== REGION L: red ball variants ====
  // The four store Red Balls that replace the Recycler at max rank (R4 and the 2026-10-28 contract): Five-Spread, Orbiter, Hive Ball and
  // Sweaty Balls, each registered through registerVariant. The primary ball the player aims lands through damageEnemy(...,'recycled'). Every
- // seeker, orbiter, mini ball and rain tick lands through damageEnemy(...,'child'), which only accepts `enemies`, so nothing here can touch an
- // ALPHA (a shot an ALPHA stops never reaches a variant: the core flies it as a Recycler ball and keeps the penalty rule). Sweaty rain only
- // "excites" an ALPHA: a brighter glow, a wobble and 30% faster sideways drift for 2 s. It is never damaged and never charged.
+ // seeker, orbiter, mini ball and rain tick lands through damageEnemy(...,'child'), which only accepts `enemies`.
  // Each ball kind is one InstancedMesh over fixed typed arrays: slots are reused, nothing is allocated per frame, and the shared reset()
  // empties every pool when a run starts. All four variants share one tick, guarded so it runs once per frame.
  // In plain words: these are the four special red balls you can buy in the Store. Once your gun reaches its best level, the one you picked
  // fires instead of the plain red ball. Five-Spread throws five balls in a fan, and the outside four bend toward nearby enemies. Orbiter throws
  // a big ball with three little balls circling it, and the little ones break off and chase other enemies when it hits. Hive Ball stops in
  // the air and shoots tiny balls at enemies around it, then pops. Sweaty Balls throws two balls side by side, and where they land a short
- // rain falls that hurts every enemy under it. All of them hit harder than the plain red ball. The extra little balls and the rain can only
- // hurt enemies, never a red friendly ALPHA. Rain on an ALPHA just makes it glow, wiggle and drift a bit faster, with no penalty.
+ // rain falls that hurts every enemy under it. All of them hit harder than the plain red ball.
  {
   // Pool sizes are set so no pool can fill even at the top fire rate. That rate is Trigger Tuning III with Hair Trigger x3:
   // .065 x .8^3 / 1.30 = .0256 s, or 39 shots/s; three pierced targets give up to 117 fires/s.
@@ -2224,7 +2338,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const freeSlot=t=>{for(let i=0;i<t.alive.length;i++)if(!t.alive[i])return i;return -1;};
   on('onInit',()=>{
    M=new THREE.Matrix4();hitPoint=new THREE.Vector3();
-   // Player-owned blue: ball blue lit with a cyan glow (the gun's own colour), never the ALPHA red.
+   // Player-owned blue: ball blue lit with a cyan glow (the gun's own colour).
    const big=new THREE.MeshStandardMaterial({color:'#ff473e',emissive:'#ffb8a0',emissiveIntensity:.75,metalness:.3,roughness:.25});
    const small=new THREE.MeshBasicMaterial({color:'#ff755e'}),low=new THREE.IcosahedronGeometry(1,1);
    // In plain words: before you start, the game quietly draws one invisible copy of each special ball. The computer gets ready to draw them
@@ -2314,7 +2428,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    rain.alive[i]=1;rain.x[i]=x;rain.y[i]=y;rain.z[i]=z;rain.life[i]=RAIN_LIFE;rain.tick[i]=0;rain.dmg[i]=damage;rain.age[i]=0;rain.serial[i]=++serial;rain.src[i]=ser||0;
   }
   const inColumn=(i,q)=>{const dx=q.x-rain.x[i],dz=q.z-rain.z[i];return dx*dx+dz*dz<RAIN_R*RAIN_R&&Math.abs(q.y-rain.y[i])<RAIN_H;};
-  // ---- The shared tick: primaries, then orbiters riding them, child balls, hives, rain and excited ALPHAS, then the instance matrices.
+  // ---- The shared tick: primaries, then orbiters riding them, child balls, hives and rain, then the instance matrices.
   function land(i){
    const t=P.ref[i],x=P.ex[i],y=P.ey[i],z=P.ez[i],kind=P.kind[i],dmg=P.dmg[i],ser=P.serial[i],twin=mate[i];free(P,i);
    hitPoint.set(x,y,z);if(t)damageEnemy(t,dmg,hitPoint,'recycled'); // damageEnemy itself refuses a target that is already gone
@@ -2349,12 +2463,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    for(let i=0;i<COLUMNS;i++){if(!rain.alive[i])continue;rain.life[i]-=dt;rain.age[i]+=dt;if(rain.life[i]<=0){rain.alive[i]=0;continue;}
     rain.tick[i]-=dt;if(rain.tick[i]<=0){rain.tick[i]+=RAIN_TICK;const d=rain.dmg[i]*.25;
      for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];if(e&&!e.resolved&&inColumn(i,e.mesh.position))damageEnemy(e,d,e.mesh.position,'child');}} // backwards: a kill splices
-    for(let j=0;j<redBalls.length;j++)if(inColumn(i,redBalls[j].sprite.position))redBalls[j].excite=EXCITE;} // rain only excites an ALPHA
-   const calm=reduced.matches;
-   for(let j=0;j<redBalls.length;j++){const c=redBalls[j];if(!(c.excite>0))continue;c.excite-=dt;const glow=c.sprite.children[1];
-    if(c.excite<=0){c.excite=0;c.sprite.scale.setScalar(c.size);if(glow)glow.scale.setScalar(c.size*3.1);continue;}
-    c.sprite.position.x+=c.vx*.3*dt; // the core already moved it by vx: this makes the sideways drift 30% faster
-    c.sprite.scale.setScalar(c.size*(calm?1:1+.08*Math.sin(state.elapsed*22+c.phase)));if(glow)glow.scale.setScalar(c.size*3.1*1.45);}
+   }
    drawAll();
   }
   function drawAll(){
@@ -2373,23 +2482,21 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const impl=fire=>({fire,update:tickAll,reset:resetAll});
   const VARIANTS={fivespread:registerVariant('fivespread',impl(fireSpread)),orbiter:registerVariant('orbiter',impl(fireOrbiter)),hive:registerVariant('hive',impl(fireHive)),sweaty:registerVariant('sweaty',impl(fireSweaty))};
   if(debugApi){
-   // Test helpers. state: pool use against capacity, hives, rain columns, excited ALPHAS and any variant that failed. arena(): a clean field
-   // with no natural spawns (and no level clear) for scripted tests. spawnAlpha(x,y,z,vx): a parked ALPHA. alphas: their positions and moods.
+   // Test helpers. state: pool use against capacity, hives, rain columns and any variant that failed. arena(): a clean field
+   // with no natural spawns (and no level clear) for scripted tests.
    debugApi.variants={
-    get state(){const o={hoverPeak,hives:0,hiveCap:HIVES,columns:0,columnCap:COLUMNS,excited:0,failed:[]};for(const p of pools)o[p.name]={used:p.used,cap:p.cap};
-     for(let i=0;i<HIVES;i++)o.hives+=hive.alive[i];for(let i=0;i<COLUMNS;i++)o.columns+=rain.alive[i];for(const c of redBalls)if(c.excite>0)o.excited++;
+    get state(){const o={hoverPeak,hives:0,hiveCap:HIVES,columns:0,columnCap:COLUMNS,failed:[]};for(const p of pools)o[p.name]={used:p.used,cap:p.cap};
+     for(let i=0;i<HIVES;i++)o.hives+=hive.alive[i];for(let i=0;i<COLUMNS;i++)o.columns+=rain.alive[i];
      for(const id in VARIANTS)if(VARIANTS[id].failed)o.failed.push(id);return o;},
-    arena(){if(!debugOn()||!ready||state.mode!=='playing')return false;for(const e of [...enemies])removeEnemy(e);for(const c of [...redBalls])removeRedBall(c);
-     quota=1e6;enemiesSpawned=0;spawnIn=1e9;redBallIn=1e9;intermission=0;warp=0;pendingSpawn=null;hud();return true;},
-    spawnAlpha(x=0,y=0,z=-40,vx=0){if(!debugOn()||!ready)return -1;spawnRedBall();const c=redBalls[redBalls.length-1];c.sprite.position.set(x,y,z);c.vx=vx;c.vz=0;return redBalls.length-1;},
-    get alphas(){return redBalls.map(c=>({x:c.sprite.position.x,y:c.sprite.position.y,z:c.sprite.position.z,vx:c.vx,excited:c.excite>0,label:c.label.textContent}));}
+    arena(){if(!debugOn()||!ready||state.mode!=='playing')return false;for(const e of [...enemies])removeEnemy(e);
+     quota=1e6;enemiesSpawned=0;spawnIn=1e9;intermission=0;warp=0;pendingSpawn=null;hud();return true;}
    };
   }
  }
  // ==== END L ====
 
 
- $('start-run').onclick=start;$('resume-run').onclick=resume;$('exit-run').onclick=exitRun;$('pause').onclick=pause;$('pulse').onclick=pulse;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
+ $('start-run').onclick=start;$('resume-run').onclick=resume;$('exit-run').onclick=exitRun;$('pause').onclick=pause;$('pulse').onclick=pulse;$('gun').onclick=switchGun;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
  addEventListener('scroll',locateArena,{passive:true});
  $('scene').addEventListener('pointermove',e=>setAim(e.clientX-arenaX,e.clientY-arenaY));
  $('scene').addEventListener('pointerdown',e=>{if(e.button!==0||state.mode!=='playing')return;e.preventDefault();setAim(e.clientX-arenaX,e.clientY-arenaY);pointerFiring=true;$('scene').setPointerCapture(e.pointerId);fire();});
@@ -2403,6 +2510,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(e.key===' '&&e.target.closest('button,a'))return;
   const key=e.key.toLowerCase();if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown',' '].includes(key)){e.preventDefault();keys.add(key);if(key===' '){keyFiring=true;fire();}}
   if(key==='e'&&!e.repeat){e.preventDefault();pulse();}
+  if(key==='q'&&!e.repeat){e.preventDefault();switchGun();}
  });
  addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());if(e.key===' ')keyFiring=false;});
  addEventListener('blur',()=>{clearInput();pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause();}});
@@ -2435,12 +2543,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   hairMaterial=new THREE.MeshStandardMaterial({color:token('white'),emissive:token('accent'),emissiveIntensity:.16,roughness:.88,metalness:.04,flatShading:true});
   zigMaterial=new THREE.MeshStandardMaterial({color:token('ball-blue'),emissive:token('cyan'),emissiveIntensity:.55,metalness:.35,roughness:.22});
   seamGeometry=new THREE.TorusGeometry(1.02,.06,6,40);seamMaterial=new THREE.MeshBasicMaterial({color:token('gold')});
-  redMaterial=new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.38,metalness:.28,roughness:.27});
   ballWireMaterial=new THREE.MeshBasicMaterial({color:token('white'),wireframe:true,transparent:true,opacity:.18});
   hitMaterial=new THREE.MeshBasicMaterial({color:token('white')});
   shotMaterial=new THREE.MeshBasicMaterial({color:'#ff473e'});shotGlow=new THREE.SpriteMaterial({map:glowTexture,color:'#fff0db',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});
   blueGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-blue'),transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false});
-  redGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-red'),transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false});
   boltGeometry=new THREE.CylinderGeometry(1,1,1,6,1,true);boltMaterial=new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
   // The transparent tube: scrolling grid ribs and light bands, faded by depth, so the stars outside show through.
   tubeUniforms={uScroll:{value:0},uWarp:{value:0},uTime:{value:0},uLine:{value:new THREE.Color(token('cyan'))},uGlow:{value:new THREE.Color(token('tunnel'))},uBand:{value:new THREE.Color(token('accent'))}};
@@ -2479,9 +2585,9 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   for(let i=0;i<FIREBALLS;i++){const mesh=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:token('fire'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));mesh.visible=false;scene.add(mesh);fireballs.push({mesh,life:0,max:1,size:1,fire:new THREE.Color(token('fire')),ember:new THREE.Color(token('ember'))});
    const ring=new THREE.Mesh(waveGeometry,new THREE.MeshBasicMaterial({color:token('fire'),transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));ring.visible=false;scene.add(ring);shockwaves.push({mesh:ring,life:0,max:1,size:1});}
   const skin=new THREE.MeshStandardMaterial({color:token('skin'),roughness:.62,metalness:.02,emissive:token('skin-shade'),emissiveIntensity:.14,transparent:true}),nail=new THREE.MeshStandardMaterial({color:token('nail'),roughness:.25,metalness:.05,transparent:true});
-  const sleeve=new THREE.MeshStandardMaterial({color:token('sleeve'),roughness:.7,metalness:.1,transparent:true}),cuff=new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true}),muzzleFlash=new THREE.SpriteMaterial({map:glowTexture,color:token('cyan'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false});
+  const sleeve=new THREE.MeshStandardMaterial({color:token('sleeve'),roughness:.7,metalness:.1,transparent:true}),cuff=new THREE.MeshBasicMaterial({color:token('white'),transparent:true}),muzzleFlash=new THREE.SpriteMaterial({map:glowTexture,color:token('cyan'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false});
   hands=[buildHand(-1,skin,nail,sleeve,cuff,muzzleFlash),buildHand(1,skin,nail,sleeve,cuff,muzzleFlash)];
-  new ResizeObserver(resize).observe($('arena'));resize();for(let i=0;i<5;i++)spawn(true);spawnBlueBall(true);spawnBlueBall(true);for(let i=0;i<3;i++)spawnRedBall(true);
+  new ResizeObserver(resize).observe($('arena'));resize();for(let i=0;i<5;i++)spawn(true);spawnBlueBall(true);spawnBlueBall(true);
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();ready=false;$('error').hidden=false;$('error').textContent='The 3D display was interrupted. Reload to restart; your best score is saved.';$('resume-run').disabled=true;});
   // Frame 1: the menu scene without the deferred geometry. Frame 2: build it, then onInit, ready, and the loop.
   requestAnimationFrame(()=>{try{render();requestAnimationFrame(()=>{try{buildDeferred();emit('onInit');ready=true;$('start-run').textContent='Start run';$('start-run').disabled=false;hud();requestAnimationFrame(frame);}catch(e){initFail(e);}});}catch(e){initFail(e);}});
@@ -2495,14 +2601,12 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   get spawned(){return enemiesSpawned;},
   get perks(){return {...state.perks};},get offers(){return upgradeOffers.map(p=>p.id);},
   get difficulty(){return record.difficulty;},get difficulties(){return DIFF_KEYS.map(k=>({key:k,label:DIFF[k].label,best:record.bestBy[k]||0,won:!!record.won[k]}));},setDifficulty,
-  // phase passes through only as a string ('red'|'warn'|'blue' for TRAITORS); the core's numeric e.phase is the zigzag weave offset.
-  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>{const t={kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,uncounted:!!e.uncounted,speed:e.speed,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points};if(typeof e.phase==='string')t.phase=e.phase;return t;});},
+  get targets(){if(!ready)return[];camera.updateMatrixWorld();return enemies.map(e=>{const t={kind:e.kind,type:e.type,label:e.kind,groupId:e.group?.id||null,pointMultiplier:e.group?5:1,hairy:!!e.hairy,hp:e.hp,maxHp:e.maxHp,resolved:!!e.resolved,uncounted:!!e.uncounted,speed:e.speed,...screen(e.mesh.position),z:e.mesh.position.z,radius:e.radius,points:e.points};return t;});},
   get campaign(){return {levels:CAMPAIGN_LEVELS,stages:STAGES.map(s=>s.name),won:{...record.won},cap:enemyCap(),pairGap:pairGap(),shieldRefill:record.difficulty!=='expert'||state.wave<5,whiteHouseVisible:!!campaignScenery.house?.visible,whiteHouseScale:campaignScenery.house?.scale.x||0};},
   get shots(){return bolts.map(b=>({rank:b.rank,size:b.size,color:b.mesh.material.color.getHexString(),source:b.src,travelling:!!b.recycled}));},
   get bank(){const b=record.bank;return {...b,owned:{...b.owned}};},
   get spawnIn(){return spawnIn;},
   get stage(){return {index:stage.cur,name:STAGES[stage.cur].name,mix:stage.mix,rich:!!(stage.sky&&(stage.sky.visible||stage.city.visible||stage.hole.visible||stage.embers.visible))};},get fxTier(){return fx.tier;},
-  get redBalls(){if(!ready)return[];camera.updateMatrixWorld();return redBalls.map(c=>({kind:'ALPHA',label:'ALPHA',...screen(c.sprite.position),z:c.sprite.position.z,radius:c.size}));},
   get perf(){const n=Math.min(120,perf.frames);let s=0;for(let i=0;i<n;i++)s+=perf.last[i];return {frames:perf.frames,avgMs:n?s/n:0,worstMs:perf.worst,drawCalls:renderer?renderer.info.render.calls:0};},
   resetPerf(){perf.frames=0;perf.ms=0;perf.worst=0;perf.last.fill(0);perf.cursor=0;},
   get timeScale(){return timeScale;},get rig(){return {...rig,offset:rig.offset?rig.offset.toArray():[0,0,0]};},

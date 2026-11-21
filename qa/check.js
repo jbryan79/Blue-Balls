@@ -13,10 +13,10 @@ const m=html.match(/<script>([\s\S]*?)<\/script>/);
 if(!m)report(false,'syntax: inline <script> not found');
 else{try{new vm.Script(m[1],{filename:'index.html'});report(true,'syntax: inline script parses');}catch(e){report(false,'syntax: '+e.message);}}
 
-// 2. Region markers: every workstream block exists exactly once with matching start/end. J (store and vault) and K (traitors) were added by core-seams,
+// 2. Region markers: every workstream block exists exactly once with matching start/end. J (store and vault) and K (now the blue ball family) were added by core-seams,
 // L (blue ball variants) by the variants task.
 // In plain words: the game file is split into labelled parts, one per feature. This check makes sure every part, including the shop, the
-// traitor part and the new part for the special blue balls, is there once and in order, and that the game still offers its read-only bank info.
+// blue ball family part and the new part for the special blue balls, is there once and in order, and that the game still offers its read-only bank info.
 for(const L of 'ABCDEFGHIJKL'){
  const pairs=[[`// ==== REGION ${L}:`,`// ==== END ${L} ====`],[`/* ==== CSS ${L} ==== */`,`/* ==== END CSS ${L} ==== */`],[`<!-- ==== HTML ${L} ==== -->`,`<!-- ==== END HTML ${L} ==== -->`]];
  for(const [a,b] of pairs){const na=html.split(a).length-1,nb=html.split(b).length-1,ia=html.indexOf(a),ib=html.indexOf(b);
@@ -25,7 +25,7 @@ for(const L of 'ABCDEFGHIJKL'){
 report(true,'regions: all markers present once and ordered');
 
 // 3. Public API shape: the getters tooling depends on must stay present in source.
-for(const g of ['ready','state','level','quota','warp','weaponRank','weapon','spawned','perks','offers','targets','redBalls','perf','timeScale','rig','debug','difficulty','difficulties','spawnIn','stage','fxTier','bank'])
+for(const g of ['ready','state','level','quota','warp','weaponRank','weapon','spawned','perks','offers','targets','perf','timeScale','rig','debug','difficulty','difficulties','spawnIn','stage','fxTier','bank'])
  if(!new RegExp(`get ${g}\\(\\)`).test(html))report(false,`api: getter ${g} missing from gameApi`);
 report(true,'api: all expected getters present');
 

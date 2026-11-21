@@ -35,7 +35,7 @@ const pageScript=`(async()=>{
   if(gap>40)out.long.push({t:Math.round(now-t0),level:lvl,gap:Math.round(gap),enemies:n,ts:+ts.toFixed(2),warp:+A.warp.toFixed(2),px:A.state.pixelRatio});
   if(A.state.pixelRatio!==px){out.events.push({t:Math.round(now-t0),level:lvl,ev:'px '+px+' -> '+A.state.pixelRatio});px=A.state.pixelRatio;}
   if(A.fxTier!==fxT){out.events.push({t:Math.round(now-t0),level:lvl,ev:'fx '+fxT+' -> '+A.fxTier});fxT=A.fxTier;}
-  if(f%4===0){${process.env.BB_PIN?'A.debug.setShield(99);':''}const ts2=A.targets.filter(t=>!t.resolved&&t.kind!=='ALPHA'&&t.phase!=='red'&&t.phase!=='warn'&&t.z<-4);
+  if(f%4===0){${process.env.BB_PIN?'A.debug.setShield(99);':''}const ts2=A.targets.filter(t=>!t.resolved&&t.z<-4);
    if(ts2.length){ts2.sort((a,b)=>b.z-a.z);const t=ts2[0],ar=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new PointerEvent('pointermove',{clientX:ar.left+t.x,clientY:ar.top+t.y,bubbles:true}));}}
  }
  close();A.debug.key(' ',false);out.seconds=Math.round((performance.now()-t0)/1000);out.kills=A.state.kills;out.weapon=A.weapon;out.won=!!A.state.won;out.level=A.level;out.difficulty=A.difficulty;out.pinned=${!!process.env.BB_PIN};out.validFocus=!out.invalidFocus;
