@@ -38,6 +38,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 #shooter-back{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:min(96px,14vh);width:auto;pointer-events:none}#shooter-back[hidden]{display:none}
 /* In plain words: the sight is a white ring, four ticks and a centre dot, each traced in black so it shows on any colour and in any crowd.
    It turns red and closes in when a ball is under it (you will hit), and flashes gold when a shot lands. Name tags near it fade away. */
+/* In plain words: the RPG blast whites out the view for a moment (softer with reduced motion). */
+#rpg-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,var(--white),color-mix(in srgb,var(--fire) 70%,transparent) 55%,color-mix(in srgb,var(--ember) 40%,transparent))}
 #reticle{position:absolute;width:48px;height:48px;left:0;top:0;will-change:transform;pointer-events:none;color:var(--white);z-index:3}
 #reticle svg{width:100%;height:100%;overflow:visible;display:block}#reticle .rk{fill:none;stroke:#000;stroke-opacity:.85;stroke-width:5}#reticle .rf{fill:none;stroke:currentColor;stroke-width:2.2}
 #reticle .dot{fill:currentColor;stroke:#000;stroke-opacity:.85;stroke-width:1.6}#reticle .tick{transition:transform .08s}
@@ -191,6 +193,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
 .v-tier{margin:4px 0 14px;color:var(--ink);font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 #hof-form{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}#hof-form[hidden]{display:none}#hof-form label{width:100%;font-size:13px;color:var(--muted)}
 #hof-name{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font:inherit;width:min(240px,100%)}#hof-name:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+#menu.typing{padding-bottom:70vh}
 .hof-list{list-style:none;counter-reset:hof;margin:8px auto 0;padding:0;max-width:420px;text-align:left}.hof-list li{counter-increment:hof;display:grid;grid-template-columns:2em 1fr auto;gap:2px 10px;padding:6px 10px;border-radius:8px;font-size:13px}
 .hof-list li::before{content:counter(hof);color:var(--muted);grid-row:span 2}.hof-list li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hof-list li span{color:var(--gold);font-weight:600;text-align:right}
 .hof-list li small{grid-column:2/4;color:var(--muted);font-size:11px}.hof-list li.mine{background:color-mix(in srgb,var(--gold) 18%,transparent)}.hof-list li.hof-empty{display:block;color:var(--muted)}.hof-list li.hof-empty::before{content:none}
@@ -271,7 +274,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   <!-- ==== END HTML L ==== -->
 
 
-  <div id="labels" aria-hidden="true"></div><div id="reticle" hidden aria-hidden="true"><svg viewBox="-24 -24 48 48"><circle class="rk" r="14"/><circle class="rf" r="14"/><g class="tick"><path class="rk" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/><path class="rf" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/></g><circle class="dot" r="2.4"/></svg></div><svg id="shooter-back" hidden aria-hidden="true" viewBox="0 0 260 120"><path fill="var(--sleeve)" d="M0 120 8 92Q14 70 70 62l34-8h52l34 8q56 8 62 30l8 28Z"/><path fill="none" stroke="var(--lapel)" stroke-width="3" d="M130 66v54"/><path fill="var(--tan)" d="M112 34h36v24h-36Z"/><path fill="var(--white)" d="M102 52q28 12 56 0v9q-28 12-56 0Z"/><ellipse fill="var(--tan)" cx="99" cy="30" rx="6" ry="9"/><ellipse fill="var(--tan)" cx="161" cy="30" rx="6" ry="9"/><path fill="var(--hair)" d="M98 34Q90 2 130 0q40 2 32 34 3 13-10 16-22 5-44 0-13-3-10-16Z"/><path fill="none" stroke="#fbd05a" stroke-width="4" stroke-linecap="round" d="M106 15q24-13 50 1M103 30q27-13 55 1"/></svg>
+  <div id="labels" aria-hidden="true"></div><div id="rpg-flash" aria-hidden="true"></div><div id="reticle" hidden aria-hidden="true"><svg viewBox="-24 -24 48 48"><circle class="rk" r="14"/><circle class="rf" r="14"/><g class="tick"><path class="rk" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/><path class="rf" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/></g><circle class="dot" r="2.4"/></svg></div><svg id="shooter-back" hidden aria-hidden="true" viewBox="0 0 260 120"><path fill="var(--sleeve)" d="M0 120 8 92Q14 70 70 62l34-8h52l34 8q56 8 62 30l8 28Z"/><path fill="none" stroke="var(--lapel)" stroke-width="3" d="M130 66v54"/><path fill="var(--tan)" d="M112 34h36v24h-36Z"/><path fill="var(--white)" d="M102 52q28 12 56 0v9q-28 12-56 0Z"/><ellipse fill="var(--tan)" cx="99" cy="30" rx="6" ry="9"/><ellipse fill="var(--tan)" cx="161" cy="30" rx="6" ry="9"/><path fill="var(--hair)" d="M98 34Q90 2 130 0q40 2 32 34 3 13-10 16-22 5-44 0-13-3-10-16Z"/><path fill="none" stroke="#fbd05a" stroke-width="4" stroke-linecap="round" d="M106 15q24-13 50 1M103 30q27-13 55 1"/></svg>
   <div class="hud"><div class="score-block"><strong id="score">0</strong><span>Score · best <b id="best">0</b></span><div class="shield-wrap"><small>Shield</small><div id="shield" aria-label="5 of 5 shield"></div></div></div><div class="wave-block"><b id="wave">Level 1</b><span id="remaining">Ready for launch</span><span id="weapon-rank">Weapon 0 · Standard</span></div></div>
   <div class="toolbar"><button id="gun" disabled title="Switch gun (Q)">Guns</button><button id="pulse" disabled title="Fire an RPG (E)">RPG · 2</button><button id="sound" aria-pressed="false">Sound off</button><button id="pause" disabled>Pause</button></div>
   <div id="notice" role="status" hidden></div>
@@ -281,7 +284,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Forty levels. Ten worlds. Reach the White House and win. Blue balls come at you in pairs: SPLITTERS break apart, HAIRY balls take extra hits, STINKY balls leave green fumes, SHITTY balls splatter your visor, SWOLLEN balls throb and grow, and from level 16 the giant BROWN BALLS roll in as a pair. You start with finger guns. Kills upgrade them to dual machine guns firing exploding red balls, then unlock a piercing laser (Q switches). E fires an RPG. Expert adds armour and stops free shield refills after level 5.</p>
    <div class="results" id="results" hidden></div>
    <div id="victory" hidden><p class="v-score" id="v-score">0</p><p class="v-tier" id="v-tier"></p>
-    <form id="hof-form" autocomplete="off"><label for="hof-name">Put your name in the Hall of Fame</label><input id="hof-name" maxlength="16" placeholder="Your name" spellcheck="false"><button type="submit" class="primary" id="hof-save">Save</button></form>
+    <form id="hof-form" autocomplete="off"><label for="hof-name">Put your name in the Hall of Fame</label><input id="hof-name" maxlength="16" placeholder="Your name" spellcheck="false" autocapitalize="words" enterkeyhint="done"><button type="submit" class="primary" id="hof-save">Save</button></form>
     <p id="hof-status" role="status" aria-live="polite"></p><h3>Hall of Fame</h3><ol class="hof-list" id="hof"></ol></div>
    <!-- ==== HTML H ==== -->
    <div class="menu-difficulty" id="menu-difficulty" role="group" aria-label="Difficulty"></div>
@@ -426,6 +429,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  let ready=false,renderer,scene,camera,tubeUniforms,streaks,streakPositions,innerStars,outerLayers=[],nebulae=[],particlePoints,particlePositions,particleColors;
  let shotMaterial,shotGlow;
  let geometry,blueMaterial,ballWireMaterial,blueGlow,hitMaterial,hairGeometry,hairMaterial,ringGeometry,pulseMaterial,hands=[],boltGeometry,boltMaterial,glowTexture,zigMaterial,seamGeometry,seamMaterial,upgradeOffers=[];
+ let rpgFlash=0,lastRpgFlash='';
  let shardMesh,fireballs=[],shockwaves=[],flashLight,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
  let enemies=[],bolts=[],pulses=[],rockets=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,intermission=0,warp=0,warpSounded=false;
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
@@ -499,7 +503,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function setAim(x,y){aim.x=Math.max(2,Math.min(width-2,x));aim.y=Math.max(2,Math.min(height-2,y));$('reticle').style.transform=`translate3d(${aim.x-24}px,${aim.y-24}px,0)`;}
  const hudVariant={id:null,name:'Recycler'}; // cached display name of the equipped Blue Ball for the weapon line
  function hud(){
-  const live=liveEnemies(),counted=countedEnemies(),signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.shots,state.hits,state.pulses,state.gun,state.maxShield,state.mode,enemies.length,live,counted,enemiesSpawned,intermission>0,record.sound,record.difficulty].join('/');
+  const live=liveEnemies(),counted=countedEnemies(),signature=[state.score,state.wave,state.shield,state.combo,state.kills,state.shots,state.hits,state.pulses,state.gun,state.maxShield,state.mode,!!record.god,enemies.length,live,counted,enemiesSpawned,intermission>0,record.sound,record.difficulty].join('/');
   if(signature===lastHud)return;lastHud=signature;
   $('score').textContent=state.score.toLocaleString();$('best').textContent=Math.max(record.bestBy[record.difficulty]||0,state.score).toLocaleString();$('wave').textContent='Level '+state.wave+'/40 · '+diff().label;
   $('remaining').textContent=state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):`${Math.max(0,counted+quota-enemiesSpawned)} targets left`;
@@ -508,6 +512,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const rank=weaponRank();if(hudVariant.id!==record.bank.equipped){const it=STORE_ITEMS.find(i=>i.id===record.bank.equipped&&(i.id==='recycler'||variants[i.id]));hudVariant.id=record.bank.equipped;hudVariant.name=it?it.name:'Recycler';}
   const toGo=rank<5?` · ${mods.killsPerRank-state.kills%mods.killsPerRank} kills to upgrade`:'';
   $('weapon-rank').textContent=(laserOn()?`Weapon ${rank===5?'MAX':rank} · Laser (pierces) · Power ${laserDamage()}`:rank===5?`Weapon MAX · ${hudVariant.name} · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()}`)+toGo;
+  $('shield').previousElementSibling.textContent=record.god?'Shield ∞ GOD':'Shield';
   const shieldKey=state.shield+'/'+state.maxShield;
   if(shieldKey!==lastShield){lastShield=shieldKey;$('shield').replaceChildren();for(let i=0;i<state.maxShield;i++){const p=document.createElement('span');p.className='shield-cell'+(i>=state.shield?' empty':'');$('shield').appendChild(p);}
    $('shield').setAttribute('aria-label',`${state.shield} of ${state.maxShield} shield`);}
@@ -595,10 +600,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  }
  // Weapons. Ranks 0-5 come from kills. Rank 0 is finger guns. From rank 1 each hand holds a machine gun and they alternate, firing red
  // balls that burst on impact: everything within the splash radius takes SPLASH_SHARE of the hit. From LASER_RANK, Q switches to a laser
- // that fires slower but hits every ball on the line at once (no pierce limit). E fires an RPG at the ball under the reticle.
+ // that fires slower but hits every ball on the line at once (no pierce limit). E fires a huge RPG that wipes out every ball.
  // In plain words: you start with finger guns. Kill enough balls and you get a machine gun in each hand whose red balls explode and hurt
  // the balls around the one you hit. A bit later you can switch to a laser that cuts through a whole line of balls. E launches a rocket.
- const LASER_RANK=2,LASER_COOLDOWN=1.7,LASER_SHARE=.8,SPLASH_SHARE=.4,RPG_RADIUS=13,RPG_SPEED=95;
+ const LASER_RANK=2,LASER_COOLDOWN=1.7,LASER_SHARE=.8,SPLASH_SHARE=.4,RPG_SPEED=110,RPG_SCALE=2.6;
  const laserOn=()=>state.gun==='laser'&&weaponRank()>=LASER_RANK;
  const laserDamage=()=>Math.max(1,Math.round(weaponDamage()*LASER_SHARE));
  const splashRadius=rank=>rank<1?0:1.6+rank*.35;
@@ -650,8 +655,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   else{const damage=weaponDamage();for(const h of targets)bolt(muzzlePoint,h.point,h.e,damage);if(!targets.length){raycaster.ray.at(150,tmp);bolt(muzzlePoint,tmp.clone());}}
   hud();
  }
- // E: the RPG. A rocket leaves the right hand for the first ball under the reticle (or 120 units out) and follows it; on arrival every
- // ball within RPG_RADIUS of the blast is destroyed at the old pulse value. It replaced the screen-wide pulse, so it must be aimed.
+ // E: the RPG. A huge rocket leaves the right hand for the first ball under the reticle (or 120 units out) and follows it; when it lands the
+ // blast wipes out every ball in play, like the old pulse (pulse value), with a white-out flash, a shock ring and a blast on every ball.
  function pulse(){
   if(!ready||state.mode!=='playing'||state.pulses<=0||!liveEnemies())return;
   state.pulses--;aimRay();let best=null,bd=Infinity;
@@ -667,18 +672,22 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   if(!rocketParts)rocketParts={body:new THREE.CylinderGeometry(.13,.13,1.1,12),tip:new THREE.ConeGeometry(.13,.4,12),fin:new THREE.BoxGeometry(.5,.03,.25),
    metal:new THREE.MeshStandardMaterial({color:'#4b5a3a',metalness:.4,roughness:.5}),red:new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.4}),
    flame:new THREE.SpriteMaterial({map:glowTexture,color:token('fire'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})};
-  const P=rocketParts,g=new THREE.Group(),body=new THREE.Mesh(P.body,P.metal),tip=new THREE.Mesh(P.tip,P.red),fin=new THREE.Mesh(P.fin,P.metal),fin2=new THREE.Mesh(P.fin,P.metal),flame=new THREE.Sprite(P.flame);
+  const P=rocketParts,g=new THREE.Group();g.scale.setScalar(RPG_SCALE);const body=new THREE.Mesh(P.body,P.metal),tip=new THREE.Mesh(P.tip,P.red),fin=new THREE.Mesh(P.fin,P.metal),fin2=new THREE.Mesh(P.fin,P.metal),flame=new THREE.Sprite(P.flame);
   // lookAt points +z at the target, so the rocket is built along +z: tip forward, fins and flame at the back.
   body.rotation.x=tip.rotation.x=Math.PI/2;tip.position.z=.75;fin.position.z=fin2.position.z=-.45;fin2.rotation.z=Math.PI/2;flame.position.z=-.75;flame.scale.setScalar(1.3);
-  g.add(body,tip,fin,fin2,flame);return g;
+  flame.scale.setScalar(2.2);g.add(body,tip,fin,fin2,flame);return g;
  }
  function detonate(point){
-  emit('onPulse');
-  for(const e of [...enemies])if(!e.resolved&&enemies.includes(e)&&e.mesh.position.distanceTo(point)-e.radius<RPG_RADIUS)destroy(e,true);
+  emit('onPulse');const targets=[];for(const e of enemies)if(!e.resolved)targets.push(e.mesh.position.clone());
+  for(const e of [...enemies])if(!e.resolved&&enemies.includes(e))destroy(e,true);
   explode(point,token('fire'),true);
-  for(let i=0;i<3;i++){tmp.set(point.x+(Math.random()-.5)*9,point.y+(Math.random()-.5)*6,point.z+(Math.random()-.5)*9);explode(tmp,token('ember'),true,true);}
-  if(!reduced.matches){const mesh=new THREE.Mesh(ringGeometry,pulseMaterial);mesh.position.copy(point);mesh.lookAt(camera.position);mesh.scale.setScalar(.6);scene.add(mesh);pulses.push({mesh,life:.65,still:true});}
-  sound('pulse');hud();
+  // A fireball on every ball it killed (up to 10) plus a few around the impact, all quiet; one big boom carries the sound.
+  for(const p of targets.slice(0,10))explode(p,token('ember'),true,true);
+  for(let i=0;i<4;i++){tmp.set(point.x+(Math.random()-.5)*24,point.y+(Math.random()-.5)*14,point.z+(Math.random()-.5)*20);explode(tmp,token('fire'),true,true);}
+  flashAmount=Math.max(flashAmount,3);rpgFlash=1;if(!reduced.matches)shake=1.15;
+  if(!reduced.matches){const near=new THREE.Mesh(ringGeometry,pulseMaterial);near.position.copy(camera.position);near.position.z-=5;near.scale.setScalar(.3);scene.add(near);pulses.push({mesh:near,life:.65});
+   const far=new THREE.Mesh(ringGeometry,pulseMaterial);far.position.copy(point);far.lookAt(camera.position);far.scale.setScalar(2);scene.add(far);pulses.push({mesh:far,life:.8,still:true});}
+  notify('BOOM · screen cleared',1.2);sound('pulse');sound('boom',true);hud();
  }
 
  const LABELS={beta:'BETA',hairy:'HAIRY BLUE BALLS',splitter:'SPLITTER',shard:'BETA',big:'BIG BLUE BALL',stinky:'STINKY BALLS',shitty:'SHITTY BALLS',swollen:'SWOLLEN BALLS',brown:'BROWN BALLS'};
@@ -781,7 +790,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  function showVictory(won){
   $('victory').hidden=!won;celebrate=won?CELEBRATE:0;fireworkIn=0;hofPending=won?{score:state.score,difficulty:record.difficulty}:null;refreshHofMini();if(!won)return;
   $('v-score').textContent=state.score.toLocaleString();$('v-tier').textContent=`${DIFF[record.difficulty].label} · all ${CAMPAIGN_LEVELS} levels · ${state.kills} balls`;
-  $('hof-form').hidden=false;$('hof-status').textContent='';$('hof-name').value=record.lastName;renderBoard($('hof'),BOARD_MAX);$('hof-name').focus({preventScroll:true});
+  $('hof-form').hidden=false;$('hof-status').textContent='';$('hof-name').value=record.lastName;renderBoard($('hof'),BOARD_MAX);if(!coarse.matches)$('hof-name').focus({preventScroll:true});
  }
  const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; // the player's calendar day, not UTC
  function saveHof(name){
@@ -790,7 +799,13 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
   const at=record.board.indexOf(entry);$('hof-form').hidden=true;renderBoard($('hof'),BOARD_MAX,at);
   $('hof-status').textContent=at>=0?`${entry.name} is #${at+1} in the Hall of Fame.`:`Saved, but ${entry.score.toLocaleString()} is not in the top ${BOARD_MAX} this time.`;$('start-run').focus({preventScroll:true});return at;
  }
- $('hof-form').addEventListener('submit',e=>{e.preventDefault();saveHof($('hof-name').value);});
+ $('hof-form').addEventListener('submit',e=>{e.preventDefault();$('hof-name').blur();saveHof($('hof-name').value);});
+ // In plain words: on a phone the keyboard covers the bottom of the screen, and the full-screen app does not shrink the page for it. While
+ // you type your name, the screen gets extra room at the bottom and the name box is scrolled to the top, above the keyboard.
+ const showNameBox=()=>{if(document.activeElement===$('hof-name'))$('hof-form').scrollIntoView({block:'start'});};
+ $('hof-name').addEventListener('focus',()=>{$('menu').classList.add('typing');showNameBox();setTimeout(showNameBox,350);});
+ $('hof-name').addEventListener('blur',()=>{$('menu').classList.remove('typing');});
+ if(window.visualViewport)visualViewport.addEventListener('resize',showNameBox);
  on('onMode',m=>{if(m!=='over'){celebrate=0;$('victory').hidden=true;$('menu').classList.remove('victory');}refreshHofMini();});refreshHofMini();
  // Fireworks are drawn on a 2D canvas laid over the scene and under the results panel, so they show on every FX tier: a shell rises,
  // bursts into sparks that fall and fade (fewer, shorter ones under reduced motion), with a panned pop.
@@ -896,7 +911,8 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // Every kind of enemy uses this same rule, so new enemies hurt you exactly like the old ones.
  function contactHit(e){
   if(!enemies.includes(e)||state.mode!=='playing')return false;
-  const p=e.mesh.position;e.resolved=true;state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(p,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(p));emit('onDamage',e);notify('Shield hit',.6);
+  // God mode (the seven-tap title switch, REGION J) never loses a bar: the hit still flashes and shakes, but the shield stays full.
+  const p=e.mesh.position;e.resolved=true;if(!record.god)state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(p,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6);sound('damage',0,panOf(p));emit('onDamage',e);notify(record.god?'God mode · no damage':'Shield hit',.6);
   removeEnemy(e);if(state.shield<=0){gameover();return true;}return false;
  }
  function effects(dt,raw){
@@ -945,8 +961,10 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    h.swayX=damp(h.swayX,motion?-strafe*.03:0,16,raw);h.aimX=damp(h.aimX,ax,18,raw);h.aimY=damp(h.aimY,ay,18,raw);
    h.group.position.set(h.side*handX+h.swayX,-.72+h.recoil*.03,-1.6+h.recoil*.09);
    h.group.rotation.set(.16+h.aimY*.26+h.recoil*.55,h.side*.07-h.aimX*.32,h.side*-.08);
-   h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.setScalar(.15+h.flash*.5);}
+   h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.setScalar((.15+h.flash*.5)*(h.mode==='mg'?2:1));}
   hitFlash=Math.max(0,hitFlash-dt);$('reticle').classList.toggle('hit',hitFlash>0);
+  // The RPG white-out: full in a frame, gone in about .7 s; held to a softer peak under reduced motion.
+  rpgFlash=Math.max(0,rpgFlash-raw*1.4);const rf=(rpgFlash*rpgFlash*(reduced.matches?.35:.9)).toFixed(3);if(rf!==lastRpgFlash){lastRpgFlash=rf;$('rpg-flash').style.opacity=rf;}
   if(noticeTime>0){noticeTime-=raw;if(noticeTime<=0)$('notice').hidden=true;}
   shake=Math.max(0,shake-dt*2.2);const vignette=(.6+warp*.4).toFixed(3);if(vignette!==lastVignette){lastVignette=vignette;$('vignette').style.opacity=vignette;}
   damageFlash=Math.max(0,damageFlash-dt);scene.background.copy(backgroundColor.base).lerp(backgroundColor.damage,damageFlash*1.8).lerp(backgroundColor.flash,Math.min(.06,flashAmount*.04));
@@ -1010,16 +1028,28 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
  // Hand gear: finger guns at rank 0, a machine gun in each fist from rank 1, a white laser rifle while the laser is selected.
  // Gear materials are transparent and drawn at renderOrder 20 like the hands, so they stay in front of the visor paint.
  let gearMats=null;
- const MUZZLE={finger:[-.01,.09,-.6],mg:[0,.14,-1.05],laser:[0,.13,-.84]};
+ const MUZZLE={finger:[-.01,.09,-.6],mg:[0,.16,-1.72],laser:[0,.13,-.84]};
  function buildGear(group){
-  if(!gearMats)gearMats={metal:new THREE.MeshStandardMaterial({color:'#2b303c',metalness:.75,roughness:.32,transparent:true}),dark:new THREE.MeshStandardMaterial({color:'#15181f',metalness:.6,roughness:.5,transparent:true}),
+  if(!gearMats)gearMats={steel:new THREE.MeshStandardMaterial({color:'#5d6168',metalness:.9,roughness:.3,transparent:true}),olive:new THREE.MeshStandardMaterial({color:'#4b5233',metalness:.1,roughness:.85,transparent:true}),metal:new THREE.MeshStandardMaterial({color:'#2b303c',metalness:.75,roughness:.32,transparent:true}),dark:new THREE.MeshStandardMaterial({color:'#15181f',metalness:.6,roughness:.5,transparent:true}),
    red:new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.5,transparent:true}),white:new THREE.MeshStandardMaterial({color:'#e9eef6',metalness:.3,roughness:.25,transparent:true}),
    glow:new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true})};
   const M=gearMats,box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(r,l)=>new THREE.CylinderGeometry(r,r,l,14);
   const part=(g,geo,mat,x,y,z,rx=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=rx;m.renderOrder=20;g.add(m);return m;};
   const mg=new THREE.Group(),laser=new THREE.Group();
-  part(mg,box(.12,.15,.44),M.metal,0,.13,-.33);part(mg,box(.126,.03,.32),M.red,0,.215,-.31);part(mg,cyl(.046,.28),M.dark,0,.14,-.64,Math.PI/2);
-  part(mg,cyl(.026,.36),M.metal,0,.14,-.86,Math.PI/2);part(mg,box(.07,.22,.1),M.dark,0,-.03,-.38,.25);part(mg,box(.05,.12,.06),M.dark,0,0,-.18,-.3);
+  // A belt-fed light machine gun in each fist, about 1.8 units long: stock running back past the wrist, receiver and feed cover, carry
+  // handle, ventilated barrel jacket with cooling rings, barrel, muzzle brake, sights, olive ammo box, charging handle and a folded bipod.
+  const PI2=Math.PI/2;
+  part(mg,box(.09,.15,.44),M.dark,0,.1,.3);part(mg,box(.1,.2,.06),M.dark,0,.07,.5);                          // stock and butt plate
+  part(mg,box(.17,.22,.72),M.metal,0,.15,-.36);part(mg,box(.175,.05,.52),M.steel,0,.285,-.42);              // receiver, feed cover
+  part(mg,box(.03,.09,.04),M.dark,0,.35,-.26);part(mg,box(.03,.09,.04),M.dark,0,.35,-.54);part(mg,box(.035,.03,.32),M.dark,0,.4,-.4); // carry handle
+  part(mg,box(.05,.06,.05),M.dark,0,.3,-.1);                                                                // rear sight
+  part(mg,cyl(.075,.62),M.dark,0,.16,-1.03,PI2);for(let i=0;i<6;i++)part(mg,cyl(.082,.024),M.steel,0,.16,-.78-i*.1,PI2); // barrel jacket + rings
+  part(mg,cyl(.032,.3),M.steel,0,.16,-1.48,PI2);part(mg,cyl(.05,.14),M.dark,0,.16,-1.65,PI2);              // barrel, muzzle brake
+  part(mg,box(.025,.11,.025),M.dark,0,.28,-1.3);                                                            // front sight
+  part(mg,box(.2,.24,.3),M.olive,0,-.07,-.56);part(mg,box(.12,.03,.14),M.steel,.03,.03,-.56);              // ammo box, belt feed
+  part(mg,box(.06,.05,.16),M.steel,.11,.19,-.62);                                                           // charging handle
+  part(mg,box(.07,.2,.1),M.dark,0,-.02,-.06,-.3);                                                           // pistol grip (inside the fist)
+  part(mg,cyl(.014,.5),M.steel,.045,.08,-1.08,PI2);part(mg,cyl(.014,.5),M.steel,-.045,.08,-1.08,PI2);      // folded bipod
   part(laser,box(.11,.13,.52),M.white,0,.13,-.36);part(laser,cyl(.05,.22),M.glow,0,.13,-.72,Math.PI/2);part(laser,box(.04,.06,.2),M.glow,0,.21,-.3);
   for(let i=0;i<3;i++)part(laser,new THREE.TorusGeometry(.07,.012,8,20),M.glow,0,.13,-.66-i*.07);
   mg.visible=laser.visible=false;group.add(mg,laser);return {mg,laser};
@@ -2186,7 +2216,7 @@ header h1{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:600}header h
    refreshStore();refreshVault();
   }
   // In plain words: a secret switch for the grown-up. On the menu, tap the big title seven times quickly and you own every shop item at
-  // its best level. Do it again and your real purchases come back. Money is never touched. The title blinks gold for on, dim for off.
+  // its best level, and balls that hit you no longer cost shield bars. Do it again and your real purchases come back. Money is never touched. The title blinks gold for on, dim for off.
   let godTaps=0,godAt=0;
   $('menu-title').addEventListener('click',()=>{
    const now=performance.now(),t=$('menu-title'),b=record.bank;godTaps=now-godAt<600?godTaps+1:1;godAt=now;

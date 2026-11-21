@@ -223,8 +223,10 @@
     for(let i=0;i<10;i++)killOf('beta');for(let i=0;i<2;i++)killOf('big');killOf('hairy');for(let i=0;i<2;i++)killOf('shard');
     const h1=A.debug.hopper;
     log(h1-h0===29,'trade-in '+k+': 10 BETA + 2 big + 1 hairy + 2 shards pay 10+12+5+2 = 29 (got '+(h1-h0)+')');
-    for(let i=0;i<3;i++)A.debug.spawn('beta',0,0,-45);A.debug.key('e');A.debug.key('e',false);A.debug.tick(.04,20);
-    log(A.debug.hopper-h1===1.5,'trade-in '+k+': an RPG blast on 3 BETAS pays half each, 1.5 (got '+(A.debug.hopper-h1)+')');
+    // The RPG wipes out every ball in play (balls that spawned while it flew too), each at half pay.
+    let blast=0;const countBlast=e=>{if(e.killedBy==='pulse')blast+=val(e);};A.debug.hook('onKill',countBlast);
+    for(let i=0;i<3;i++)A.debug.spawn('beta',0,0,-45);A.debug.key('e');A.debug.key('e',false);A.debug.tick(.04,20);const paid=A.debug.hopper-h1;
+    log(paid>=1.5&&paid===blast&&A.targets.every(t=>t.resolved),'trade-in '+k+': an RPG blast pays half for each ball it wipes out ('+paid+' for '+blast*2+' balls)');
     if(k==='intermediate'){
      const t0=tally,h2=A.debug.hopper;
      const cleared=untilA(()=>{clearField();return clears>0;},900);
@@ -378,14 +380,21 @@
     for(const z of [-30,-50,-70])park('stinky',0,0,z);aimCentre();A.debug.tick(.04,1);hitLog=new Set();shoot();const n=hitLog.size;hitLog=null;
     log(before==='mg'&&locked&&A.state.gun==='laser'&&E('weapon-rank').textContent.includes('Laser')&&n===3,'weapons: Q is locked before rank 2; then the laser hits all 3 balls in a line with one shot ('+n+')');
     press('q');log(A.state.gun==='mg','weapons: Q switches back to the machine guns');}
-   // 8. RPG: E launches a rocket at the ball under the reticle; the blast destroys the group of three and spares a ball 25 units away.
+   // 8. RPG: E launches a huge rocket at the ball under the reticle; the blast wipes out every ball, including one far off to the side.
    {await fresh(0);for(const [x,y,z] of [[0,0,-50],[3,2,-52],[-3,-1,-48]])park('beta',x,y,z);park('stinky',24,10,-50);const r0=A.state.pulses;
     aimCentre();A.debug.tick(.04,1);press('e');const fired=A.state.pulses===r0-1;A.debug.tick(.04,25);const left=A.targets.filter(t=>!t.resolved);
-    log(fired&&left.length===1&&left[0].type==='stinky'&&E('pulse').textContent.startsWith('RPG'),'weapons: E fires an RPG that destroys the 3-ball group and spares a ball 25 units away ('+left.length+' left, button "'+E('pulse').textContent+'")');}
+    log(fired&&left.length===0&&E('pulse').textContent.startsWith('RPG')&&Number(E('rpg-flash').style.opacity)>0,'weapons: E fires an RPG whose blast wipes out all 4 balls, even one 25 units away ('+left.length+' left, flash '+E('rpg-flash').style.opacity+')');}
    // 9. Reticle: outlined sight; red (lock) over a ball, back to normal over empty sky.
    {await fresh(0);const t=park('big',0,0,-40);A.debug.tick(.04,1);aimAt(A.targets[t]);A.debug.tick(.04,2);const on=E('reticle').classList.contains('lock');
     pointAt(20,20);A.debug.tick(.04,2);const off=!E('reticle').classList.contains('lock');
     log(E('reticle').querySelectorAll('.rk').length===2&&on&&off,'aim: the outlined reticle turns red over a ball and back off empty sky (on '+on+', off '+off+')');}
+   // 10. God mode: seven quick title taps own everything AND stop shield loss; seven more put the real bank back.
+   {await toOver();const owned0=JSON.stringify(A.bank.owned);for(let i=0;i<7;i++)E('menu-title').click();const godOwned=A.bank.owned.sweaty===1&&A.bank.owned.trigger===3;
+    A.setDifficulty('beginner');E('start-run').click();await sleep(120);A.debug.variants.arena();const s0=A.state.shield;let hits=0;A.debug.hook('onDamage',()=>hits++);
+    A.debug.spawn('beta',0,0,-8);for(let n=0;n<60&&!hits;n++)A.debug.tick(.04,1);
+    log(godOwned&&hits>0&&A.state.shield===s0&&A.state.mode==='playing'&&E('shield').previousElementSibling.textContent.includes('GOD'),'god mode: everything owned and a ball hit cost no shield ('+hits+' hit, shield '+s0+' -> '+A.state.shield+')');
+    await toOver();for(let i=0;i<7;i++)E('menu-title').click();
+    log(JSON.stringify(A.bank.owned)===owned0,'god mode: seven more taps restore the real purchases '+JSON.stringify(A.bank.owned));}
    await toOver();A.setDifficulty('intermediate');A.debug.setQuality('off');
    log(A.state.mode==='over','family: run closed and difficulty restored (mode '+A.state.mode+')');
   }
@@ -516,9 +525,11 @@
    log(!E('victory').hidden&&E('menu').classList.contains('victory')&&vs===A.state.score.toLocaleString()&&vt.includes('Beginner'),'victory: big score '+vs+' and "'+vt+'" shown on the fireworks screen');
    A.debug.tick(.04,40,true);const fwc=E('fireworks'),px=fwc.hidden?null:fwc.getContext('2d').getImageData(0,0,fwc.width,fwc.height).data;let lit=0;if(px)for(let i=3;i<px.length;i+=16)if(px[i]>0)lit++;
    log(!fwc.hidden&&lit>50,'victory: fireworks are drawn over the scene ('+lit+' lit sample pixels)');
+   E('hof-name').focus();const typing=E('menu').classList.contains('typing');
+   log(typing,'hall of fame: focusing the name box makes room so a phone keyboard cannot cover it');
    E('hof-name').value='<img src=x onerror=alert(1)>QA';E('hof-form').requestSubmit();E('hof-form').requestSubmit();
    const mine=E('hof').querySelector('li.mine'),board=JSON.parse(W.localStorage.getItem(KEY)).board;
-   log(!!mine&&mine.textContent.includes('<img')&&!E('hof').querySelector('img')&&mine.textContent.includes('Beginner')&&mine.textContent.includes(A.state.score.toLocaleString())&&E('hof-form').hidden,'hall of fame: name, score and difficulty listed as plain text ('+(mine&&mine.textContent)+')');
+   log(!!mine&&mine.textContent.includes('<img')&&!E('hof').querySelector('img')&&mine.textContent.includes('Beginner')&&mine.textContent.includes(A.state.score.toLocaleString())&&E('hof-form').hidden&&!E('menu').classList.contains('typing'),'hall of fame: name, score and difficulty listed as plain text ('+(mine&&mine.textContent)+')');
    log(board.length===1&&board[0].difficulty==='beginner'&&board[0].score===A.state.score&&board[0].name.length<=16&&/^\d{4}-\d{2}-\d{2}$/.test(board[0].date),'hall of fame: one saved entry per win '+JSON.stringify(board));
    for(const quality of ['off','low','high']){A.debug.setQuality(quality);for(let i=5;i<10;i++){A.debug.setStage(i);A.debug.tick(.04,2,true);}}
    log(A.campaign.whiteHouseVisible,'scenery: all five additions render on FX off, low and high');

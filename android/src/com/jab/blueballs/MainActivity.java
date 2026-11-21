@@ -48,6 +48,8 @@ public class MainActivity extends Activity {
         web.setLongClickable(false);
         web.setOnLongClickListener(v -> true);        // no text-selection handles while holding Fire
         web.setHapticFeedbackEnabled(false);
+        web.setFocusable(true);                       // the Hall of Fame name box needs the soft keyboard
+        web.setFocusableInTouchMode(true);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override
