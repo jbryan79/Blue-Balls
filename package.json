@@ -1,0 +1,16 @@
+{
+  "name": "blue-balls",
+  "private": true,
+  "description": "Dev-only script shortcuts. The game itself has no npm dependencies.",
+  "scripts": {
+    "check": "node qa/check.js",
+    "check:static": "node qa/check.js --no-browser",
+    "check:reduced": "node qa/with-env.cjs BB_CHROME_FLAGS=--force-prefers-reduced-motion qa/check.js",
+    "check:phone": "node qa/with-env.cjs BB_WINDOW=390,844 qa/check.js",
+    "drive": "node .claude/skills/run-blue-balls/driver.mjs",
+    "perf:variants": "node qa/perf-variants.js",
+    "pack": "python pack.py",
+    "build:android": "python build-android.py",
+    "apk:check": "node qa/apk-check.cjs"
+  }
+}

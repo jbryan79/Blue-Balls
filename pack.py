@@ -54,7 +54,8 @@ note = (
     "2. Double-click \"Blue Balls.html\". It opens in your web browser and runs there.\r\n"
     "\r\n"
     "No install and no internet needed. Mouse to aim, hold to fire, WASD to dodge,\r\n"
-    "E for a pulse, P or Escape to pause. Your best score saves in the browser.\r\n"
+    "Q to switch gun, E for the RPG, P or Escape to pause (settings are there).\r\n"
+    "Your best score saves in the browser.\r\n"
 )
 out_zip = DIST / "Blue-Balls.zip"
 with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
