@@ -1,0 +1,3 @@
+ready: index.html (headless, GPU)
+{"trials":3,"tiers":["expert"],"owned":true}
+{"kind":"accelerated-logic-simulation","rows":[{"tier":"expert","trial":0,"owned":true,"level":24,"won":false,"kills":1135,"shield":0,"seconds":219,"timedOut":false},{"tier":"expert","trial":1,"owned":true,"level":29,"won":false,"kills":1599,"shield":0,"seconds":278,"timedOut":false},{"tier":"expert","trial":2,"owned":true,"level":27,"won":false,"kills":1579,"shield":0,"seconds":256,"timedOut":false}]}

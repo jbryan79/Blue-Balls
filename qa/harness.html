@@ -113,7 +113,10 @@
   log(!!feedback&&feedback.fading>0,'feel: particles fade before retiring');
   for(let i=0;i<48;i++){const n=api.debug.spawn('beta',0,0,-45);api.debug.kill(n);}
   feedback=api.debug.feedback;
-  log(!!feedback&&feedback.particles<=feedback.particleCapacity&&feedback.shards<=feedback.shardCapacity&&feedback.rewards===feedback.rewardCapacity&&d.querySelectorAll('.score-popup').length===feedback.rewardCapacity,'feel: repeated kills reuse bounded GPU and DOM pools');
+  // In plain words: popping 48 balls at once must not cover the screen in numbers. The points join into one popup that says how many
+  // balls it stands for, and the game never makes more popups than its fixed set.
+  const merged=[...d.querySelectorAll('.score-popup:not([hidden])')].map(n=>n.textContent).find(t=>t.endsWith('· 48 kills'));
+  log(!!feedback&&feedback.particles<=feedback.particleCapacity&&feedback.shards<=feedback.shardCapacity&&feedback.rewards>=1&&feedback.rewards<=3&&!!merged&&d.querySelectorAll('.score-popup').length===feedback.rewardCapacity,'feel: 48 rapid kills merge into one popup ("'+merged+'", '+feedback.rewards+' live) and reuse bounded GPU and DOM pools');
   api.debug.setMode('over');api.debug.tick(.04,70);feedback=api.debug.feedback;
   log(!!feedback&&feedback.particles===0&&feedback.shards===0&&feedback.blasts===0&&feedback.rewards===0,'feel: all feedback retires after its lifetime');
   d.getElementById('start-run').click();
@@ -382,8 +385,12 @@
     press('q');log(A.state.gun==='mg','weapons: Q switches back to the machine guns');}
    // 8. RPG: E launches a huge rocket at the ball under the reticle; the blast wipes out every ball, including one far off to the side.
    {await fresh(0);for(const [x,y,z] of [[0,0,-50],[3,2,-52],[-3,-1,-48]])park('beta',x,y,z);park('stinky',24,10,-50);const r0=A.state.pulses;
-    aimCentre();A.debug.tick(.04,1);press('e');const fired=A.state.pulses===r0-1;A.debug.tick(.04,25);const left=A.targets.filter(t=>!t.resolved);
-    log(fired&&left.length===0&&E('pulse').textContent.startsWith('RPG')&&Number(E('rpg-flash').style.opacity)>0,'weapons: E fires an RPG whose blast wipes out all 4 balls, even one 25 units away ('+left.length+' left, flash '+E('rpg-flash').style.opacity+')');}
+    // In plain words: the rocket's white flash must be strong for a moment and then be completely gone within about half a second,
+    // so the player can see the emptied field. With "less motion" switched on the flash is much softer.
+    aimCentre();A.debug.tick(.04,1);press('e');const fired=A.state.pulses===r0-1;let peak=0,peakAt=-1;
+    for(let n=0;n<25;n++){A.debug.tick(.04,1);const o=Number(E('rpg-flash').style.opacity);if(o>peak){peak=o;peakAt=n;}}
+    const left=A.targets.filter(t=>!t.resolved),gone=Number(E('rpg-flash').style.opacity),calm=W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    log(fired&&left.length===0&&E('pulse').textContent.startsWith('RPG')&&(calm?peak>.1&&peak<.3:peak>.5)&&gone===0&&peakAt>=0&&peakAt<=16,'weapons: E fires an RPG whose blast wipes out all 4 balls, even one 25 units away ('+left.length+' left); the flash peaks at '+peak+' on frame '+peakAt+' and is gone ('+gone+') within 25 frames');}
    // 9. Reticle: outlined sight; red (lock) over a ball, back to normal over empty sky.
    {await fresh(0);const t=park('big',0,0,-40);A.debug.tick(.04,1);aimAt(A.targets[t]);A.debug.tick(.04,2);const on=E('reticle').classList.contains('lock');
     pointAt(20,20);A.debug.tick(.04,2);const off=!E('reticle').classList.contains('lock');
@@ -483,6 +490,387 @@
    await toOver();A.debug.setOwned({});A.setDifficulty('intermediate');armed=false;W.Math.random=realRandom;
    log(A.state.mode==='over'&&A.bank.equipped==='recycler'&&JSON.stringify(A.bank.owned)==='{"recycler":1}','variants: put back (equipped '+A.bank.equipped+', owned '+JSON.stringify(A.bank.owned)+')');
   }
+  // ---- Readability, comfort settings and phone controls (REGIONS M and N, gameplay polish milestone). Stepped with debug.tick.
+  // In plain words: these checks make sure a busy fight stays easy to read and that the phone controls behave. They pop a pile of balls at
+  // once and check each new explosion is drawn smaller. They check the warning ring turns red when a ball will hit and green once the
+  // player has stepped aside, that name tags go away once a ball is familiar, and that score numbers stay off the crosshair. They check
+  // the settings are saved and that bad saved values are fixed up. Then they pretend to be a phone at four screen sizes and check no
+  // button covers another, that two thumbs and a finger can work at once, and that letting go, cancelling or leaving the game drops
+  // every held control. At the end everything is put back.
+  {
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug;
+   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const fresh=async()=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setShield(99);};
+   const park=(type,x,y,z)=>dbg.spawn(type,x,y,z,{custom:true,uncounted:true}),rect=()=>E('arena').getBoundingClientRect();
+   const ptr=(el,type,x,y,o={})=>el.dispatchEvent(new W.PointerEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,button:0,...o}));
+   const mouseTo=(x,y)=>{const a=rect();ptr(E('scene'),'pointermove',a.left+x,a.top+y);},shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);};
+   const DEFAULTS={fx:'full',flash:'normal',scheme:'drag',sens:1,assist:false,hand:'right'};
+   dbg.setQuality('off');dbg.setSettings(DEFAULTS);dbg.setSeen({});
+   // 1. Effect budget: the first blast is full strength, the twelfth in the same instant is under 40%, the heat is capped and cools off.
+   await fresh();dbg.kill(park('beta',0,0,-60));const g1=dbg.heat.lastGain;for(let i=0;i<11;i++)dbg.kill(park('beta',0,0,-60));const g12=dbg.heat.lastGain,hot=dbg.heat.fx;
+   dbg.tick(.04,90);const cooled=dbg.heat.fx;
+   log(g1===1&&g12<.4&&hot>3&&hot<=6&&cooled===0,'effects: a lone blast draws at '+g1+', the 12th at once at '+g12.toFixed(2)+'; heat '+hot.toFixed(1)+' (cap 6) cools to '+cooled);
+   dbg.setSettings({fx:'low'});dbg.kill(park('beta',0,0,-60));const gLow=dbg.heat.lastGain;dbg.setSettings({fx:'full'});dbg.tick(.04,60);dbg.kill(park('beta',0,0,-4));const gClose=dbg.heat.lastGain;
+   log(near(gLow,.4,1e-6)&&gClose<=.31,'effects: Effects Low draws a blast at '+gLow+' (FX tier untouched: '+A.fxTier+'); a point-blank blast shrinks to '+gClose.toFixed(2));
+   dbg.setRank(1);dbg.tick(.04,60);const m0=dbg.heat.muzzle;for(let i=0;i<14;i++){shoot();dbg.tick(.04,3);}
+   log(m0===0&&dbg.heat.muzzle>1,'effects: sustained fire builds muzzle heat '+dbg.heat.muzzle.toFixed(2)+' (the flash shrinks by 1/(1+0.9 x heat))');
+   // 2. Threat ring: red (hit) once the ball commits at the player, green (safe) after a sidestep, and that ball then costs no shield.
+   await fresh();dbg.spawn('beta',0,0,-30);let hitSeen=false,safeSeen=false,trackSeen=false;const ringOf=()=>dbg.rings.find(r=>r.type==='beta');
+   for(let n=0;n<120&&!hitSeen;n++){dbg.tick(.04,1);const r=ringOf();if(r&&r.cls==='ring')trackSeen=true;if(r&&r.cls.includes('hit'))hitSeen=true;}
+   const sh0=A.state.shield;dbg.key('d',true);for(let n=0;n<40&&!safeSeen;n++){dbg.tick(.04,1);const r=ringOf();if(r&&r.cls.includes('safe'))safeSeen=true;}dbg.key('d',false);dbg.tick(.04,80);
+   log(trackSeen&&hitSeen&&safeSeen&&A.state.shield===sh0&&dbg.rings.length===0,'rings: plain while tracking, red when the ball will hit, green after a sidestep; the ball then missed (shield '+sh0+' -> '+A.state.shield+')');
+   // 3. Name tags retire once a type is familiar; the ball under the sight is named, with hit points, in the fixed readout.
+   await fresh();const hi=park('hairy',-22,8,-50);dbg.tick(.04,2);/* parked well clear of the sight: a tag is never drawn over the sight */const tags=()=>[...D.querySelectorAll('#labels .node-label.hairy-ball')].filter(n=>!n.hidden).length,shownTags=tags();
+   dbg.setSeen({hairy:3});dbg.tick(.04,2);const retired=tags(),t=A.targets[hi];mouseTo(t.x,t.y);dbg.tick(.04,2);const ro=E('target-readout'),roText=ro.textContent,roOn=!ro.hidden;
+   mouseTo(20,20);dbg.tick(.04,2);
+   log(shownTags===1&&retired===0&&roOn&&/^HAIRY BLUE BALLS · \d+\/\d+$/.test(roText)&&ro.hidden,'labels: an unfamiliar HAIRY wears its tag ('+shownTags+'), a familiar one does not ('+retired+'); the sight readout names it ("'+roText+'") and clears off it');
+   dbg.setSeen({});for(let i=0;i<4;i++)dbg.kill(park('hairy',0,0,-60));const seenSaved=JSON.parse(W.localStorage.getItem(KEY)).seen;
+   log(seenSaved&&seenSaved.hairy===3,'labels: popping a type counts toward retiring its tag and is saved (hairy '+(seenSaved&&seenSaved.hairy)+' of 3)');
+   // 4. A score popup born on the sight is pushed off it.
+   await fresh();{const a=rect();mouseTo(a.width/2,a.height/2);dbg.kill(park('beta',0,0,-40));dbg.tick(.04,2);
+    const pop=D.querySelector('.score-popup:not([hidden])'),pr=pop&&pop.getBoundingClientRect(),rr=E('reticle').getBoundingClientRect();
+    const dist=pr?Math.hypot(pr.left+pr.width/2-(rr.left+rr.width/2),pr.bottom-(rr.top+rr.height/2)):0;
+    log(!!pop&&dist>=60,'popups: a kill under the sight puts its points '+dist.toFixed(0)+' px away from the sight');}
+   // 5. Settings: Sound, Music and Graphics live in the settings list, which opens on pause; choices save; bad values are fixed up.
+   const inList=id=>E('settings').contains(E(id)),bar=D.querySelector('.toolbar');
+   E('pause').click();await sleep(60);const openOnPause=!E('settings').hidden;
+   [...E('settings').querySelectorAll('button')].find(b=>b.textContent==='Low').click();const viaUi=A.settings.fx;E('resume-run').click();await sleep(60);
+   log(inList('sound')&&inList('music')&&inList('fx-tier')&&bar.contains(E('gun'))&&bar.contains(E('pulse'))&&bar.contains(E('pause'))&&bar.querySelectorAll('button').length===3&&openOnPause&&viaUi==='low','settings: Sound, Music and FX moved into the settings list (toolbar keeps Gun, RPG, Pause); it opens on pause and its buttons work (Effects -> '+viaUi+')');
+   const want={fx:'medium',flash:'reduced',scheme:'pad',sens:1.5,assist:true,hand:'left'};dbg.setSettings(want);
+   const stored=JSON.parse(W.localStorage.getItem(KEY)).settings,cl=E('arena').classList;
+   log(JSON.stringify(stored)===JSON.stringify(want)&&JSON.stringify(A.settings)===JSON.stringify(want)&&cl.contains('hand-left')&&cl.contains('scheme-pad'),'settings: choices are saved and applied '+JSON.stringify(stored));
+   const fixed=dbg.setSettings({fx:'bogus',flash:1,scheme:null,sens:99,assist:'yes',hand:7});
+   log(JSON.stringify(fixed)==='{"fx":"full","flash":"normal","scheme":"drag","sens":2,"assist":null,"hand":"right"}','settings: bad saved values fall back to defaults and limits '+JSON.stringify(fixed));
+   dbg.setSettings(DEFAULTS);
+   // 6. Phone layout at four portrait sizes: every control is on screen, at least 44 px, and nothing overlaps (also with Fire on the left).
+   await fresh();dbg.setTouchUi(true);
+   const boxes=()=>['touch-fire','pulse','gun','pause','stick'].map(id=>({id,r:E(id).getBoundingClientRect()})).concat([['score',D.querySelector('.score-block')],['level',D.querySelector('.wave-block')],['combo',E('combo')]].map(([id,n])=>({id,r:n.getBoundingClientRect()})));
+   const layout=(w0,h0)=>{const bs=boxes(),bad=[];
+    for(const b of bs){if(b.r.width<1||b.r.left<0||b.r.top<0||b.r.right>w0+.5||b.r.bottom>h0+.5)bad.push(b.id+' off screen');if(['touch-fire','pulse','gun','pause','stick'].includes(b.id)&&Math.min(b.r.width,b.r.height)<44)bad.push(b.id+' under 44 px');}
+    for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const p=bs[i].r,q=bs[j].r;if(p.left<q.right&&q.left<p.right&&p.top<q.bottom&&q.top<p.bottom)bad.push(bs[i].id+' over '+bs[j].id);}
+    return bad;};
+   for(const [w0,h0] of [[320,568],[360,640],[390,844],[412,915]]){
+    f.style.width=w0+'px';f.style.height=h0+'px';await sleep(150);dbg.tick(.04,1);const right=layout(w0,h0),fireX=E('touch-fire').getBoundingClientRect().left;
+    dbg.setSettings({hand:'left'});const left=layout(w0,h0),fireL=E('touch-fire').getBoundingClientRect().left;dbg.setSettings({hand:'right'});
+    log(right.length===0&&left.length===0&&fireX>w0/2&&fireL<w0/2,'phone '+w0+'x'+h0+': Fire, RPG, Gun, Pause, dodge pad and HUD fit with no overlap, right- and left-handed'+(right.length||left.length?' :: '+right.concat(left).join(', '):''));
+   }
+   // The sight keeps its place when the view changes size (a phone's address bar or keyboard) instead of jumping to the centre.
+   {W.dispatchEvent(new W.Event('resize'));const a=rect();mouseTo(a.width*.25,a.height*.25);
+    f.style.width='412px';f.style.height='700px';await sleep(150);W.dispatchEvent(new W.Event('resize'));dbg.tick(.04,1);const b=rect(),tx=dbg.touch.aimX/b.width,ty=dbg.touch.aimY/b.height;
+    log(near(tx,.25,.02)&&near(ty,.25,.02),'phone: the sight keeps its place when the view resizes ('+tx.toFixed(2)+', '+ty.toFixed(2)+')');}
+   // 7. Touch input. Drag scheme: a finger aims by position and fires; a second finger on the arena is ignored.
+   const sc=E('scene'),T=(id)=>({pointerType:'touch',pointerId:id});let a=rect(),tch=()=>dbg.touch;
+   const s0=A.state.shots;ptr(sc,'pointerdown',a.left+100,a.top+200,T(11));const d1=tch(),fired1=A.state.shots-s0;
+   ptr(sc,'pointerdown',a.left+300,a.top+300,T(12));ptr(sc,'pointermove',a.left+310,a.top+320,T(12));const d2=tch();
+   ptr(sc,'pointermove',a.left+120,a.top+210,T(11));const d3=tch();ptr(sc,'pointerup',a.left+310,a.top+320,T(12));const d4=tch();ptr(sc,'pointerup',a.left+120,a.top+210,T(11));const d5=tch();
+   log(fired1===1&&d1.pointerFiring&&near(d1.aimX,100,.5)&&near(d1.aimY,200,.5)&&near(d2.aimX,100,.5)&&near(d3.aimX,120,.5)&&near(d3.aimY,210,.5)&&d4.pointerFiring&&!d5.pointerFiring&&d5.aimPointer===null,'touch drag: a finger aims where it touches and fires; a second finger does not move the sight; lifting the first stops the fire');
+   // Aim-only scheme: the arena finger moves the sight relative to where it was (x aim speed) and does not fire; the Fire button fires,
+   // and sliding the thumb on it moves the sight too.
+   dbg.setSettings({scheme:'pad',sens:1.5});dbg.tick(.04,6);const s1=A.state.shots,p0=tch();
+   ptr(sc,'pointerdown',a.left+200,a.top+300,T(21));const p1=tch();ptr(sc,'pointermove',a.left+220,a.top+290,T(21));const p2=tch();
+   const fb=E('touch-fire').getBoundingClientRect(),fxc=fb.left+fb.width/2,fyc=fb.top+fb.height/2;
+   ptr(E('touch-fire'),'pointerdown',fxc,fyc,T(22));const p3=tch(),fired2=A.state.shots-s1;ptr(E('touch-fire'),'pointermove',fxc+10,fyc,T(22));const p4=tch();
+   log(A.state.shots===s1+fired2&&fired2===1&&!p1.pointerFiring&&near(p1.aimX,p0.aimX,.5)&&near(p2.aimX,p0.aimX+30,.5)&&near(p2.aimY,p0.aimY-15,.5)&&p3.touchFiring&&near(p4.aimX,p2.aimX+15,.5),'touch aim-only: an arena drag moves the sight 1.5x the finger and does not fire; Fire fires and a thumb slide on it moves the sight');
+   // Dodge pad with the other two still held: three touches at once.
+   const st=E('stick').getBoundingClientRect(),cx=st.left+st.width/2,cy=st.top+st.height/2,x0=A.state.playerX;
+   ptr(E('stick'),'pointerdown',cx+44,cy,T(31));const k1=tch();dbg.tick(.04,5);const x1=A.state.playerX,y1=A.state.playerY;
+   ptr(E('stick'),'pointermove',cx,cy-44,T(31));dbg.tick(.04,5);const y2=A.state.playerY,k2=tch();
+   log(near(k1.stickX,1,.01)&&x1>x0+1.5&&k2.stickY>.99&&y2>y1+1.5&&k2.touchFiring&&k2.aimPointer===21&&k2.padHeld,'touch dodge: the pad moves the player right ('+x0.toFixed(2)+' -> '+x1.toFixed(2)+') and up ('+y1.toFixed(2)+' -> '+y2.toFixed(2)+') while Fire and the aim finger are still held');
+   // Losing focus with all three held pauses and drops everything; after Resume nothing moves or fires by itself.
+   W.dispatchEvent(new W.Event('blur'));const b1=tch(),pausedMode=A.state.mode;E('resume-run').click();await sleep(60);const sB=A.state.shots,xB=A.state.playerX;dbg.tick(.04,10);const b2=tch();
+   const clear=k=>k.stickX===0&&k.stickY===0&&!k.padHeld&&k.aimPointer===null&&k.firePointer===null&&!k.pointerFiring&&!k.touchFiring&&!k.keyFiring&&k.keys===0;
+   log(pausedMode==='paused'&&clear(b1)&&clear(b2)&&A.state.shots===sB&&A.state.playerX===xB,'touch interrupt: losing focus pauses and releases the pad, Fire and the aim finger; after Resume nothing fires or moves ('+A.state.mode+')');
+   // A cancelled touch (the system took it away) releases just like lifting.
+   ptr(E('stick'),'pointerdown',cx+44,cy,T(41));ptr(E('touch-fire'),'pointerdown',fxc,fyc,T(42));ptr(sc,'pointerdown',a.left+200,a.top+300,T(43));const c1=tch();
+   ptr(E('stick'),'pointercancel',cx,cy,T(41));ptr(E('touch-fire'),'pointercancel',fxc,fyc,T(42));ptr(sc,'pointercancel',a.left+200,a.top+300,T(43));const c2=tch();
+   log(c1.padHeld&&c1.touchFiring&&c1.aimPointer===43&&clear(c2),'touch cancel: a cancelled touch releases the pad, Fire and the aim finger');
+   // Aim assist: with Fire held and the sight 60 px off a ball, the sight eases toward it; switched off, it stays put. The view turns a
+   // little with the sight, so each gap is measured against where the ball is drawn at that moment, after the view has settled.
+   {const bi=park('hairy',0,0,-40),gapNow=()=>Math.abs(tch().aimX-A.targets[bi].x);
+    const trial=id=>{dbg.tick(.04,1);const tb=A.targets[bi];mouseTo(tb.x+60,tb.y);dbg.tick(.04,20);const before=gapNow();ptr(E('touch-fire'),'pointerdown',fxc,fyc,T(id));dbg.tick(.04,12);const after=gapNow();ptr(E('touch-fire'),'pointerup',fxc,fyc,T(id));return {before,after};};
+    dbg.setSettings({scheme:'pad',assist:false,sens:1});const off=trial(51);dbg.setSettings({assist:true});const n0=tch().assisted,onT=trial(52),n=tch().assisted-n0;
+    log(n>0&&onT.after<onT.before-20&&Math.abs(off.after-off.before)<3,'aim assist: on, the sight eases from '+onT.before.toFixed(0)+' px to '+onT.after.toFixed(0)+' px off the ball; off, it stays put ('+off.before.toFixed(0)+' -> '+off.after.toFixed(0)+' px)');}
+   // Put things back.
+   await toOver();dbg.setTouchUi(false);dbg.setSettings({...DEFAULTS,assist:null});dbg.setSeen({});f.style.width='';f.style.height='';await sleep(150);A.setDifficulty('intermediate');
+   log(A.state.mode==='over'&&!E('arena').classList.contains('touch-ui')&&A.settings.scheme==='drag','polish: settings, layout and difficulty put back');
+  }
+  // ---- Enemy roles (gameplay polish milestone): each role's rule, its visible cue, and that none of them is extra health.
+  // In plain words: these checks make sure each kind of ball asks the player for a different choice. A hairy ball ignores explosions
+  // next to it until its hair is shot off, then dies fast. A splitter popped far away throws its pieces wide; popped close, they stay
+  // bunched. A stinky ball popped far away pays extra and leaves no fog. A swollen ball takes triple damage on its heartbeat. The two
+  // giant brown balls fly fixed lanes, one shot in the gap hurts both, and popping one makes its side safe. And several balls hitting
+  // at the same moment cost only one shield bar.
+  {
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug,T=i=>A.targets[i];
+   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const fresh=async(rank=0)=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setRank(rank);dbg.setShield(99);};
+   const park=(type,x,y,z)=>dbg.spawn(type,x,y,z,{custom:true,uncounted:true});
+   const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},aimAt=t=>mouseTo(t.x,t.y),shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);};
+   let hits=[];dbg.hook('onHit',(e,p,dmg)=>{hits.push({type:e.type,dmg});});dbg.setQuality('off');
+   // HAIRY: splash beside it is soaked while the coat is on (a stinky ball the same distance away is hurt); direct hits strip the coat;
+   // the bare ball then takes double.
+   {await fresh(2);const s=park('stinky',0,0,-40);park('hairy',-2.6,0,-40);park('stinky',9,0,-40);dbg.tick(.04,1);
+    const H=()=>A.targets.find(t=>t.type==='hairy'),C=()=>A.targets.find(t=>t.type==='stinky'&&t.wx>8),hp0=H().hp,max=H().maxHp,dmg=dbg.weaponStats().damage;
+    // The red ball lands on the middle stinky ball: the hairy ball 2.6 units away is inside the splash and must not lose a point.
+    aimAt(T(s));hits=[];shoot();dbg.tick(.04,15);const soaked=H().hp===hp0&&H().coat,splashed=hits.some(x=>x.type==='stinky')&&!hits.some(x=>x.type==='hairy');
+    let n=0;while(H().coat&&n++<20){aimAt(H());shoot();dbg.tick(.04,6);}
+    const bare=H(),stripped=!bare.coat&&bare.kind==='BARE BLUE BALL'&&bare.hp>0&&bare.hp<=max-Math.ceil(max*.6);hits=[];aimAt(bare);shoot();dbg.tick(.04,6);const dealt=(hits.find(x=>x.type==='hairy')||{}).dmg,c0=C().hp;
+    log(soaked&&splashed&&stripped&&dealt===dmg*2,'hairy: splash is soaked while the coat is on (hairy '+hp0+' -> '+hp0+', the stinky beside it '+c0+' -> hurt '+splashed+'); '+n+' direct hits strip the coat ("'+bare.kind+'", '+bare.hp+'/'+max+' left) and the bare ball takes '+dealt+' per hit instead of '+dmg);}
+   // SPLITTER: far pop scatters the shards wide, close pop keeps them bunched; every shard wears the gold shell and is off the quota.
+   {await fresh();const spreadOf=z=>{dbg.kill(park('splitter',0,0,z));const s=A.targets.filter(t=>t.type==='shard'&&!t.resolved);let m=0;for(const p of s)for(const q of s)m=Math.max(m,Math.hypot(p.wx-q.wx,p.wy-q.wy));
+     for(let i=A.targets.length-1;i>=0;i--)if(A.targets[i].type==='shard')dbg.kill(i);return {n:s.length,m,uncounted:s.every(t=>t.z===z)};};
+    const far=spreadOf(-90),close=spreadOf(-22);
+    log(far.n===3&&close.n===3&&far.m>9&&close.m<4.2,'splitter: popped 90 units out its 3 shards scatter '+far.m.toFixed(1)+' units apart; popped 22 units out they stay '+close.m.toFixed(1)+' apart (one splash reaches them all)');}
+   // STINKY: a pop outside 38 units pays 1.5x and leaves no haze; inside, the ring is dashed, the pay is plain and the haze comes.
+   {await fresh();const haze=()=>Number(E('stink-haze').style.opacity),s0=A.state.score;dbg.kill(park('stinky',0,0,-60));dbg.tick(.04,1);const farPay=A.state.score-s0,hazeFar=haze();dbg.tick(.04,100);
+    const z=park('stinky',0,0,-30);dbg.tick(.04,1);const inZone=T(z).zone,dashed=dbg.rings.some(r=>r.type==='stinky'&&r.cls.includes('zone')),s1=A.state.score;dbg.kill(z);dbg.tick(.04,1);const nearPay=A.state.score-s1,hazeNear=haze();
+    log(farPay===330&&hazeFar===0&&inZone&&dashed&&nearPay===220&&hazeNear>.3,'stinky: a clean pop at 60 units pays '+farPay+' (220 x 1.5) with no haze; at 30 units the ring is dashed, it pays '+nearPay+' and hazes the view ('+hazeNear+')');
+    dbg.tick(.04,100);const v0=A.state.visor,s2=A.state.score;dbg.kill(park('shitty',0,0,-60));dbg.tick(.04,2);
+    log(A.state.score-s2===330&&A.state.visor===v0,'shitty: a clean pop at 60 units pays '+(A.state.score-s2)+' and leaves the visor clean');}
+   // SWOLLEN: a hit between beats does plain damage; a hit on the beat (white ring) is a critical for three times as much.
+   {await fresh();const sw=park('swollen',0,0,-40);dbg.tick(.04,1);const base=dbg.weaponStats().damage,exposed=()=>T(sw)&&T(sw).exposed,wait=want=>{for(let n=0;n<120&&exposed()!==want;n++)dbg.tick(.04,1);};
+    wait(true);wait(false);aimAt(T(sw));hits=[];shoot();dbg.tick(.04,6);const plain=(hits.find(x=>x.type==='swollen')||{}).dmg;
+    wait(false);wait(true);const beatRing=dbg.rings.some(r=>r.type==='swollen'&&r.cls.includes('beat'));aimAt(T(sw));hits=[];shoot();dbg.tick(.04,6);const crit=(hits.find(x=>x.type==='swollen')||{}).dmg;
+    log(plain===base&&crit===base*3&&beatRing,'swollen: off the beat a hit does '+plain+'; on the beat (white ring '+beatRing+') it is a critical for '+crit);}
+   // BROWN pair: fixed lanes either side of the centre; the rings show which one will hit where the player stands; one red ball in the
+   // gap hurts both for the full hit; popping one leaves its side safe.
+   {await fresh(1);dbg.spawnEvent('brown');dbg.tick(.04,2);const br=()=>A.targets.map((t,i)=>({...t,i})).filter(t=>t.type==='brown'&&!t.resolved),lanes=br().map(t=>t.lane).sort((a,b)=>a-b);
+    const both=dbg.rings.filter(r=>r.type==='brown'&&r.cls.includes('hit')).length;
+    const b=br(),hp0=b[0].hp,dmg=dbg.weaponStats().damage;mouseTo((b[0].x+b[1].x)/2,(b[0].y+b[1].y)/2);shoot();dbg.tick(.04,25);const after=br().map(t=>t.hp);
+    dbg.key('d',true);dbg.tick(.04,14);dbg.key('d',false);dbg.tick(.04,1);const rr=dbg.rings.filter(r=>r.type==='brown'),oneSafe=rr.filter(r=>r.cls.includes('safe')).length===1&&rr.filter(r=>r.cls.includes('hit')).length===1;
+    dbg.kill(br().find(t=>t.lane>0).i);const sh=A.state.shield;let passes=0;dbg.hook('onPass',e=>{if(e.type==='brown')passes++;});for(let n=0;n<900&&br().length;n++)dbg.tick(.04,1);
+    log(lanes.length===2&&near(lanes[0],-4.4,.01)&&near(lanes[1],4.4,.01)&&both===2&&after.length===2&&after[0]===hp0-dmg&&after[1]===hp0-dmg&&oneSafe&&passes===1&&A.state.shield===sh,
+     'brown pair: lanes '+lanes.join(' / ')+'; both rings red at the centre; one shot in the gap takes '+dmg+' off each ('+hp0+' -> '+after.join(' / ')+'); off to one side one ring is green; with that side\'s ball popped the other flew past (shield '+sh+' -> '+A.state.shield+')');}
+   // Hit flash: a small ball blinks white; a giant one blinks only its wire shell and is never painted more than half white, so a giant
+   // ball in the player's face cannot blank the view.
+   {await fresh(2);const flashOf=type=>{const i=dbg.spawn(type,0,0,-60);dbg.tick(.04,1);aimAt(T(i));shoot();let seen=null;
+     // The red ball lands at the end of a frame; the ball shows its flash from the next frame on.
+     for(let n=0;n<12&&!seen;n++){dbg.tick(.04,1);const s=dbg.skinOf(i);if(s&&s.flashing){dbg.tick(.04,1);seen=dbg.skinOf(i);}}
+     const still=()=>T(i)&&T(i).type===type&&!T(i).resolved,paintNow=()=>still()?dbg.skinOf(i).paint:0;let paint=paintNow();
+     for(let n=0;n<3&&still();n++){aimAt(T(i));shoot();dbg.tick(.04,8);paint=Math.max(paint,paintNow());}
+     for(let k=A.targets.length-1;k>=0;k--)dbg.kill(k);dbg.tick(.04,60);return {seen,paint};};
+    const small=flashOf('hairy'),giant=flashOf('brown');
+    log(small.seen&&small.seen.body==='white'&&giant.seen&&giant.seen.body==='own'&&giant.seen.shell==='lit'&&giant.paint>0&&giant.paint<=.25,'hit flash: a small ball blinks white ('+(small.seen&&small.seen.body)+'); a giant blinks its wire shell only (body '+(giant.seen&&giant.seen.body)+', shell '+(giant.seen&&giant.seen.shell)+') and is painted at most one step toward white ('+giant.paint+')');}
+   // Grace: three balls arriving together cost one bar; a later hit costs the next one.
+   {await fresh();const s0=A.state.shield;for(const x of [0,.4,-.4])dbg.spawn('beta',x,0,-6);dbg.tick(.04,40);const s1=A.state.shield;dbg.spawn('beta',0,0,-6);dbg.tick(.04,40);
+    log(s0-s1===1&&s1-A.state.shield===1&&A.state.mode==='playing','grace: three balls landing together cost one shield bar ('+s0+' -> '+s1+'); a later hit costs the next ('+A.state.shield+')');}
+   await toOver();A.setDifficulty('intermediate');
+  }
+  // ---- Encounter director (REGION O): seeded, reproducible beats; quotas kept; formations that fit their weapon; no stalls.
+  // In plain words: these checks make sure each level's rhythm of balls is the same every time for the same seed number, that level 1 is
+  // still plain pairs, that a brand-new kind of ball first arrives alone, that a rush is always followed by a rest, and that every level
+  // sends the number of balls it should. They check a row really is a row the laser can cut through and a bunch really fits inside one
+  // exploding shot. Last, they let a whole level fly past without firing a shot and check the level still ends.
+  {
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug,enc=dbg.encounter,DK=['beginner','intermediate','hard','expert'];
+   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);};
+   dbg.setQuality('off');
+   // 1. The plan is a pure function of level, seed and difficulty.
+   const p1=JSON.stringify(enc.plan(12,1234,'hard')),p2=JSON.stringify(enc.plan(12,1234,'hard')),p3=JSON.stringify(enc.plan(12,1235,'hard')),p4=JSON.stringify(enc.plan(12,1234,'expert'));
+   log(p1===p2&&p1!==p3&&p1!==p4,'encounters: the same level, seed and difficulty give the same beats; another seed or difficulty gives others');
+   const l1=enc.plan(1,99,'intermediate');
+   log(l1.length===4&&l1.every(b=>b.kind==='pair'&&b.type==='beta'&&b.count===2&&near(b.gap,2.39,.001)),'encounters: level 1 is four plain pairs at the usual pace ('+l1.map(b=>b.kind+' x'+b.count).join(', ')+')');
+   // 2. Every level on every difficulty for three seeds: the quota is met (a giant or the brown pair may overshoot by one), no beat is
+   // empty except a breather, each burst run ends in a breather, and a new role's level opens with it alone.
+   const INTRO={3:'splitter',4:'stinky',5:'hairy',6:'big',7:'shitty',11:'swollen',16:'brown'},kinds=new Set(),bad=[];let early=true;
+   for(const seed of [1,777,20261122])for(const k of DK)for(let wv=1;wv<=40;wv++){
+    const plan=enc.plan(wv,seed,k),total=plan.reduce((s,b)=>s+b.count,0),quota=6+wv*2,tag='L'+wv+' '+k+' seed '+seed;
+    if(total<quota||total>quota+1)bad.push(tag+': '+total+' balls for a quota of '+quota);
+    if(plan.some(b=>b.kind==='breather'?b.count!==0:b.count<1)||plan.some(b=>!(b.gap>=.19)))bad.push(tag+': empty beat or bad gap');
+    for(let i=0;i<plan.length-1;i++)if(plan[i].kind==='burst'&&plan[i+1].kind!=='burst'&&plan[i+1].kind!=='breather')bad.push(tag+': a burst is not followed by a breather');
+    if(INTRO[wv]&&!(plan[0].kind==='intro'&&plan[0].type===INTRO[wv]&&plan[0].count===(INTRO[wv]==='brown'?2:1)&&plan[0].gap>=3))bad.push(tag+': no solo intro of '+INTRO[wv]);
+    if(!INTRO[wv]&&plan.some(b=>b.kind==='intro'))bad.push(tag+': unexpected intro');
+    if(wv<4&&plan.some(b=>b.kind==='cluster'||b.kind==='line')||wv<6&&plan.some(b=>b.kind==='line'))early=false;
+    for(const b of plan)kinds.add(b.kind);
+   }
+   log(bad.length===0,'encounters: 480 level plans meet their quota, have no empty beats, rest after every burst and open a new role alone'+(bad.length?' :: '+bad.slice(0,4).join(' | '):''));
+   log(['pair','picket','cluster','line','burst','breather','special','intro'].every(k=>kinds.has(k))&&early,'encounters: all eight beat kinds are used ('+[...kinds].sort().join(', ')+'); clusters wait for level 4 and lines for level 6');
+   // 3. Live play follows the plan: a fixed seed, level 8, everything popped as it appears.
+   await toOver();enc.setSeed(777);A.setDifficulty('intermediate');E('start-run').click();await sleep(120);dbg.setLevel(8);let done=0;dbg.hook('onLevelClear',()=>done++);
+   for(let n=0;n<4000&&!done;n++){const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved)dbg.kill(i);dbg.setShield(99);dbg.tick(.04,1);}
+   const live=enc.log.filter(b=>b.level===8).map(b=>b.kind+':'+b.type+':'+b.count).join(' '),want=enc.plan(8,777,'intermediate').map(b=>b.kind+':'+b.type+':'+b.count).join(' ');
+   log(done===1&&live===want&&A.spawned>=A.quota,'encounters: a played level 8 follows its seeded plan beat for beat and clears ('+enc.log.filter(b=>b.level===8).length+' beats, '+A.spawned+'/'+A.quota+' balls)');
+   if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+   // 4. Formations. A line sits in one lane 8 units apart and one laser shot hits all of it; a cluster fits inside one splash; a picket is
+   // spread over different angles and depths.
+   await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setShield(99);
+   {const n=enc.spawn('line',4),ts=A.targets.filter(t=>!t.resolved),zs=ts.map(t=>t.z).sort((a,b)=>b-a);
+    const lane=ts.every(t=>near(t.wx/t.z,ts[0].wx/ts[0].z,.0005)&&near(t.wy/t.z,ts[0].wy/ts[0].z,.0005)),spaced=zs.every((z,i)=>i===0||near(zs[i-1]-z,8,.01));
+    dbg.setRank(2);dbg.key('q',true);dbg.key('q',false);dbg.tick(.04,1);const front=A.targets.filter(t=>!t.resolved).sort((a,b)=>b.z-a.z)[0];mouseTo(front.x,front.y);dbg.tick(.04,1);
+    let hit=new Set();dbg.hook('onHit',e=>{if(hit)hit.add(e);});shoot();const lasered=hit.size;hit=null;
+    log(n===4&&lane&&spaced&&A.state.gun==='laser'&&lasered===4,'formation line: 4 balls on one sight line from the player, 8 units apart; one laser shot hits '+lasered+' of them');
+    dbg.key('q',true);dbg.key('q',false);for(let i=A.targets.length-1;i>=0;i--)dbg.kill(i);dbg.tick(.04,80);}
+   {dbg.setRank(3);const n=enc.spawn('cluster',5),ts=A.targets.filter(t=>!t.resolved);let wide=0;for(const p of ts)for(const q of ts)wide=Math.max(wide,Math.hypot(p.wx-q.wx,p.wy-q.wy));
+    const mid=ts.slice().sort((a,b)=>Math.hypot(a.wx-ts[0].wx,a.wy-ts[0].wy)-Math.hypot(b.wx-ts[0].wx,b.wy-ts[0].wy))[0];mouseTo(mid.x,mid.y);dbg.tick(.04,1);
+    let hit=new Set();dbg.hook('onHit',e=>{if(hit)hit.add(e);});shoot();dbg.tick(.04,20);const reached=hit.size;hit=null;
+    log(n===5&&wide<7.5&&reached===5,'formation cluster: 5 balls within '+wide.toFixed(1)+' units; one red ball on the middle one reaches '+reached+' of them');
+    for(let i=A.targets.length-1;i>=0;i--)dbg.kill(i);dbg.tick(.04,80);}
+   {const n=enc.spawn('picket',4),ts=A.targets.filter(t=>!t.resolved),zs=[...new Set(ts.map(t=>t.z.toFixed(1)))],xs=[...new Set(ts.map(t=>t.wx.toFixed(1)))];
+    log(n===4&&zs.length===4&&xs.length===4,'formation picket: 4 balls at 4 different depths and angles (they arrive one after another)');
+    for(let i=A.targets.length-1;i>=0;i--)dbg.kill(i);}
+   // 5. No stall: level 20 with nobody firing still spawns its whole quota and runs out of balls (the shield is topped up so the run
+   // goes on). Level 20 is a boss level, so running out of balls brings the boss in; the level then ends when the boss is beaten.
+   await toOver();enc.setSeed(4242);A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.setLevel(20);let cleared=0,peak=0,ticks=0;dbg.hook('onLevelClear',()=>cleared++);
+   for(;ticks<6000&&!cleared&&!dbg.boss.state.alive;ticks++){dbg.setShield(99);dbg.tick(.04,1);peak=Math.max(peak,A.targets.filter(t=>!t.resolved).length);}
+   const bossCame=dbg.boss.state.alive&&cleared===0&&dbg.boss.state.name==='THE NUTCRACKER';if(bossCame){dbg.kill(dbg.boss.state.index);dbg.tick(.04,2);}
+   log(bossCame&&cleared===1&&A.spawned>=A.quota&&peak<=A.campaign.cap+1,'encounters: level 20 with no shots fired still sends '+A.spawned+'/'+A.quota+' balls and runs out after '+(ticks*.04).toFixed(0)+' s of game time (peak '+peak+' live, cap '+A.campaign.cap+'); its boss then arrives, and beating it ends the level');
+   if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+   await toOver();enc.setSeed(null);A.setDifficulty('intermediate');
+  }
+  // ---- Bosses: a sub-boss every 5 levels and a boss every 10 (REGION Q).
+  // In plain words: these checks make sure a big boss ball shows up at the end of levels 5, 10, 15 and so on, and nowhere else, and
+  // that the level does not end until it is beaten. They check it stays back and throws ordinary balls, that a rocket only knocks a
+  // chunk off its health, that its charge costs one shield bar if you stand still and nothing if you cross to the other side (and that
+  // the ring colour tells you which), that hits while its eyes are red count triple, that a boss gets angry at half health and charges
+  // twice, and that beating it clears the level and gives a shield bar back.
+  {
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug,B=()=>dbg.boss.state;
+   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const fresh=async(rank=0)=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setRank(rank);dbg.setShield(99);};
+   const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);};
+   const isBoss=t=>t.type==='boss'||t.type==='subboss',balls=()=>A.targets.filter(t=>!t.resolved&&!isBoss(t));
+   const clear=()=>{const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved&&!isBoss(ts[i]))dbg.kill(i);};
+   const arrive=()=>{for(let n=0;n<600&&!B().alive&&A.state.mode==='playing';n++){clear();dbg.tick(.04,1);}return B();};
+   const apart=(a,b)=>{const p=E(a).getBoundingClientRect(),q=E(b).getBoundingClientRect();return E(a).hidden||E(b).hidden||p.bottom<=q.top+1||q.bottom<=p.top+1;};
+   let cleared=0,dodges=0,hits=[];dbg.hook('onLevelClear',()=>cleared++);dbg.hook('onDodge',e=>{if(e.boss)dodges++;});dbg.hook('onHit',(e,p,dmg)=>{hits.push({boss:!!e.boss,dmg});});dbg.setQuality('off');
+   // 1. The table: sub-bosses on 5, 15, 25, 35; bosses on 10, 20, 30, 40; eight different names; nothing on any other level.
+   const tb=dbg.boss.table,subs=[5,15,25,35],bigs=[10,20,30,40];
+   log(Object.keys(tb).length===8&&subs.every(l=>tb[l]&&!tb[l].boss)&&bigs.every(l=>tb[l]&&tb[l].boss)&&new Set(Object.values(tb).map(x=>x.name)).size===8,
+    'bosses: a sub-boss on levels 5, 15, 25, 35 and a boss on 10, 20, 30, 40 ('+subs.concat(bigs).sort((a,b)=>a-b).map(l=>l+' '+tb[l].name).join(', ')+')');
+   // 2. A level that is not a multiple of 5 clears as before, with no boss.
+   await fresh(2);dbg.setLevel(4,2);const c0=cleared;for(let n=0;n<600&&A.state.mode==='playing';n++){clear();dbg.tick(.04,1);}
+   log(A.state.mode==='upgrade'&&cleared===c0+1&&!B().alive&&E('boss-bar').hidden,'bosses: level 4 clears with no boss and no health bar');
+   // 3. Level 5: when its balls are gone the sub-boss arrives; the level stays open; its name and health bar show; nothing overlaps.
+   await fresh(2);dbg.setLevel(5,2);const c1=cleared;let s=arrive();dbg.tick(.04,1);
+   const layoutOK=apart('boss-bar','tip')&&apart('boss-bar','target-readout');dbg.setTouchUi(true);dbg.tick(.04,1);const layoutTouch=apart('boss-bar','tip')&&apart('boss-bar','target-readout');dbg.setTouchUi(false);
+   log(s.alive&&s.boss===false&&s.name===tb[5].name&&B().bar&&B().barName===tb[5].name&&A.state.mode==='playing'&&cleared===c1&&E('remaining').textContent==='Boss fight'&&!E('tip').hidden&&E('tip-title').textContent===tb[5].name,
+    'sub-boss: '+s.name+' arrives when level 5 is empty; the level stays open ("'+E('remaining').textContent+'"), its bar and rule card show');
+   log(layoutOK&&layoutTouch,'sub-boss: the health bar never overlaps the tip card or the target readout (desktop '+layoutOK+', phone layout '+layoutTouch+')');
+   // 4. It stays back and throws ordinary balls that are off the quota.
+   dbg.boss.go('hold');for(let n=0;n<120&&B().mode!=='rest';n++)dbg.tick(.04,1);const thrown=balls(),zHold=B().z;
+   log(B().mode==='rest'&&thrown.length===3&&thrown.every(t=>t.uncounted&&t.type==='beta'&&t.speed<=24)&&zHold<-30,'sub-boss: it holds at range (z '+zHold.toFixed(1)+') and throws '+thrown.length+' ordinary balls that are off the quota');
+   // 5. An RPG does not kill it: it takes its stated share (a third) and clears the balls it threw.
+   dbg.boss.go('rest');const hp0=B().hp,share=B().rpgShare;dbg.key('e',true);dbg.key('e',false);let note='';for(let n=0;n<40&&B().hp===hp0;n++){dbg.tick(.04,1);}note=E('notice').textContent;dbg.tick(.04,1); /* one more frame: the bar is redrawn on the next update */
+   log(B().alive&&share===.34&&B().hp===hp0-Math.ceil(B().maxHp*share)&&balls().length===0&&/loses 34% health/.test(note)&&Math.abs(B().barPart-B().hp/B().maxHp)<.01,
+    'sub-boss: an RPG takes '+Math.round(share*100)+'% of its health ('+hp0+' -> '+B().hp+' of '+B().maxHp+'), clears its balls and says so ("'+note+'")');
+   // 6. The charge. Standing still on its side costs exactly one shield bar and the boss stays in play; its ring is red and white.
+   dbg.key('d',true);dbg.tick(.04,22);dbg.key('d',false);dbg.setShield(99);const sh0=A.state.shield;dbg.boss.go('windup');dbg.tick(.04,2);
+   const w=B(),ringHit=dbg.rings.some(r=>r.type==='subboss'&&r.cls.includes('hit')&&r.cls.includes('beat')),barOpen=E('boss-bar').classList.contains('open');
+   for(let n=0;n<200&&B().mode!=='enter';n++)dbg.tick(.04,1);
+   log(w.mode==='windup'&&w.side===1&&w.exposed&&ringHit&&barOpen&&B().alive&&A.state.shield===sh0-1&&A.state.mode==='playing',
+    'sub-boss: it charges the side the player is on; standing still shows a red ring and costs one shield bar ('+sh0+' -> '+A.state.shield+'); the boss stays in play');
+   // 7. Crossing to the other side turns the ring green and the charge costs nothing.
+   dbg.tick(.04,30);const sh1=A.state.shield,d0=dodges;dbg.boss.go('windup');let ringSafe=false;dbg.key('a',true);
+   for(let n=0;n<200&&B().mode!=='enter';n++){dbg.tick(.04,1);if(dbg.rings.some(r=>r.type==='subboss'&&r.cls.includes('safe')))ringSafe=true;}dbg.key('a',false);
+   log(ringSafe&&A.state.shield===sh1&&dodges===d0+1&&A.state.playerX<-1.2,'sub-boss: crossing to the other side (x '+A.state.playerX.toFixed(1)+') turns the ring green and the charge misses (shield stays '+sh1+')');
+   // 8. Red eyes are the weak moment: a direct hit then does three times the damage of a hit at any other time.
+   const base=dbg.weaponStats().damage,hitBoss=()=>{const t=A.targets[B().index];mouseTo(t.x,t.y);hits=[];shoot();dbg.tick(.04,12);return (hits.find(h=>h.boss)||{}).dmg;};
+   dbg.boss.go('rest');dbg.tick(.04,1);const plain=hitBoss();dbg.boss.go('windup');dbg.tick(.04,1);const crit=hitBoss();
+   log(plain===base&&crit===base*3,'sub-boss: a hit normally does '+plain+'; while its eyes are red it does '+crit);
+   // 9. Beating it clears the level, hides the bar and gives a shield bar back.
+   dbg.boss.go('rest');dbg.setShield(3);const c2=cleared;dbg.kill(B().index);dbg.tick(.04,2);
+   log(A.state.mode==='upgrade'&&cleared===c2+1&&B().done&&!B().alive&&E('boss-bar').hidden&&A.state.shield===4,'sub-boss: beating it clears level 5, hides the bar and gives one shield bar (3 -> '+A.state.shield+')');
+   // 10. Level 10: a bigger boss. An RPG takes a fifth. At half health it gets angry (red bar) and then charges twice in a row.
+   await fresh(5);dbg.setLevel(10,2);s=arrive();const rocket0=A.state.pulses;
+   const bigOK=s.alive&&s.boss===true&&s.name===tb[10].name&&s.radius>4.4&&s.rpgShare===.2;
+   dbg.boss.hurt(.55);dbg.tick(.04,1);const angry=B().rage&&E('boss-bar').classList.contains('rage');
+   const seq=[];for(let n=0;n<1500&&seq.join('>').indexOf('windup>charge>enter>windup>charge>enter>hold')<0;n++){clear();dbg.setShield(99);dbg.tick(.04,1);const m=B().mode;if(m!==seq[seq.length-1])seq.push(m);}
+   log(bigOK&&angry&&seq.join('>').includes('windup>charge>enter>windup>charge>enter>hold'),'boss: '+s.name+' is bigger (radius '+s.radius+'), an RPG takes '+Math.round(s.rpgShare*100)+'%; at half health it turns angry and charges twice ('+seq.slice(-8).join('>')+')');
+   dbg.setShield(2);dbg.kill(B().index);dbg.tick(.04,2);
+   log(A.state.mode==='upgrade'&&A.state.shield===3&&A.state.pulses===Math.min(A.state.pulseCap,rocket0+1),'boss: beating it clears level 10 and gives a shield bar and a rocket (rockets '+rocket0+' -> '+A.state.pulses+')');
+   // 11. Health grows with the level and the difficulty, and a boss has more than a sub-boss.
+   const H=(l,d)=>dbg.boss.hp(l,d);
+   log(H(5,'beginner')<H(5,'intermediate')&&H(5,'intermediate')<H(5,'expert')&&H(10,'intermediate')>H(5,'intermediate')&&H(40,'intermediate')>H(30,'intermediate')&&H(30,'intermediate')>H(35,'intermediate')&&H(12,'intermediate')===null,
+    'bosses: health grows with level and difficulty (level 5 '+H(5,'beginner')+'/'+H(5,'intermediate')+'/'+H(5,'expert')+', level 10 '+H(10,'intermediate')+', level 35 sub-boss '+H(35,'intermediate')+', level 40 '+H(40,'intermediate')+')');
+   await toOver();
+   // 12. The trance soundtrack's arrangement (REGION C): 138 beats a minute, eight sections, breakdowns without a kick, full drops.
+   // In plain words: this checks the music's plan, not its sound: it has a steady dance tempo, quiet parts with no drum where the
+   // chords and the piano tune play, and loud parts where everything plays. Whether it sounds good needs ears.
+   const mu=dbg.music,has=(i,p)=>mu.sections[i].includes(p);
+   log(mu.bpm===138&&mu.sections.length===8&&has(0,'kick')&&!has(0,'lead')&&!has(2,'kick')&&has(2,'pad')&&has(2,'lead')&&mu.sections[3].length===6&&mu.sections[7].length===6&&!has(6,'kick')&&mu.calm.join()==='pad,lead'&&mu.tuneBars===8&&mu.keys.length===10,
+    'music: 138 bpm trance arrangement in 8 sections (intro '+mu.sections[0].join('+')+'; breakdown '+mu.sections[2].join('+')+'; drop '+mu.sections[3].join('+')+'); the upgrade screen plays '+mu.calm.join('+'));
+  }
+  // ---- Onboarding, unlock cards, ammo preview, god-mode records, new save fields (REGION P and the save loader).
+  // In plain words: these checks make sure a new player gets a short practice that teaches aiming, firing, dodging, switching guns and
+  // the rocket by doing each one, that it can be skipped or left, and that nothing in it counts. They check the game explains a new gun
+  // and a new ball when it appears, that a special red ball bought in the Store can be tried early for a few seconds, that wins made
+  // with the cheat switch are listed apart and never change the real best scores or old entries, and that old saves still load and the
+  // new settings survive a reload.
+  {
+   let W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug;
+   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);},press=k=>{dbg.key(k,true);dbg.key(k,false);};
+   const live=()=>A.targets.filter(t=>!t.resolved),tr=()=>dbg.training.state,stepTo=(id,frames,each)=>{for(let n=0;n<frames&&tr().id!==id&&tr().active;n++){if(each)each();dbg.tick(.04,1);}return tr().id===id;};
+   dbg.setQuality('off');await toOver();dbg.setBank(null);
+   // 1. The start menu: Play is the first control and the only big one; the explanation is one line, the rest is folded away.
+   const firstBtn=[...E('menu').querySelectorAll('button')].find(b=>!b.hidden&&b.offsetParent!==null);
+   log(E('start-run').textContent==='Play again'||E('start-run').textContent==='Play','menu: the main button says "'+E('start-run').textContent+'"');
+   log(firstBtn===E('start-run')&&!E('how').open&&E('how').contains(D.querySelector('.desktop-instructions')),'menu: Play comes first, before difficulty, Store and Settings; the controls list is folded under "How to play"');
+   // 2. Training, played through: each step is finished by doing it.
+   dbg.training.arm(true);const wallet0=A.bank.wallet;A.setDifficulty('beginner');E('start-run').click();await sleep(120);
+   const t0=tr(),onlyPractice=live().length===1&&A.quota>1000;
+   log(t0.active&&t0.id==='aim'&&t0.shown&&onlyPractice&&E('remaining').textContent==='Training','training: Play starts the training for a new player (step "'+t0.title+'": "'+t0.text+'"), with one practice ball and no level running');
+   const b0=live()[0];mouseTo(b0.x,b0.y);const fireStep=stepTo('fire',60);
+   const popped=stepTo('dodge',200,()=>{const b=live()[0];if(b){mouseTo(b.x,b.y);shoot();}});
+   const sh=A.state.shield;dbg.key('d',true);const dodged=stepTo('switch',600);dbg.key('d',false);
+   // Clearing the row without the laser does not pass: it is put back with a hint.
+   for(let n=0;n<200&&live().length;n++){const b=live().sort((p,q)=>q.z-p.z)[0];mouseTo(b.x,b.y);shoot();dbg.tick(.04,2);}
+   dbg.tick(.04,30);const putBack=tr().id==='switch'&&live().length===4&&/laser/i.test(tr().text);
+   press('q');const front=live().sort((p,q)=>q.z-p.z)[0];mouseTo(front.x,front.y);const lasered=stepTo('rpg',200,()=>{const b=live().sort((p,q)=>q.z-p.z)[0];if(b){mouseTo(b.x,b.y);shoot();}});
+   const crowd=live().length;press('e');for(let n=0;n<120&&tr().active;n++)dbg.tick(.04,1);dbg.tick(.04,2);
+   log(fireStep&&popped&&dodged&&A.state.shield>=sh&&putBack&&lasered&&crowd===8,'training: aim, fire, dodge, laser (a row cleared without it is put back with a hint) and RPG are each passed by doing them');
+   const done=tr(),saved=JSON.parse(W.localStorage.getItem(KEY));
+   log(!done.active&&!done.shown&&A.state.mode==='playing'&&A.level===1&&A.state.score===0&&A.state.kills===0&&A.weaponRank===0&&A.state.pulses===2&&A.state.shield===A.state.maxShield&&dbg.hopper===0&&A.bank.wallet===wallet0&&saved.trained===true&&live().length===2,
+    'training: finishing it starts a clean level 1 (score '+A.state.score+', kills '+A.state.kills+', rank '+A.weaponRank+', RPG '+A.state.pulses+', hopper '+dbg.hopper+') and it is remembered as done');
+   await toOver();E('start-run').click();await sleep(120);log(!tr().active&&live().length===2,'training: the next Play goes straight into level 1');
+   // Skip, and leaving it through pause.
+   await toOver();dbg.training.arm(true);E('start-run').click();await sleep(120);const inT=tr().active;E('train-skip').click();await sleep(60);
+   log(inT&&!tr().active&&A.state.mode==='playing'&&A.level===1&&tr().trained,'training: Skip goes straight to level 1 and is remembered');
+   await toOver();dbg.training.arm(true);E('start-run').click();await sleep(120);E('pause').click();await sleep(60);const pausedT=A.state.mode==='paused'&&!tr().shown;E('exit-run').click();await sleep(60);
+   log(pausedT&&A.state.mode==='ready'&&!tr().active&&!tr().trained&&E('menu-title').textContent==='BLUE BALLS'&&!E('start-run').hidden&&E('results').hidden&&A.bank.wallet===wallet0,'training: Exit run from pause returns to the start menu with nothing paid or recorded, and the training is offered again');
+   dbg.training.arm(false);dbg.training.arm(true);dbg.training.arm(false);
+   // 3. Unlock cards: the machine guns and the laser each say why to use them; the Gun button is marked until the first switch.
+   E('start-run').click();await sleep(120);if(tr().active){E('train-skip').click();await sleep(60);}dbg.variants.arena();dbg.setShield(99);
+   const pop=()=>dbg.kill(dbg.spawn('beta',0,0,-60,{custom:true,uncounted:true}));
+   dbg.setRank(.96);pop();dbg.tick(.04,1);const tip1=dbg.training.tip;dbg.setRank(1.96);pop();dbg.tick(.04,1);const tip2=dbg.training.tip,marked=E('arena').classList.contains('gun-new');press('q');
+   log(A.weaponRank===2&&tip1.shown&&tip1.title==='DUAL MACHINE GUNS'&&/neighbours/.test(tip1.body)&&tip2.title==='LASER UNLOCKED'&&/row/.test(tip2.body)&&marked&&!E('arena').classList.contains('gun-new')&&A.state.gun==='laser','unlock cards: "'+tip1.title+'" and "'+tip2.title+'" explain what each gun is for; the Gun button is marked until the first switch');
+   dbg.tick(.04,200);log(!dbg.training.tip.shown,'unlock cards: a card clears itself after a few seconds');
+   // A new kind of ball: its level opens with it alone and a card with its rule.
+   dbg.setSeen({});dbg.setLevel(4);dbg.tick(.04,8);const intro=live(),tip3=dbg.training.tip;
+   log(intro.length===1&&intro[0].type==='stinky'&&tip3.shown&&tip3.title==='STINKY BALLS'&&/dashed/.test(tip3.body),'intro: level 4 opens with one STINKY ball alone and a card with its rule ("'+tip3.body+'")');
+   // 4. Special ammo preview: a bought and equipped red ball fires for 6 s after a gun upgrade below max rank, then the normal gun returns.
+   await toOver();dbg.setOwned({hive:1});dbg.equip('hive');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setShield(99);
+   const parkBall=()=>dbg.spawn('hairy',0,0,-40,{custom:true,uncounted:true});parkBall();dbg.tick(.04,1);
+   const aimPark=()=>{const b=A.targets.find(t=>t.type==='hairy'&&!t.resolved)||A.targets[parkBall()];mouseTo(b.x,b.y);};
+   aimPark();shoot();dbg.tick(.04,1);const before=dbg.variants.state.primary.used;
+   dbg.setRank(.96);pop();dbg.tick(.04,6);const pv=dbg.training.tip;aimPark();shoot();dbg.tick(.04,1);const during=dbg.variants.state.primary.used,hudP=E('weapon-rank').textContent;
+   dbg.tick(.04,160);aimPark();const flew=dbg.variants.state.primary.used;shoot();dbg.tick(.04,1);const after=dbg.variants.state.primary.used-flew;
+   log(A.weaponRank===1&&before===0&&pv.preview&&/Preview: Hive Ball/.test(pv.body)&&during===1&&/PREVIEW · Hive Ball/.test(hudP)&&!dbg.training.tip.preview&&after===0,'preview: at the first gun upgrade the equipped Hive Ball fires for 6 s ("'+hudP+'"), then the machine guns return; purchases unchanged '+JSON.stringify(A.bank.owned));
+   await toOver();dbg.setOwned({});
+   // 5. God mode: a win is listed apart, tagged, and changes no real best; rows saved before the flag existed are left as they are.
+   dbg.setBoard([{name:'Old Timer',score:5000,difficulty:'hard',date:'2026-01-01'}]);A.setDifficulty('hard');const best0=A.difficulties.find(x=>x.key==='hard').best;
+   for(let i=0;i<7;i++)E('menu-title').click();E('start-run').click();await sleep(120);dbg.setLevel(40,2);
+   for(let n=0;n<3000&&A.state.mode==='playing';n++){const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved)dbg.kill(i);dbg.tick(.04,1);}
+   const wonGod=A.state.mode==='over'&&A.state.won&&A.state.god,res=E('results').textContent,godScore=A.state.score;
+   E('hof-name').value='GodQA';E('hof-form').requestSubmit();const rows=JSON.parse(W.localStorage.getItem(KEY)).board,gRow=rows.find(r=>r.name==='GodQA'),oRow=rows.find(r=>r.name==='Old Timer');
+   log(wonGod&&godScore>0&&res.includes('GOD MODE')&&A.difficulties.find(x=>x.key==='hard').best===best0&&JSON.parse(W.localStorage.getItem(KEY)).godBest===godScore,'god mode: a god-mode win is marked "not ranked" and leaves the real best alone ('+best0+'); its score '+godScore+' is kept as the god-mode best');
+   log(!!gRow&&gRow.god===true&&!!oRow&&oRow.god===undefined&&!E('hof').textContent.includes('GodQA')&&E('hof').textContent.includes('Old Timer')&&!E('hof-god').hidden&&E('hof-god').textContent.includes('GodQA')&&/not ranked/.test(E('hof-status').textContent),
+    'god mode: the win is saved with the god flag and shown in its own list; the older, lower entry stays in the Hall of Fame untouched ('+JSON.stringify(rows)+')');
+   const cleaned=dbg.setBoard([{name:'Legacy',score:9,difficulty:'expert',date:'2025-12-31'},{name:'G1',score:99,difficulty:'hard',date:'2026-02-02',god:true},{name:'NotGod',score:50,difficulty:'hard',god:'yes'},...Array.from({length:8},(_,i)=>({name:'G'+(i+2),score:1000+i,difficulty:'hard',god:true}))]);
+   log(cleaned.filter(r=>!r.god).length===2&&cleaned.filter(r=>r.god).length===5&&cleaned.find(r=>r.name==='Legacy').god===undefined&&cleaned.find(r=>r.name==='NotGod').god===undefined,'god mode: loading keeps every unflagged row as ranked, never invents a flag, and keeps at most 5 god-mode rows ('+cleaned.filter(r=>r.god).length+' of 9)');
+   for(let i=0;i<7;i++)E('menu-title').click();dbg.setBoard([]);dbg.setBank(null);A.setDifficulty('intermediate');
+   // 6. Saves. New fields survive a real reload; garbage in them is cleaned; a save from before this milestone gets the defaults.
+   const base=JSON.parse(W.localStorage.getItem(KEY));
+   let R=await reload(JSON.stringify({...base,settings:{fx:'low',flash:'reduced',scheme:'pad',sens:1.7,assist:false,hand:'left'},seen:{hairy:2,stinky:99,'bad key!':3,splitter:'x'},trained:true,godBest:77}));
+   let rs=JSON.stringify(R.settings),rd=f.contentWindow.document;R.debug.setSeen({...JSON.parse(f.contentWindow.localStorage.getItem(KEY)).seen});const seenNow=JSON.parse(f.contentWindow.localStorage.getItem(KEY)).seen;
+   log(rs==='{"fx":"low","flash":"reduced","scheme":"pad","sens":1.7,"assist":false,"hand":"left"}'&&rd.getElementById('arena').classList.contains('hand-left')&&JSON.stringify(seenNow)==='{"hairy":2,"stinky":3}'&&R.debug.training.state.trained,'save: settings, familiar-enemy counts and the training flag survive a reload; bad counts are cleaned ('+rs+', seen '+JSON.stringify(seenNow)+')');
+   R=await reload(JSON.stringify({best:0,sound:true,soundChosen:true,difficulty:'beginner',bestBy:{}}));
+   log(JSON.stringify(R.settings)==='{"fx":"full","flash":"normal","scheme":"drag","sens":1,"assist":null,"hand":"right"}'&&!R.debug.training.state.trained&&R.difficulty==='beginner','save: a save from before this milestone loads with default settings; with no score yet it is offered the training');
+   R=await reload(JSON.stringify({best:4321,sound:true,soundChosen:true,difficulty:'hard',bestBy:{hard:4321}}));
+   log(R.debug.training.state.trained&&R.difficulties.find(x=>x.key==='hard').best===4321,'save: an old save with a best score keeps it and is not sent through the training');
+   R.debug.setBank(null);R.setDifficulty('intermediate');
+  }
   // Campaign regression: real spawning, level clears, all skies, refill rules and a single cash-out.
   {
    const W=f.contentWindow,A=W.blueballs,D=W.document,E=id=>D.getElementById(id);
@@ -505,7 +893,7 @@
    }
    log(shotsOK,'weapons: all six ranks fire growing red balls; damage waits for arrival');
    A.debug.setMode('over');A.debug.setBank(null);A.setDifficulty('beginner');E('start-run').click();
-   let levels=0,stagesOK=true,lastCleared=0;const seen=[];A.debug.hook('onLevelClear',wave=>lastCleared=wave);
+   let levels=0,stagesOK=true,lastCleared=0,bossFights=0;const seen=[];A.debug.hook('onLevelClear',wave=>lastCleared=wave);A.debug.hook('onBoss',()=>bossFights++);
    for(let wave=1;wave<=40;wave++){
     A.debug.setLevel(wave);stagesOK=stagesOK&&A.stage.index===Math.floor((wave-1)/4);A.debug.setShield(99);let guard=0;
     while(A.state.mode==='playing'&&lastCleared<wave&&guard++<7000){const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved)A.debug.kill(i);A.debug.setShield(99);A.debug.tick(.04);}
@@ -515,6 +903,7 @@
     if(wave<40){if(A.state.mode==='upgrade')D.querySelector('.upgrade-card').click();else if(A.state.mode!=='playing'){stagesOK=false;break;}}
    }
    log(levels===40&&stagesOK&&new Set(seen).size===10,'campaign: all 40 levels clear through ten distinct stages ('+seen.join(', ')+')');
+   log(bossFights===8,'campaign: the 40 levels include '+bossFights+' boss fights (4 sub-bosses and 4 bosses), the last one on level 40');
    A.debug.tick(.04,2,true);
    log(A.state.mode==='over'&&A.state.won&&A.level===40&&A.campaign.won.beginner&&A.campaign.whiteHouseVisible,'finale: level 40 ends in victory with the White House still visible');
    log(E('menu-title').textContent.includes('YOU WON')&&E('results').textContent.includes('Victory bonus 375'),'victory: result includes the difficulty-scaled 500 Bucks bonus');

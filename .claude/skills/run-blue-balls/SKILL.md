@@ -30,7 +30,8 @@ uncaught exception or `console.error`, or if a command threw.
 | Command | Does |
 |---|---|
 | `start [beginner\|intermediate\|hard\|expert]` | sets the difficulty (optional) and clicks `#start-run`, then waits for `mode === 'playing'` |
-| `click <id>` | real mouse click at the centre of a DOM element. Throws if it is hidden or disabled. Ids include `pause`, `pulse`, `sound`, `exit-run` and `resume-run` |
+| `click <id>` | real mouse click at the centre of a DOM element. Throws if it is hidden or disabled. Ids include `pause`, `pulse`, `gun`, `exit-run`, `resume-run` and `open-settings`; `sound`, `music` and `fx-tier` are in the settings list, which is only visible on the pause menu or after `click open-settings` |
+| `script <file>` | evaluates a JS file in the page (awaited) and prints its result as JSON. Scene scripts live in `qa/drive/`: `crowd.js`, `late.js` (level 22, fixed seed), `win.js` (victory screen), `train.js` (first-run training), `autoplay.js` (a 150 s naive player; it reports each boss fight in game seconds), `boss.js` (brings in the boss of `window.bossLevel`, default 5), `bossdps.js` (shoots only the boss for 20 s and logs its health) |
 | `fire [ms]` | aims at the nearest on-screen non-ALPHA target and holds the left mouse button |
 | `key <k> [ms]` | holds a key: `Space`, `Escape`, `Enter`, `Tab`, arrows, or one letter (`w a s d e p`) |
 | `wait <ms>`, `state`, `eval <js>`, `shot [name]`, `quit` | `eval` is awaited and prints JSON |
@@ -61,7 +62,7 @@ build-android.py`) needs the JDK and Android SDK and was not run for this skill.
 ## Test
 
 ```bash
-node qa/check.js              # full gate: syntax, region markers, API getters, headless gameplay harness (~190 PASS, 0 FAIL, about 1 min)
+node qa/check.js              # full gate: syntax, region markers, API getters, headless gameplay harness (~259 PASS, 0 FAIL, about 2 min)
 node qa/check.js --no-browser # static checks only, a few seconds
 ```
 
@@ -69,7 +70,26 @@ node qa/check.js --no-browser # static checks only, a few seconds
 
 Double-click `index.html` or `dist/Blue Balls.html`. No server is needed for play.
 
+## npm shortcuts
+
+`package.json` (dev-only, no dependencies) wraps the same tools, for shells that only allow `npm run`:
+
+```bash
+npm run check            # node qa/check.js
+npm run check:reduced    # the gate with --force-prefers-reduced-motion
+npm run check:phone      # the gate in a 390x844 window
+npm run drive -- --mobile "start beginner" "wait 2500" "fire 700" "shot run"   # the driver; everything after -- goes to it
+npm run pack             # python pack.py
+npm run build:android    # python build-android.py
+```
+
 ## Gotchas
+
+- **`?debug` pages skip the first-run training.** The driver and the gate always load `?debug`, so `start` goes straight to level 1. To see
+  the training, run `"script qa/drive/train.js"` (it arms it and presses Play) or `eval blueballs.debug.training.arm(true)` then `click start-run`.
+- **Headless real time is slower than game time.** SwiftShader can run the game at a fraction of real speed in a busy scene, so time
+  fights with `blueballs.debug.elapsed` (game seconds), not the wall clock. `autoplay.js` reports both.
+- **The phone layout needs a touch device.** `--mobile` gives one. On a desktop page, `eval blueballs.debug.setTouchUi(true)` forces it.
 
 - **Use the driver for real-time behaviour, not `qa/check.js`.** The gate runs Chrome with `--virtual-time-budget`, so `performance.now()`
   is frozen inside `qa/harness.html`. Frame timing and anything that "waits 2 s" belong in the driver or `qa/perf-variants.js`.
