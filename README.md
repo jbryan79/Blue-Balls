@@ -1,4 +1,172 @@
-﻿# BLUE BALLS
+<div align="center">
+
+# 🔵 BLUE BALLS 🔵
+
+### *They're coming. They're blue. And there are a lot of them.*
+
+**A first-person 3D arcade shooter. 40 levels. 8 bosses. One White House.**<br>
+**No install. No downloads. Just open the file and start popping.**
+
+<br>
+
+![Twin machine guns tearing through the Molten Core](docs/media/hero-guns.jpg)
+
+<br>
+
+![40 levels](https://img.shields.io/badge/levels-40-38bdf8?style=for-the-badge)
+![8 bosses](https://img.shields.io/badge/bosses-8-f59e0b?style=for-the-badge)
+![10 stages](https://img.shields.io/badge/stages-10-a855f7?style=for-the-badge)
+![zero dependencies](https://img.shields.io/badge/dependencies-zero-22c55e?style=for-the-badge)
+![plays offline](https://img.shields.io/badge/plays-offline-ef4444?style=for-the-badge)
+
+**[▶ How to play in 10 seconds](#-play-it-right-now)** · **[Meet the balls](#-know-your-enemy)** · **[The bosses](#-the-boss-gauntlet)** · **[The full field manual](#-the-field-manual)**
+
+</div>
+
+---
+
+## 💥 What is this?
+
+Blue balls fly at you down a neon tunnel. You start with **finger guns**. You end with **belt-fed machine guns in both fists, a laser that skewers whole rows, and a rocket launcher that wipes the screen.**
+
+In between are 40 levels across ten worlds, a gauntlet of bosses with faces and crowns, a soundtrack the game writes itself, and a finale at **1600 Pennsylvania Avenue**.
+
+Every ball has a gimmick. Every gimmick has a counter. Learn them, or get balled.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🔫 Guns that grow with you
+Every **25 kills** your guns rank up: Finger Guns → **Dual Machine Guns** → Heavy → Overdrive → Impact → the **Red Ball Recycler**. Shots burst on impact and splash nearby balls.
+
+From rank 2, press **Q** for the **laser**, which hits *every ball on the line at once*. Press **E** to fire an **RPG**: one rocket, a white-out flash, and every ball in play is gone.
+
+</td>
+<td width="50%" valign="top">
+
+### 🌌 Ten worlds to fight through
+**Deep Space → Nebula Storm → Event Horizon → Molten Core → Neon Megacity → Asteroid Belt → Crystal Cavern → Storm Front → Capital Skyline → The White House.**
+
+On high settings you get lightning storms, a black hole that bends light, lava walls and a city that grows out of the tunnel.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🎵 A soundtrack with no audio files
+An original **138 bpm trance track** that the game synthesises live: kick, rolling bass, plucked arpeggios, pads and a piano lead, in build-ups, breakdowns and drops. The key changes with every world.
+
+</td>
+<td width="50%" valign="top">
+
+### 💰 Blue Bucks, a Store and a Vault
+Every pop drops **Blue Bucks**. Spend them on fire rate, shield plating and extra rockets, or unlock exotic red balls: the **Five-Spread**, the **Orbiter**, the **Hive Ball** and the legendary **Sweaty Balls**. Park your cash in the **Vault** and it earns interest.
+
+</td>
+</tr>
+</table>
+
+---
+
+## 👾 Know your enemy
+
+<div align="center">
+
+![The whole blue ball family lined up](docs/media/the-balls.jpg)
+
+</div>
+
+| | Ball | Shows up | The trick |
+|:-:|---|:-:|---|
+| 🔵 | **BETA** | Level 1 | Always comes in pairs. Accuracy and combos win. |
+| 🟡 | **SPLITTER** | Level 3 | Breaks into three shards. Pop it **far** away and they scatter wide; pop it **close** and they rush you in a knot. |
+| 🟢 | **STINKY** | Level 4 | Trails green fumes. Pop it at range for **+50%**, or eat a cloud of stink haze. |
+| 🧶 | **HAIRY** | Level 5 | Its coat soaks up splash. Shave it with direct hits or the laser; bare, it takes **double damage**. |
+| 🔷 | **BIG BLUE** | Level 6 | Slow, huge and tough. Every hit knocks it back. |
+| 💩 | **SHITTY** | Level 7 | Fast. Pop it close and it splatters your visor, and you have to stop firing to wipe. |
+| 💓 | **SWOLLEN** | Level 11 | Throbs like a heartbeat. Hit it **on the beat** for a **triple-damage critical**. |
+| 🟤 | **BROWN PAIR** | Level 16 | The biggest balls in the game, arriving side by side. Shoot the **gold seam** between them to hit both. |
+
+---
+
+## 👑 The boss gauntlet
+
+<div align="center">
+
+![Boss fight: THE NUTCRACKER](docs/media/boss.jpg)
+
+</div>
+
+Every fifth level ends with a **sub-boss**. Every tenth ends with a **boss**. They hold back and lob balls at you, and when their **eyes turn red** they charge the side of the arena you're standing on. Cross over before they hit, and while their eyes are red your shots do **triple damage**.
+
+| Level | Boss | |
+|:-:|---|---|
+| 5 | **Lieutenant Blue Balls** | 🎖 sub-boss |
+| 10 | **The Ball Buster** | 👑 boss |
+| 15 | **Captain Blue Balls** | 🎖 sub-boss |
+| 20 | **The Nutcracker** | 👑 boss |
+| 25 | **Major Blue Balls** | 🎖 sub-boss |
+| 30 | **The Wrecking Ball** | 👑 boss |
+| 35 | **General Blue Balls** | 🎖 sub-boss |
+| 40 | **Commander in Blue** | 👑 final boss, at the White House |
+
+At half health a boss gets **angry** and charges twice in a row. Good luck.
+
+---
+
+## 🏛️ The finale
+
+<div align="center">
+
+![Level 38: the White House on the horizon](docs/media/white-house.jpg)
+
+</div>
+
+From level 37 the White House rises out of the dark and grows closer with every level. Beat the **Commander in Blue** and you get **fireworks**, your score in giant type, a Blue Bucks bonus and your name in the **🏆 Hall of Fame**.
+
+---
+
+## 🎮 Play it right now
+
+```
+1. Download or clone this repo
+2. Double-click index.html
+3. Press Play
+```
+
+That's it. No install, no account, no internet needed. The whole game is one HTML file plus a bundled copy of Three.js. A first-time player gets a quick five-step training (skippable).
+
+| | 🖱️ Desktop | 📱 Phone |
+|---|---|---|
+| **Aim** | Mouse (or arrow keys) | Drag on the screen |
+| **Fire** | Hold the mouse button | Drag, or hold **Fire** |
+| **Dodge** | **W A S D** | The round dodge pad |
+| **Switch gun** | **Q** | **Gun** button |
+| **RPG** | **E** | **RPG** button |
+| **Pause** | **P** or **Esc** | Top corner |
+
+**Choose your pain:** 🟢 Beginner · 🟡 Intermediate · 🟠 Hard · 🔴 Expert. Each one keeps its own best score and completion badge. Expert goes up to **34 balls on screen at once** and stops refilling your shields after level 5.
+
+> **Want it on your phone?** `python build-android.py` builds a sideloadable Android app. **Want to email it to a friend?** `python pack.py` packs the whole game into one file in `dist/`.
+
+---
+
+<div align="center">
+
+### 🔵 Pop them all. Reach the White House. Get your name on the wall. 🔵
+
+</div>
+
+---
+
+## 📖 The field manual
+
+Everything below is the full reference: every number, every rule, every debug hook. Click a section to open it.
+
+<details>
+<summary><b>📋 The full briefing</b></summary>
 
 A standalone 3D first-person arcade shooter with **40 levels across ten stages**. Destroy the blue balls coming at you in matching pairs. Nothing red comes at you any more: the old red ALPHAS (and their −150 friendly-fire penalty) and the red TRAITORS are gone. Clear level 40 at the White House to win: fireworks go off, your score and difficulty are shown in big type, you can put your name in the **Hall of Fame**, and you earn a difficulty-scaled 500 Blue Bucks bonus and the difficulty's completion mark.
 
@@ -8,7 +176,10 @@ Older, tougher `HAIRY BLUE BALLS` begin appearing at Level 5. They are visibly b
 
 **Aiming.** The reticle is a white ring, ticks and centre dot traced in black, so it reads on any colour and in any crowd. It turns red and tightens when a ball is under it (the shot will connect) and flashes gold on a hit. The ball under it is named, with its hit points, in a fixed readout near the top; nothing is drawn over the sight.
 
-## Reading the fight
+</details>
+
+<details>
+<summary><b>👁️ Reading the fight</b></summary>
 
 The order of importance on screen is: incoming balls and warnings, then the sight and your shots, then hit feedback, then decoration.
 
@@ -22,7 +193,10 @@ The order of importance on screen is: incoming balls and warnings, then the sigh
 - **Settings** (pause menu, or Settings on the start menu): Sound, Music, Graphics (FX tier), Mouse look, **Effects** Full / Medium / Low and **Flashes** Normal / Reduced. Effects and Flashes are separate from the FX tier. On a phone there are also Arena drag, Aim speed, Aim assist and Fire side.
 - **Music**: an original 138 bpm trance track the game synthesises itself (no audio file, so it works offline): kick, offbeat bass, a plucked arpeggio with echo, a pumping pad and a piano-like lead, in a 64-bar loop of build-ups, breakdowns and drops. The key changes with the stage, and the upgrade screen and the warp play the soft breakdown. `blueballs.debug.music` (in a `?debug` page) reports whether it is running and where it is in the arrangement.
 
-## Enemy roles
+</details>
+
+<details>
+<summary><b>🎯 Enemy roles</b></summary>
 
 Each kind asks for a different choice. None of these rules adds health.
 
@@ -34,27 +208,42 @@ Each kind asks for a different choice. None of these rules adds health.
 - **BROWN pair:** two fixed lanes 4.4 units either side of the centre; they do not follow you. Each covers its own side and the middle. A gold seam light marks the gap: with the sight on it a red ball goes through to both, and the laser hits both. Pop one and its side is safe.
 - **Grace:** after a ball costs a shield bar, further contacts in the next 0.8 s cost nothing, so a tight formation can never take more than one bar at once.
 
-## Encounters
+</details>
+
+<details>
+<summary><b>🌊 Encounters</b></summary>
 
 A level is a run of beats instead of a steady stream of random pairs: `pair`, `picket` (a wide arc arriving one by one: accuracy), `cluster` (a tight knot: splash), `line` (a column on one sight line: the laser), `burst` (three quick pairs) always followed by a `breather`, `special` (a role enemy from the usual odds) and `intro` (the level a role first appears opens with one of it alone, slowed, with its rule on a card). The last formation of a level is its finale. Quotas (`6 + 2 × level`), the swarm cap, the difficulty's pace, stages and the upgrade after each clear are unchanged, and level 1 is still plain pairs. Beats come from a seeded generator, so the same seed, level and difficulty always play the same beats.
 
-## Starting out
+</details>
+
+<details>
+<summary><b>🎓 Starting out</b></summary>
 
 The start menu puts **Play** first; the long explanation is folded under **How to play**. A first-time player gets a five-step playable training (aim, fire, dodge, switch to the laser, fire the RPG), each step passed by doing it, with **Skip training** always there; nothing in it scores, pays or costs a shield bar, and a save that already has a best score skips it (Settings can replay it). During a run a card explains each new gun and why to switch, and each new kind of ball. If a Store red ball is equipped, it fires for 6 seconds after every gun upgrade below max rank, as a preview. Wins made with god mode on are saved with a flag, listed apart ("God mode wins · not ranked") and never change a real best; rows saved before the flag existed are left as they are.
 
 **Hall of Fame.** Campaign wins only: the best 10 by score, each with name (up to 16 characters, shown as plain text), score, difficulty and date. It is saved in the same local save, so it lives on this device only. One entry per win; the top 5 also show on the start menu.
 
-## Difficulty and paint
+</details>
+
+<details>
+<summary><b>🎨 Difficulty and paint</b></summary>
 
 Pick **Beginner, Intermediate, Hard or Expert** on the start screen. Harder tiers send faster balls, more often, with a bigger swarm cap. Each tier keeps its own best score and completion mark. Hard adds increasing armour throughout the campaign; Intermediate adds armour after level 20. Expert is faster from level 1, adds increasing armour to the ordinary blue enemies, and keeps growing through level 40, with up to 34 live enemies; automatic shield refills stop after level 5 and free RPG rockets arrive only every third level. Practice dodging and save RPG rockets for dangerous pairs.
 
 BETA balls are full of white paint. Hits splash it, damaged balls turn blotchy, and kills burst into larger blue and white fragments. When you kill a ball close to you, paint can hit your visor and hide what is behind it. Beginner never gets paint on the visor. Expert gets the most, in the biggest blotches. When you stop firing, your free hand wipes the visor one half at a time. Hard needs two passes per half and Expert three.
 
-## Easier upgrades
+</details>
+
+<details>
+<summary><b>⬆️ Easier upgrades</b></summary>
 
 Store prices have been approximately halved. Trigger Tuning costs 75 / 200 / 450 and adds 10% fire rate per tier; Shield Plating costs 150 / 450 / 1,000 and adds a permanent starting/max shield bar. Hair Trigger perks improve fire rate by 20% per pick, Wide Bore adds 25% hit area, and Seeker Tips gives 20%. Cards show current and next values. Shield segments sit in the view on all graphics tiers; bonus bars are gold, empty bars dim. Existing owned items, money and scores stay saved.
 
-## Store and Vault
+</details>
+
+<details>
+<summary><b>💰 Store and Vault</b></summary>
 
 Every ball you pop drops **Blue Bucks** into a run hopper. When the run ends (game over or Exit run) the hopper is traded in for the **Wallet**, and your gun upgrades stay with you for good.
 
@@ -65,7 +254,10 @@ Every ball you pop drops **Blue Bucks** into a run hopper. When the run ends (ga
 - **Between runs only:** the Store and Vault buttons and the Wallet sit on the start and results screens, and are hidden during a run and on the pause menu. Both screens work by keyboard (Tab, arrow keys between tabs, Escape to go back) and by touch.
 - Everything is saved under `record.bank` in the same `jab-bluefall-v1` save. Old saves start with an empty bank.
 
-## Red Ball variants
+</details>
+
+<details>
+<summary><b>🔴 Red Ball variants</b></summary>
 
 Buy one in the Store's Red Balls tab and equip it. At max rank it fires instead of the Recycler, and the HUD names it (`Weapon MAX · Hive Ball · Power 2`). Every variant out-damages the Recycler at the same level and perks. All variant balls are red, with warm bright highlights. Shots are small, fast and unlabelled.
 
@@ -76,7 +268,10 @@ Buy one in the Store's Red Balls tab and equip it. At max rank it fires instead 
 - **Splash:** every aimed primary ball (the Recycler's and the variants') bursts on impact like a machine-gun ball. Splash and laser hits never chain.
 - Kills by the aimed ball count as `recycled`, and kills by seekers, orbiters, minis and rain count as `child`. Both pay +50% in the hopper.
 
-## Stages
+</details>
+
+<details>
+<summary><b>🌌 Stages</b></summary>
 
 Every four levels the run moves to a new stage, and the change crossfades during the warp: **Deep Space** (levels 1–4), **Nebula Storm** (5–8), **Event Horizon** (9–12), **Molten Core** (13–16), **Neon Megacity** (17–20), **Asteroid Belt** (21–24), **Crystal Cavern** (25–28), **Storm Front** (29–32), **Capital Skyline** (33–36), and **The White House** (37–40). The new level's banner names the stage. Stages change how the game looks, not how it plays.
 
@@ -86,7 +281,10 @@ Every four levels the run moves to a new stage, and the change crossfades during
 - On **FX high or ultra** with a mouse, the GPU draws more. Nebula Storm gets a volumetric cloud sky with lightning, which is skipped under reduced motion. Event Horizon gets a black hole with an accretion disk, and the post pass bends light around it. Molten Core gets lava walls, rising embers and heat shimmer. Neon Megacity gets a city of instanced towers that grow out of the walls, with a neon grid and sun.
 - No stage background is mostly blue or red, so the balls and the red shots stay readable. The black hole sits away from the spawn point so its lens doesn't bend incoming balls.
 
-## Feel
+</details>
+
+<details>
+<summary><b>🎬 Feel</b></summary>
 
 - **A head on a body.** The view turns toward the reticle, every shot kicks the camera back and punches the FOV, explosions shove the view away from the blast with a springy rebound, big kills and pulses freeze time for a few frames, and the camera breathes (and pants at one shield bar). Aim stays pixel-exact: the shot ray always goes through the reticle of the camera you see.
 - **Enemies as threats.** Balls that miss you fly past the side of the screen instead of vanishing (with a stereo whoosh), hesitate and lunge on the final approach, get knocked back and wobble when hit, and announce pairs, hairy balls and splitters with a chevron on the edge they will come from. Edge pointers and a glowing edge show where close enemies are when they are off screen.
@@ -95,7 +293,10 @@ Every four levels the run moves to a new stage, and the change crossfades during
 - **Diegetic HUD.** The panels sit in perspective like a cockpit, jolt and flash on a shield hit, the combo pulses, the visor cracks one group per missing shield bar and heals on refill, and the edges glow on the side a ball approaches from. The header hides during a run so the game fills the window.
 - **Near-field dust and enemy light.** Dust streaks pass the camera (and stretch in warp); the nearest ball lights the hands in its own colour.
 
-## Toggles
+</details>
+
+<details>
+<summary><b>⚙️ Toggles</b></summary>
 
 In the settings list (it opens on the pause menu, and from Settings on the start menu): **Sound** on/off, **Music** on/off, **Mouse look** off/on (desktop only: click the arena to lock the pointer and look with the mouse, the reticle stays centred; Escape unlocks and pauses), **FX: ultra / high / low / off** (graphics quality: `ultra` appears only on a desktop GPU with WebGL2 and a hardware renderer, and adds supersampling up to 2.5x, a wider bloom, denser stars and more stage detail; `low` uses a cheaper bloom and no radial blur or grain, `off` renders directly; it defaults to `low` on touch devices and steps down automatically once per level if frames get slow). All choices save with your best score under `jab-bluefall-v1`.
 
@@ -103,7 +304,10 @@ In the settings list (it opens on the pause menu, and from Settings on the start
 
 The White House is an original code-drawn north-front outline: wings, windows, four columns, pediment, roof balustrade, chimneys, flag, fountain and lawn. It grows closer during levels 37–40 and stays behind the victory screen. Its drawing and the other four new set pieces work on touch and FX off; only sky detail depends on quality. No photo or external asset is loaded.
 
-## Running
+</details>
+
+<details>
+<summary><b>▶️ Running</b></summary>
 
 Open `index.html` directly or serve this folder with a local static server (for example `python -m http.server`). The only runtime dependency is the locally bundled Three.js file in `vendor/`; the game uses no graph data, external services, application navigation, or CDN assets.
 
@@ -111,7 +315,10 @@ Controls: mouse + hold or touch-drag to aim and fire; WASD to dodge; arrows to a
 
 On a phone: drag on the game to aim and fire, as before. **Fire** (bottom corner) fires without moving the sight, and sliding the thumb on it moves the sight. **RPG** and **Gun** sit beside it. The round **dodge pad** under the other thumb moves you exactly as fast as WASD. Pause is in the top corner. Settings offers "Arena drag: Aim only" (a drag moves the sight and only the Fire button fires), an aim speed from 0.5x to 2x, a gentle aim assist (on by default on touch) and Fire on the left. Fingers are tracked one by one, so a second touch never moves the sight, and pausing, losing focus or a cancelled touch releases everything.
 
-## Android
+</details>
+
+<details>
+<summary><b>🤖 Android</b></summary>
 
 `python build-android.py` produces `dist/BlueBalls.apk`, a sideloadable app: a full-screen WebView that runs this same `index.html` and `vendor/three.min.js` from the APK assets, locked to portrait, system bars hidden, screen kept on. The Back button pauses a running game and otherwise leaves the app. Best score and settings persist in the WebView's local storage.
 
@@ -119,7 +326,10 @@ It needs a JDK 17+ and an Android SDK with one `build-tools` and one `platforms`
 
 To install: send the APK to the phone (email, Drive, USB), open it, and allow installs from that source when asked. Nothing is uploaded to a store.
 
-## QA and debugging
+</details>
+
+<details>
+<summary><b>🧪 QA and debugging</b></summary>
 
 - `?perf=1` shows a live stats box (frame avg/worst ms, FPS, enemies, draw calls, triangles, memory, time scale, audio state).
 - `?debug` (or `window.__BB_DEBUG__=true`) arms `blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `setStage(i)`, `key(k,down)`, `contextLoss()`, plus `enemies`, `elapsed`, `hooks`. `spawn` takes a fifth `opts` (`{custom,uncounted}`) and falls back to a region's `registerSpawner(type,fn)` for types the core doesn't know. Store seams: `grant(n)` adds n Blue Bucks to the wallet and saves, `setRank(r)` sets kills to `r × kills-per-rank` (so `setRank(5)` is max rank), `setOwned({itemId:tier})` sets owned store tiers (clamped), reapplies the modifiers and saves, `loadBank(raw)` returns the clamped bank for any value without loading it, and `weaponStats()` returns `{rank,cooldown,damage,hitArea,killsPerRank}`. Variants (REGION L): `debug.variants.state` (pool use against capacity, hives, rain columns, failed variants), `debug.variants.arena()` (clear field, no natural spawns or level clear). Family and campaign seams: `debug.setLevel(n,quota)`, `debug.pick(wave)` (the real spawn roll at that level), `debug.spawnEvent(type)` (one real spawn event, e.g. a BROWN pair).
@@ -129,8 +339,13 @@ To install: send the APK to the phone (email, Drive, USB), open it, and allow in
 - `package.json` holds dev-only shortcuts (no dependencies): `npm run check`, `check:static`, `check:reduced` (reduced motion), `check:phone` (390×844 window), `drive -- <commands>` (the real-time driver; `"script qa/drive/<name>.js"` runs a scene script: `crowd`, `late`, `win`, `train`, `autoplay`, `boss`, `bossdps`), `pack` and `build:android`.
 - The game script is organised around hooks (`on(name,fn)`, listed in the comment at the top of the script) and labelled `REGION A–P` blocks, one per feature area (J is store and vault, K is the blue ball family (stinky, shitty, swollen, brown), L is the Red Ball variants, M is comfort settings, threat rings and effect control, N is phone controls, O is the encounter director, P is onboarding, unlock cards and enemy intros). `node qa/perf-variants.js` prints a headless frame-time table for each variant (SwiftShader, informational). The store, vault, family and variant seams (`STORE_ITEMS`, `loadBank`, `mods`/`applyMods`, `registerVariant`, `damageEnemy`, `contactHit`, `registerSpawner`, hooks `onRunEnd`/`onLevelClear`) are listed in the same comment.
 
-## Campaign validation
+</details>
+
+<details>
+<summary><b>✅ Campaign validation</b></summary>
 
 `node qa/check.js` includes pair formation, huge-ball health, delayed red shots at all six ranks, 40 level clears, ten stages, victory payout exactly once, completion marks, Expert refills and shield segments. Repeat with `BB_CHROME_FLAGS=--force-prefers-reduced-motion` for accessibility.
 
 `node qa/play-campaign.cjs [url] [FX] [max-level] [seconds]` runs a visible real-time Chrome player with a private temporary save. Set `BB_DIFF=expert` to choose the tier, `BB_PIN=1` to hold shields full for a performance run, or `BB_OWNED=1` for all permanent combat upgrades. Without `BB_PIN` it plays naturally, never dodges or pulses, aims every fourth frame, and prioritises shield/fire-rate/damage perks. It reports win/loss, level, frame percentiles and focus interruptions. A pinned run verifies rendering and progression, not human difficulty. Human play remains the deciding difficulty check.
+
+</details>
