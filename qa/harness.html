@@ -936,6 +936,107 @@
    const rd=f.contentWindow.document;
    log(!rd.getElementById('hof-mini').hidden&&rd.getElementById('hof-top').textContent.includes('Beginner')&&!rd.getElementById('hof-top').querySelector('img'),'hall of fame: survives the reload and shows on the start menu');
   }
+  // ---- Visual pass: the tunnel's ring lights, the ball rim, the hands and guns, the muzzle flash, the hit marker, the shield break and
+  // the weapon-upgrade banner. Each check reads what the game is really showing through a debug getter (tunnelLook, lookOf, gearLook,
+  // muzzle, feedbackNow, frameInfo) after driving the game the way a player would (aim, shoot, take a hit) or through debug.tick.
+  // In plain words: these tests make sure the new looks do their job without getting in the way. The ring lights follow each stage's
+  // colour. Every ball keeps its glowing edge, even after it is painted by hits, and special balls keep an edge colour of their own.
+  // The flash from your guns fades in a blink and never covers the crosshair. A hit, a lost shield bar and a gun upgrade each show
+  // their signal, and the upgrade sign never sits in the middle of the screen or on top of a phone's buttons.
+  // It is defined here and run after the contrast check below, on purpose: the stars and rocks keep the distance travelled all session
+  // (starTravel), so anything run before the contrast check moves them and changes what its frozen squares see.
+  const visualPass=async()=>{
+   f.style.width='1280px';f.style.height='680px';await sleep(200);
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug;
+   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const fresh=async(rank=0)=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setRank(rank);dbg.setShield(99);};
+   const park=(type,x,y,z)=>dbg.spawn(type,x,y,z,{custom:true,uncounted:true}),rect=()=>E('arena').getBoundingClientRect();
+   const mouseTo=(x,y)=>{const a=rect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},aimAt=t=>mouseTo(t.x,t.y),aimCentre=()=>{const a=rect();mouseTo(a.width/2,a.height/2);};
+   const shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);},press=k=>{dbg.key(k,true);dbg.key(k,false);};
+   const DEFAULTS={fx:'full',flash:'normal',scheme:'drag',sens:1,assist:false,hand:'right'},reducedRun=W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   dbg.setSettings(DEFAULTS);dbg.setTouchUi(false);dbg.setQuality('off');await fresh();
+   // Tunnel (A1, A2, A5): 13 ring lights sharing one material and one shape; stage 0 wears the cover palette; every stage tints the rings,
+   // the rim light and the standard ball rim with its own ring colour.
+   {const pal=dbg.tunnelLook.palette,norm=c=>c.trim().toLowerCase();dbg.setStage(0);dbg.tick(.04,2,true);const s0=dbg.tunnelLook;let follow=true;const seen=new Set();
+    for(let s=0;s<10;s++){dbg.setStage(s);dbg.tick(.04,2,true);const t=dbg.tunnelLook;follow=follow&&t.ring===t.stageRing&&t.rim===t.stageRing&&t.rimPower>0;seen.add(t.ring);}
+    dbg.setStage(0);dbg.tick(.04,2,true);
+    log(pal.every(c=>/^#[0-9a-f]{6}$/i.test(c.trim()))&&s0.rings===13&&s0.shared&&s0.ring===norm(pal[3])&&s0.bg===norm(pal[0])&&s0.ballRim===norm(pal[3]),'tunnel: 13 ring lights share one material and shape; stage 0 uses the cover palette (void '+s0.bg+', rings '+s0.ring+', ball rim '+s0.ballRim+')');
+    log(follow&&seen.size===10,'tunnel: on all ten stages the ring lights and the rim light take the stage\'s ring colour ('+seen.size+' distinct colours)');}
+   // Balls (B2, B4): standard-bodied types share the standard rim; own-bodied types have a rim and sheen of their own; a ball painted by
+   // hits (its material is then a clone) keeps the rim and its shader.
+   {await fresh(2);const types=['beta','hairy','splitter','big','stinky','shitty','swollen','brown'],look={};
+    types.forEach((t,i)=>{const n=park(t,-14+i*4,6,-60);look[t]=dbg.lookOf(n);});
+    const std=look.beta,own=['stinky','shitty','swollen','brown'],shared=['beta','hairy','splitter','big'];
+    const stdOk=shared.every(t=>look[t]&&look[t].standardRim&&look[t].rimShader&&look[t].rim===std.rim&&look[t].env);
+    const ownOk=own.every(t=>look[t]&&!look[t].standardRim&&look[t].rimShader&&look[t].rimPower>0&&look[t].rim!==std.rim&&look[t].sheen!==std.sheen&&look[t].sheen!==std.rim);
+    log(stdOk&&ownOk,'balls: beta, hairy, splitter and big share the standard rim '+std.rim+'; stinky '+look.stinky.rim+', shitty '+look.shitty.rim+', swollen '+look.swollen.rim+' and brown '+look.brown.rim+' each keep a rim and sheen of their own');
+    dbg.variants.arena();const b=park('big',0,0,-40);dbg.tick(.04,1);aimAt(A.targets[b]);dbg.tick(.04,1);let n=0;while(!(dbg.lookOf(b)||{}).painted&&n++<12){shoot();dbg.tick(.04,8);}
+    const p=dbg.lookOf(b);
+    log(!!p&&p.painted&&p.standardRim&&p.rimShader&&p.rimPower>0,'balls: a standard ball painted by hits keeps its rim (paint copy '+(p&&p.painted)+', rim '+(p&&p.rim)+', rim shader '+(p&&p.rimShader)+')');}
+   // Hands and guns (C2, C4): every material is a lit, reflecting material except the self-lit glow parts, and every mesh on the hands
+   // uses one of the materials REGION M fades.
+   {const g=dbg.gearLook(),bad=g.materials.filter(m=>m.selfLit?false:!(/^Mesh(Standard|Physical)Material$/.test(m.type)&&m.env)).map(m=>m.name);
+    log(g.materials.length>=11&&bad.length===0&&g.stray===0,'hands: all '+g.materials.length+' hand and gun materials are lit and reflect the studio except the self-lit glow parts; '+g.stray+' meshes outside the faded set'+(bad.length?' :: '+bad.join(', '):''));}
+   // Muzzle flash (C3): with the sight at rest in the middle, a shot's flash is clear of the sight by 90 px, is weaker 80 ms later,
+   // and is smaller and dimmer with reduced flashes. Finger guns, machine guns and the laser.
+   {const fire=async(rank,laser)=>{await fresh(rank);if(laser){press('q');dbg.tick(.04,2);}aimCentre();dbg.tick(.04,60);shoot();dbg.tick(.016,1);
+     const a=dbg.muzzle,hot=a.reduce((p,c)=>c.flash>p.flash?c:p),first={mode:hot.mode,flash:hot.flash,w:hot.w,light:hot.light,gap:Math.min(...a.map(m=>m.gap))};
+     dbg.tick(.016,4);const later=Math.max(...dbg.muzzle.map(m=>m.flash));return {...first,later};};
+    const out=[];let ok=true;
+    for(const [name,rank,laser,mode] of [['finger guns',0,false,'finger'],['machine guns',2,false,'mg'],['laser',2,true,'laser']]){
+     dbg.setSettings({flash:'normal'});const n=await fire(rank,laser);dbg.setSettings({flash:'reduced'});const c=await fire(rank,laser);dbg.setSettings({flash:'normal'});
+     const pass=n.mode===mode&&n.flash>.5&&n.gap>=90&&c.gap>=90&&n.later<n.flash*.5&&n.later<1&&(reducedRun||(c.w<n.w*.78&&c.light<n.light*.6));ok=ok&&pass;
+     out.push(name+' gap '+n.gap.toFixed(0)+' px, strength '+n.flash.toFixed(2)+' -> '+n.later.toFixed(2)+' in 80 ms, width '+n.w.toFixed(0)+' px (reduced '+c.w.toFixed(0)+' px)');}
+    log(ok,'muzzle flash: clear of the sight, fades inside 80 ms, smaller with reduced flashes :: '+out.join(' | '));}
+   // Hit marker (D2): a hit shows the marker, a kill shows the gold one, and both are gone 150 ms later.
+   {await fresh(2);const b=park('big',0,0,-40);dbg.tick(.04,2,true);aimAt(A.targets[b]);dbg.tick(.04,2,true);shoot();let n=0,hit=false;
+    while(!hit&&n++<40){dbg.tick(.02,1,true);hit=dbg.feedbackNow.hitmark;}const kill0=dbg.feedbackNow.killmark;dbg.tick(.05,3,true);const gone=!dbg.feedbackNow.hitmark;
+    dbg.variants.arena();const s=park('beta',0,0,-40);dbg.tick(.04,2,true);aimAt(A.targets[s]);dbg.tick(.04,30,true);shoot();n=0;let kill=false;
+    while(!kill&&n++<40){dbg.tick(.02,1,true);kill=dbg.feedbackNow.killmark;}dbg.tick(.05,3,true);const gone2=!dbg.feedbackNow.hitmark&&!dbg.feedbackNow.killmark;
+    const box=E('reticle').getBoundingClientRect(),marks=E('reticle').querySelectorAll('.hm').length;
+    log(hit&&!kill0&&gone&&kill&&gone2&&marks===2&&Math.round(box.width)===48&&Math.round(box.height)===48,'hit marker: a hit blinks the marker, a kill blinks the gold one, both gone within 150 ms; the sight is still 48 px ('+Math.round(box.width)+'x'+Math.round(box.height)+')');}
+   // Shield (D3): a lost bar breaks its own HUD cell and arc segment and pulses the edge red; a held hit only blinks the bars blue.
+   {await fresh();dbg.setShield(3);dbg.tick(.04,2,true);dbg.damage();const a=dbg.feedbackNow,cell=E('shield').children[A.state.shield],seg=E('shield-arc').children[A.state.shield];
+    const broke=a.edge&&!a.edgeHeld&&a.broke===2&&cell.classList.contains('broke')&&cell.classList.contains('empty')&&seg.classList.contains('broke')&&A.state.shield===2;
+    dbg.tick(.04,16,true);const done=!dbg.feedbackNow.edge;
+    await fresh();dbg.setShield(4);let grace=0;dbg.hook('onGrace',()=>grace++);dbg.spawn('beta',0,0,-2);dbg.spawn('beta',.2,0,-2.4);let h=null,n=0;
+    while(!h&&n++<40){dbg.tick(.02,1,true);const s=dbg.feedbackNow;if(s.edge&&s.edgeHeld)h=s;}
+    log(broke&&done&&!!h&&grace>=1&&h.held>0&&A.state.shield===3,'shield: a lost bar breaks its cell and arc segment with a red edge pulse that ends in 0.5 s; a held hit blinks the remaining bars with a blue edge instead ('+(h?h.held:0)+' bars blinked, shield '+A.state.shield+')');
+    dbg.setSettings({flash:'reduced'});await fresh();dbg.setShield(3);dbg.damage();const calm=dbg.feedbackNow.calm;dbg.setSettings({flash:'normal'});dbg.damage();const loud=reducedRun||!dbg.feedbackNow.calm;
+    log(calm&&loud,'shield: with reduced flashes the break and the edge pulse are shown as plain state changes (calm '+calm+'), and animate again when the setting is back to normal');}
+   // Weapon upgrade (D4): the banner names the new gun, stays out of the middle 240x240 px, and is gone inside 1.6 s.
+   {await fresh(1);dbg.tick(.04,2,true);dbg.rankUp();dbg.tick(.04,2,true);const s=dbg.feedbackNow,a=rect(),b=s.bannerBox,cx=a.width/2,cy=a.height/2;
+    const clear=!!b&&(b.right<=cx-120||b.left>=cx+120||b.bottom<=cy-120||b.top>=cy+120)&&b.left>=0&&b.top>=0&&b.right<=a.width+.5&&b.bottom<=a.height+.5;
+    dbg.tick(.04,38,true);const gone=!dbg.feedbackNow.banner&&!dbg.feedbackNow.line&&E('rank-banner').hidden;
+    log(s.banner&&s.bannerText==='Dual Machine Guns'&&s.line&&clear&&gone,'upgrade: the banner names the new gun ("'+s.bannerText+'"), sits outside the middle 240 px square ('+(b?[b.left,b.top,b.right,b.bottom].map(Math.round).join(','):'none')+') and is gone inside 1.6 s');}
+   // Phone (D7): at 320x568 and 390x844, right- and left-handed, the banner is one compact line that touches no control, HUD block,
+   // shield cell or tip card and stays out of the middle 160x160 px.
+   {dbg.setTouchUi(true);const bad=[];
+    for(const [w0,h0] of [[320,568],[390,844]]){f.style.width=w0+'px';f.style.height=h0+'px';await sleep(150);
+     for(const hand of ['right','left']){dbg.setSettings({hand});await fresh(1);dbg.tick(.04,2,true);dbg.rankUp();dbg.tick(.04,2,true);
+      const r=E('rank-banner').getBoundingClientRect(),tag=w0+'x'+h0+' '+hand,hit=q=>q.width>0&&q.height>0&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom;
+      if(E('rank-banner').hidden||r.width<1){bad.push(tag+' no banner');continue;}
+      if(r.left<0||r.top<0||r.right>w0+.5||r.bottom>h0+.5)bad.push(tag+' off screen');if(r.height>34)bad.push(tag+' not one line ('+Math.round(r.height)+' px)');
+      for(const id of ['touch-fire','pulse','gun','pause','stick','combo','tip'])if(hit(E(id).getBoundingClientRect()))bad.push(tag+' over #'+id);
+      for(const sel of ['.score-block','.wave-block'])if(hit(D.querySelector(sel).getBoundingClientRect()))bad.push(tag+' over '+sel);
+      for(const c of E('shield').children)if(hit(c.getBoundingClientRect())){bad.push(tag+' over a shield cell');break;}
+      const ar=rect(),mx=ar.left+ar.width/2,my=ar.top+ar.height/2; // the middle of the play area, where the sight rests
+      if(hit({left:mx-80,right:mx+80,top:my-80,bottom:my+80,width:160,height:160}))bad.push(tag+' inside the middle 160 px');
+      if(E('tip').hidden)bad.push(tag+' tip card not shown');}}
+    dbg.setSettings(DEFAULTS);dbg.setTouchUi(false);f.style.width='1280px';f.style.height='680px';await sleep(200);W.dispatchEvent(new W.Event('resize'));dbg.tick(.04,1);
+    log(bad.length===0,'phone: at 320x568 and 390x844, right- and left-handed, the upgrade banner is one line clear of every control, HUD block, shield cell, the tip card and the middle 160 px'+(bad.length?' :: '+bad.join(', '):''));}
+   // Performance guards (G5): the debug frame counter counts every pass (so FX high draws more than FX off), and switching through all
+   // ten stages leaves no GPU geometry or texture behind.
+   {await fresh(2);for(const [t,x,y,z] of [['beta',-6,2,-30],['hairy',4,3,-45],['stinky',-3,-3,-60],['big',8,-2,-70]])park(t,x,y,z);
+    dbg.measure(true);const calls={},mem={};
+    for(const tier of ['off','high']){dbg.setQuality(tier);dbg.setStage(0);dbg.tick(.04,3,true);calls[tier]=dbg.frameInfo.calls;
+     const pass=()=>{for(let s=0;s<10;s++){dbg.setStage(s);dbg.tick(.04,2,true);}const i=dbg.frameInfo;return i.geometries+'/'+i.textures;};
+     pass();mem[tier]=[pass(),pass()];}
+    dbg.setStage(0);dbg.measure(false);dbg.setQuality('off');
+    log(calls.high>=20&&calls.high>=calls.off+6,'perf: whole-frame draw calls are counted on every pass (FX off '+calls.off+', FX high '+calls.high+')');
+    log(mem.off[0]===mem.off[1]&&mem.high[0]===mem.high[1],'perf: cycling all ten stages leaves GPU geometries/textures unchanged (FX off '+mem.off.join(' -> ')+', FX high '+mem.high.join(' -> ')+')');}
+   dbg.setSettings(DEFAULTS);await toOver();
+  };
   // ---- Visual pass, contrast (A6): the background must never swallow a blue ball or a red shot. FROZEN since the baseline commit: the
   // scene, regions, frame count, reference colours and floors below must not change while the visuals do.
   // The field is cleared and the tunnel pinned (debug.clearField), quality is pinned at pixel ratio 1 (debug.measure), and for FX off and
@@ -975,6 +1076,7 @@
      log(clean&&got.length===80&&CONTRAST_MIN.length===80&&bad.length===0,'contrast: the background stays clear of ball blue and shot red in both regions, on all ten stages, FX off and high (pixel ratio '+info.pixelRatio+', level '+level+')'+(bad.length?' :: '+bad.slice(0,8).join(' | '):'')+' :: '+text);}
    }
   }
+  await visualPass();
   if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}

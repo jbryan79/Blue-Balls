@@ -19,5 +19,5 @@
  d.clearField(false);d.measure(false);d.setStage(0);
  const rows=got.map((v,i)=>({name:names[i],got:+v.toFixed(1),floor:+MIN[i].toFixed(1),margin:+(v-MIN[i]).toFixed(1),mean:means[i]||means[i-1]}));
  const bad=rows.filter(r=>r.margin<0),tight=[...rows].sort((a,b)=>a.margin-b.margin).slice(0,6);
- return {count:got.length,failing:bad.length,bad,tight,stage0:rows.filter(r=>r.name.includes('stage0/'))};
+ return {count:got.length,failing:bad.length,bad,tight,values:got.map(v=>Math.round(v)).join(' '),stage0:rows.filter(r=>r.name.includes('stage0/'))};
 })()

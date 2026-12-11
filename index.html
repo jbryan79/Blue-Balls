@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23258cff'/%3E%3C/svg%3E">
 <style>
 :root {
- --bg:#0f0f1a; --panel:#1a1a2e; --surface:#24243b; --border:#363650;
+ --bg:#060b1a; --panel:#0d1730; --surface:#14234a; --border:#27407c;
  --ink:#f0f0f5; --muted:#b2b2c7; --accent:#90b9ed; --cyan:#65dfef;
  --gold:#f1ce63; --danger:#ff8d9e; --good:#9fe0a8; --white:#ffffff; --tunnel:#253b59;
  --skin:#e9b28c; --skin-shade:#b9785a; --nail:#f6dccb; --sleeve:#1b2440; --lapel:#27335c; --hair:#f6ae2d; --tan:#f0a264; --tie:#d3222f;
@@ -261,6 +261,63 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
 #threat .tb{left:0;right:0;bottom:0;height:26%;opacity:calc(var(--threat-bottom)*.55);background:linear-gradient(to top,var(--tc),transparent)}
 @media(max-width:768px){.score-block{transform:perspective(900px) rotateY(3deg)}.wave-block{transform:perspective(900px) rotateY(-3deg)}.bottom-hud{--tilt:2deg}}
 @media(prefers-reduced-motion:reduce){.hud.hud-hit,.bottom-hud.hud-hit{animation:none}#combo.combo-pulse{animation-name:combo-tint}.crack{transition:none}.crack.on path{animation:none}}
+/* Visual pass: one shared look for the score display, buttons, cards, the boss bar, the menus, the Store and the Vault. The page colours
+   above (--bg, --panel, --surface, --border) moved to the cover's navy family; the rules here add a thin cobalt edge, a faint top-to-bottom
+   gradient and a small soft glow, and set short labels in small tracked capitals. System fonts only. No size, place or tap target changes.
+   In plain words: every box and button now has the same thin blue outline and gentle glow as the menu, and the little labels are in
+   small capital letters, so the whole game looks like one piece. Nothing moved and no button got smaller. */
+:root{--hud-line:color-mix(in srgb,var(--cobalt) 55%,var(--electric));--hud-edge:color-mix(in srgb,var(--hud-line) 62%,transparent);
+ --hud-fill:linear-gradient(180deg,color-mix(in srgb,var(--navy) 62%,transparent),color-mix(in srgb,var(--void) 50%,transparent));
+ --card-fill:linear-gradient(180deg,color-mix(in srgb,var(--navy) 94%,transparent),color-mix(in srgb,var(--void) 92%,transparent));
+ --hud-glow:0 0 12px color-mix(in srgb,var(--cobalt) 30%,transparent),inset 0 1px 0 color-mix(in srgb,var(--ice) 10%,transparent);
+ --hud-mono:ui-monospace,'Cascadia Mono','Segoe UI Mono',Menlo,Consolas,monospace}
+button{background:linear-gradient(180deg,var(--surface),var(--panel));border-color:var(--hud-edge);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ice) 8%,transparent)}
+button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px color-mix(in srgb,var(--cobalt) 38%,transparent)}
+.primary{background:linear-gradient(180deg,var(--electric),color-mix(in srgb,var(--electric) 70%,var(--cobalt)));border-color:var(--ice);box-shadow:0 0 16px color-mix(in srgb,var(--cobalt) 55%,transparent)}
+.score-block::before,.wave-block::before,.bottom-hud::before{border-color:var(--hud-edge);box-shadow:var(--hud-glow);background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ice) 5%,transparent) 0 1px,transparent 1px 3px),var(--hud-fill)}
+.score-block>span,.shield-wrap small,#combat-stats{text-transform:uppercase;font-size:11px;letter-spacing:.09em}.wave-block b{letter-spacing:.03em}
+#score{text-shadow:0 0 10px color-mix(in srgb,var(--cobalt) 55%,transparent)}.shield-cell:not(.empty){box-shadow:0 0 6px color-mix(in srgb,var(--cyan) 50%,transparent)}
+.p-card{background:var(--card-fill);box-shadow:var(--hud-glow)}.p-card:not(.p-train){border-color:var(--hud-edge)}
+.q-bar i{border-color:var(--hud-edge);box-shadow:var(--hud-glow)}#target-readout,#perf{border-color:var(--hud-edge)}
+.m-settings,.j-item,.j-stats div{border-color:var(--hud-edge);background:var(--card-fill);box-shadow:var(--hud-glow)}
+.overlay:not(.j-overlay):not(.victory){background:radial-gradient(ellipse at center,color-mix(in srgb,var(--void) 90%,transparent) 0 34%,color-mix(in srgb,var(--void) 64%,transparent) 100%)}
+.intro h2{text-shadow:0 0 28px color-mix(in srgb,var(--cobalt) 50%,transparent)}
+/* Hit marker: four short diagonal ticks inside the sight's own box, white for a hit and thicker gold for a kill, shown for a blink.
+   Score pops use the HUD's number type; a kill chain's pop is bigger and white.
+   In plain words: when a shot lands, four tiny marks blink around the crosshair, and they turn gold when the ball pops. */
+#reticle .hm{fill:none;stroke-linecap:round;opacity:0}#reticle .hm.k{stroke:#000;stroke-opacity:.85;stroke-width:4.2}#reticle .hm.f{stroke:var(--white);stroke-width:1.8}
+#reticle.hitmark .hm{opacity:1}#reticle.hitmark.killmark .hm.f{stroke:var(--gold);stroke-width:2.6}#reticle.hitmark.killmark .hm.k{stroke-width:5}
+.score-popup{font:800 clamp(14px,2vw,22px)/1 var(--hud-mono);font-variant-numeric:tabular-nums;text-shadow:0 2px 4px var(--bg),0 0 6px color-mix(in srgb,var(--gold) 55%,transparent)}
+.score-popup.big{font-size:clamp(18px,2.5vw,28px);color:var(--white);text-shadow:0 2px 4px var(--bg),0 0 6px var(--gold)}
+/* Shield damage: the bar that was lost flares white, turns red and drops away, the screen edge pulses red once, and an empty bar stays
+   cracked in two. "Shield held" (no bar lost) only blinks the bars that are left, in blue. With reduced flashes or reduced motion
+   (.calm, set by the code at the moment it happens) nothing animates: the edge shows faintly for a moment and the bar simply goes empty.
+   In plain words: when you lose a shield bar you see that exact bar break, and the edge of the screen flashes red. If the shield only
+   blocked a hit, the bars blink blue instead, so you can tell the two apart at a glance. */
+.shield-cell.empty{background:linear-gradient(115deg,var(--border) 0 42%,transparent 42% 58%,var(--border) 58%)}
+.shield-cell.broke{animation:cell-break .5s ease-out}
+@keyframes cell-break{0%{background:var(--white);transform:scale(1.5,2.4);box-shadow:0 0 10px var(--danger)}35%{background:var(--danger);transform:scale(1.15) rotate(-12deg)}100%{transform:none;box-shadow:none}}
+.shield-arc i.broke{animation:arc-break .55s ease-out}
+@keyframes arc-break{0%{background:var(--white);opacity:1;transform:skewX(-20deg) scale(1.2,2.6);box-shadow:0 0 14px var(--danger)}40%{background:var(--danger);opacity:1;transform:skewX(-20deg) translateY(6px) rotate(7deg)}80%{background:var(--danger);opacity:.3;transform:skewX(-20deg) translateY(14px) rotate(12deg)}100%{background:transparent;opacity:.25;transform:skewX(-20deg)}}
+.shield-cell.held,.shield-arc i.held{animation:cell-held .35s ease-out}@keyframes cell-held{40%{background:var(--white);box-shadow:0 0 10px var(--electric)}}
+#hurt-edge{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 18px color-mix(in srgb,var(--danger) 72%,transparent)}
+#hurt-edge.held{box-shadow:inset 0 0 50px 6px color-mix(in srgb,var(--electric) 45%,transparent)}
+#hurt-edge.on{animation:hurt-edge .5s ease-out}@keyframes hurt-edge{0%{opacity:.95}100%{opacity:0}}
+.calm #hurt-edge.on{animation:none;opacity:.3}.calm .shield-cell.broke,.calm .shield-arc i.broke,.calm .shield-cell.held,.calm .shield-arc i.held{animation:none}
+/* Weapon upgrade: a small banner with the new gun's name slides in under the toolbar and is gone in a second and a half, and the weapon
+   line lights up. On a phone it is one short line beside the middle, on the side away from the RPG button. It never covers the middle
+   of the view. With reduced flashes or motion it appears and disappears without moving or glowing.
+   In plain words: when your gun gets better, a small sign says which gun you now have, off to the side where it is not in your way. */
+#rank-banner{position:absolute;right:24px;top:152px;z-index:4;pointer-events:none;padding:9px 14px 10px;border:1px solid var(--hud-edge);border-left:3px solid var(--electric);border-radius:6px;background:var(--card-fill);box-shadow:var(--hud-glow);max-width:min(320px,calc(100% - 48px))}
+#rank-banner small{display:block;font:600 10px/1 var(--hud-mono);letter-spacing:.16em;color:var(--electric);text-transform:uppercase;margin-bottom:5px;white-space:nowrap}
+#rank-banner b{display:block;font-size:17px;font-weight:600;letter-spacing:.03em;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rank-banner.show{animation:rank-in 1.5s ease-out both}@keyframes rank-in{0%{opacity:0;transform:translateY(-6px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#weapon-rank.rank-new{animation:rank-line 1.5s ease-out}@keyframes rank-line{0%,60%{color:var(--white);text-shadow:0 0 8px var(--electric)}100%{text-shadow:none}}
+.calm #rank-banner.show{animation:none}.calm #weapon-rank.rank-new{animation:none;color:var(--white)}
+.touch-ui #rank-banner{left:calc(14px + var(--n-l));right:auto;top:calc(50% + 84px);padding:5px 9px;max-width:calc(100% - 114px);display:flex;gap:7px;align-items:baseline;border-left-width:2px}
+.touch-ui #rank-banner small{margin:0;font-size:9px;letter-spacing:.1em}.touch-ui #rank-banner b{font-size:13px;min-width:0}
+.touch-ui.hand-left #rank-banner{left:auto;right:calc(14px + var(--n-r))}.touch-ui #rank-banner.show{animation-name:rank-fade}@keyframes rank-fade{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.shield-cell.broke,.shield-arc i.broke,.shield-cell.held,.shield-arc i.held,#rank-banner.show,#weapon-rank.rank-new{animation:none}#hurt-edge.on{animation:none;opacity:.3}}
 /* ==== END CSS F ==== */
 
 
@@ -366,10 +423,13 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
   <!-- ==== END HTML L ==== -->
 
 
-  <div id="labels" aria-hidden="true"></div><div id="rpg-flash" aria-hidden="true"></div><div id="rings" aria-hidden="true"></div><div id="target-readout" aria-hidden="true" hidden></div><div id="reticle" hidden aria-hidden="true"><svg viewBox="-24 -24 48 48"><circle class="rk" r="14"/><circle class="rf" r="14"/><g class="tick"><path class="rk" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/><path class="rf" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/></g><circle class="dot" r="2.4"/></svg></div><svg id="shooter-back" hidden aria-hidden="true" viewBox="0 0 260 120"><path fill="var(--sleeve)" d="M0 120 8 92Q14 70 70 62l34-8h52l34 8q56 8 62 30l8 28Z"/><path fill="none" stroke="var(--lapel)" stroke-width="3" d="M130 66v54"/><path fill="var(--tan)" d="M112 34h36v24h-36Z"/><path fill="var(--white)" d="M102 52q28 12 56 0v9q-28 12-56 0Z"/><ellipse fill="var(--tan)" cx="99" cy="30" rx="6" ry="9"/><ellipse fill="var(--tan)" cx="161" cy="30" rx="6" ry="9"/><path fill="var(--hair)" d="M98 34Q90 2 130 0q40 2 32 34 3 13-10 16-22 5-44 0-13-3-10-16Z"/><path fill="none" stroke="#fbd05a" stroke-width="4" stroke-linecap="round" d="M106 15q24-13 50 1M103 30q27-13 55 1"/></svg>
+  <div id="labels" aria-hidden="true"></div><div id="rpg-flash" aria-hidden="true"></div><div id="rings" aria-hidden="true"></div><div id="target-readout" aria-hidden="true" hidden></div><div id="reticle" hidden aria-hidden="true"><svg viewBox="-24 -24 48 48"><circle class="rk" r="14"/><circle class="rf" r="14"/><g class="tick"><path class="rk" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/><path class="rf" d="M0-23v8M0 15v8M-23 0h8M15 0h8"/></g><path class="hm k" d="M11.7 11.7l3.9 3.9M-11.7 11.7l-3.9 3.9M11.7-11.7l3.9-3.9M-11.7-11.7l-3.9-3.9"/><path class="hm f" d="M11.7 11.7l3.9 3.9M-11.7 11.7l-3.9 3.9M11.7-11.7l3.9-3.9M-11.7-11.7l-3.9-3.9"/><circle class="dot" r="2.4"/></svg></div><svg id="shooter-back" hidden aria-hidden="true" viewBox="0 0 260 120"><path fill="var(--sleeve)" d="M0 120 8 92Q14 70 70 62l34-8h52l34 8q56 8 62 30l8 28Z"/><path fill="none" stroke="var(--lapel)" stroke-width="3" d="M130 66v54"/><path fill="var(--tan)" d="M112 34h36v24h-36Z"/><path fill="var(--white)" d="M102 52q28 12 56 0v9q-28 12-56 0Z"/><ellipse fill="var(--tan)" cx="99" cy="30" rx="6" ry="9"/><ellipse fill="var(--tan)" cx="161" cy="30" rx="6" ry="9"/><path fill="var(--hair)" d="M98 34Q90 2 130 0q40 2 32 34 3 13-10 16-22 5-44 0-13-3-10-16Z"/><path fill="none" stroke="#fbd05a" stroke-width="4" stroke-linecap="round" d="M106 15q24-13 50 1M103 30q27-13 55 1"/></svg>
   <div class="hud"><div class="score-block"><strong id="score">0</strong><span>Score · best <b id="best">0</b></span><div class="shield-wrap"><small>Shield</small><div id="shield" aria-label="5 of 5 shield"></div></div></div><div class="wave-block"><b id="wave">Level 1</b><span id="remaining">Ready for launch</span><span id="weapon-rank">Weapon 0 · Standard</span></div></div>
   <div class="toolbar"><button id="gun" disabled title="Switch gun (Q)">Guns</button><button id="pulse" disabled title="Fire an RPG (E)">RPG · 2</button><button id="sound" aria-pressed="false">Sound off</button><button id="pause" disabled>Pause</button></div>
   <div id="notice" role="status" hidden></div>
+  <!-- In plain words: two feedback pieces. The first is a red glow around the edge of the screen that pulses when you lose a shield bar.
+       The second is the small sign that names your new gun when it upgrades. Neither one takes clicks or taps. -->
+  <div id="hurt-edge" aria-hidden="true"></div><div id="rank-banner" role="status" hidden><small>Weapon upgrade</small><b id="rank-name"></b></div>
   <div class="bottom-hud"><div><span class="combo" id="combo">×1</span><small id="combat-stats">0 BETA balls destroyed</small></div><p>Aim + hold to fire · WASD to dodge · Q switch gun<br>E RPG · P pause · Arrow keys aim</p><button id="touch-fire" disabled aria-label="Fire weapon">Fire</button></div>
   <!-- ==== HTML N ==== -->
   <!-- In plain words: the round dodge pad for a phone. Slide a thumb on it to step out of a ball's way. It only shows on touch screens. -->
@@ -536,7 +596,7 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
  const WARP_TIME=3.4,SHARDS=720,FIREBALLS=12,INNER_STARS=800,TUBE_RADIUS=30;
  const freshPerks=()=>({rate:0,damage:0,bore:0,shield:0,pulse:0,pierce:0,combo:0});
  const state={mode:'ready',wave:1,won:false,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks(),visor:0,pixelRatio:1,gun:'mg',god:false,training:false}; // god: this run started with god mode on (its score is not ranked). training: the playable training is running (REGION P).
- const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[],onRunEnd:[],onLevelClear:[],onInputClear:[],onRankUp:[],onBeat:[],onBoss:[]};
+ const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[],onRunEnd:[],onLevelClear:[],onInputClear:[],onRankUp:[],onBeat:[],onBoss:[],onGrace:[]}; // onGrace(e): a contact the shield held for free (HIT_GRACE); feedback only
  // A hook that throws is reported once and skipped, so one feature's bug cannot stop the frame loop.
  const on=(n,f)=>{hooks[n].push(f);return f;},emit=(n,a,b,c)=>{const l=hooks[n];for(let i=0;i<l.length;i++){try{l[i](a,b,c);}catch(err){if(!l[i].failed){l[i].failed=true;console.error('hook '+n+' failed:',err);}}}};
  let timeScale=1,timeScaleHold=0; // hit-stop: frame() multiplies dt by timeScale; hold is seconds remaining
@@ -582,7 +642,7 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
  let previewUntil=-1; // state.elapsed until which the equipped Store red ball fires below max rank (the special-ammo preview)
  let graceUntil=-10; // state.elapsed until which further contacts cost no shield (HIT_GRACE)
  let rpgFlash=0,lastRpgFlash='',fxHeat=0,muzzleHeat=0,lastGain=1; // lastGain: the strength the newest blast was drawn at (for tests). fxHeat: recent blast energy (see explode); muzzleHeat: recent shots, shrinks the muzzle flash under sustained fire
- let shardMesh,fireballs=[],shockwaves=[],flashLight,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
+ let shardMesh,fireballs=[],shockwaves=[],flashLight,muzzleLight,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
  let enemies=[],bolts=[],pulses=[],rockets=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,intermission=0,warp=0,warpSounded=false;
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
  // Touch input state. stick: the dodge pad, -1...1 on each axis (x right, y up), added to WASD. aimPointer / firePointer: the pointer ids of
@@ -1163,7 +1223,7 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
   // God mode (the seven-tap title switch, REGION J) never loses a bar: the hit still flashes and shakes, but the shield stays full.
   const p=e.mesh.position;if(!keep)e.resolved=true;
   // Grace: a contact inside HIT_GRACE seconds of the last real hit costs nothing and only thuds (no flash, shake or freeze).
-  if(state.elapsed<graceUntil){burst(p,token('cyan'),10);sound('hit',0,panOf(p));notify('Shield held',.5);if(!keep)removeEnemy(e);return false;}
+  if(state.elapsed<graceUntil){burst(p,token('cyan'),10);sound('hit',0,panOf(p));notify('Shield held',.5);emit('onGrace',e);if(!keep)removeEnemy(e);return false;}
   graceUntil=state.elapsed+HIT_GRACE;
   if(!record.god&&!state.training)state.shield--;state.combo=1;lastKill=-10;damageFlash=.2;burst(p,token('danger'),22);if(!reduced.matches)shake=Math.min(1.15,shake+.6*fxLevel());sound('damage',0,panOf(p));emit('onDamage',e);notify(record.god?'God mode · no damage':state.training?'That one hit you · try again':'Shield hit',.6);
   if(!keep)removeEnemy(e);if(state.shield<=0){gameover();return true;}return false;
@@ -1216,7 +1276,14 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
    h.group.position.set(h.side*handX+h.swayX,handY+h.recoil*.03,-1.6+h.recoil*.09);
    h.group.rotation.set(.16+h.aimY*.26+h.recoil*.55,h.side*.07-h.aimX*.32,h.side*-.08);
    // The first shots flash full size; under sustained fire the flash shrinks (muzzleHeat) so two guns never hold a bright patch on screen.
-   h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.setScalar((.15+h.flash*.5)*(h.mode==='mg'?2:1)*(calmFlash()?.5:1)*fxLevel()/(1+muzzleHeat*.9));}
+   // Visual pass: the flash is a streak pinned to the muzzle by its inner edge (see buildHand), a little different in size each shot
+   // (h.shape). After a shot a thin wisp of smoke rises from the muzzle on FX high, unless flashes or motion are reduced.
+   const fs=(.15+h.flash*.5)*(h.mode==='mg'?2:1)*(calmFlash()?.5:1)*fxLevel()/(1+muzzleHeat*.9)*h.shape;
+   h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.set(fs,fs*.62,1);
+   h.smoke*=Math.exp(-dt*3.4);const wisp=motion&&!calmFlash()&&(fx.tier==='high'||fx.tier==='ultra')&&h.smoke>.04&&h.flash<.4;
+   h.smokeSprite.visible=wisp;if(wisp){const age=1-h.smoke,s=(.1+age*.26)*(h.mode==='mg'?1.7:1);h.smokeSprite.scale.set(s,s*1.5,1);h.smokeSprite.position.y=age*.1;h.smokeSprite.material.opacity=h.smoke*.2*fxLevel()/(1+muzzleHeat*.5);}}
+  // The guns light themselves for an instant with each shot (a brief light near the muzzles), softer with reduced flashes and under sustained fire.
+  muzzleLight.intensity=Math.max(hands[0].flash,hands[1].flash)*(gear==='mg'?5:3)*(calmFlash()?.35:1)*fxLevel()/(1+muzzleHeat*.6);
   hitFlash=Math.max(0,hitFlash-dt);$('reticle').classList.toggle('hit',hitFlash>0);
   // The RPG white-out: full in a frame and gone in about .3 s, so the cleared field is readable straight after; a softer peak under
   // reduced motion or the Reduced flashes setting.
@@ -1281,29 +1348,50 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  // back to the centre mid-fight. In a tall (portrait) view the hands sit lower, so the guns leave more of the lower middle clear.
  function resize(){if(!renderer)return;const fx0=width>1?aim.x/width:.5,fy0=height>1?aim.y/height:.5,b=locateArena();width=Math.max(1,b.width);height=Math.max(1,b.height);camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);handX=Math.min(.78,1.6*Math.tan(baseFov*Math.PI/360)*camera.aspect*.62);handY=camera.aspect<.8?-.84:-.72;setAim(fx0*width,fy0*height);emit('onResize',width,height);}
  // A finger gun: index finger forward, thumb cocked up, the other three fingers curled into the palm.
- function buildHand(side,skin,nail,sleeve,cuff,flashMaterial){
+ // Visual pass: the skin, nail, cloth and cuff are physical materials that pick up the studio reflections; the knuckles get a ridge, the
+ // thumb a nail, the shirt cuff is a band with a small metal cufflink on the outside of the wrist. The muzzle flash and the smoke wisp
+ // are sprites pinned by one corner or edge to the muzzle, on the side away from the middle of the screen (see the flash code in
+ // effects()), so neither can grow over the sight.
+ // In plain words: your hands now look like lit, solid hands in a suit: shiny nails, soft cloth, a white cuff with a cufflink. The
+ // flash from a shot bursts out sideways, away from the middle of the screen, so it never hides what you are aiming at.
+ function buildHand(side,mats,flashMaterial,smokeMaterial){
   // Hand materials are flagged transparent and drawn at renderOrder 20, after the visor paint quad (10), so the hands always read in front of the paint.
+  const {skin,nail,sleeve,cuff,link}=mats;
   const group=new THREE.Group(),add=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);m.renderOrder=20;group.add(m);return m;};
   const ball=new THREE.SphereGeometry(1,24,18),finger=new THREE.CapsuleGeometry(.052,.3,6,14),thumb=new THREE.CapsuleGeometry(.05,.13,6,12);
   add(ball,skin,0,0,0,0,0,0,.135,.18,.23);
   for(let i=0;i<3;i++)add(ball,skin,-side*.035,.02-i*.068,-.19+i*.012,0,0,0,.062,.052,.075);
-  const fingerParts=[add(finger,skin,-side*.01,.09,-.38,-Math.PI/2),add(ball,nail,-side*.01,.13,-.54,0,0,0,.036,.014,.05),add(thumb,skin,-side*.055,.19,-.07,.3,0,side*.18)];
+  add(new THREE.CapsuleGeometry(.03,.15,4,10),skin,-side*.012,.118,-.13,0,0,side*.1,1.05,1,1.5); // the knuckle ridge above the curled fingers
+  const fingerParts=[add(finger,skin,-side*.01,.09,-.38,-Math.PI/2),add(ball,nail,-side*.01,.13,-.54,0,0,0,.036,.014,.05),add(thumb,skin,-side*.055,.19,-.07,.3,0,side*.18),
+   add(ball,nail,-side*.069,.25,-.012,.3,0,side*.18,.024,.03,.008)]; // the thumbnail, on the side of the thumb that faces the player
   add(new THREE.CapsuleGeometry(.1,.2,6,14),skin,0,-.02,.24,Math.PI/2);
   add(new THREE.CylinderGeometry(.15,.18,.7,20),sleeve,0,-.03,.62,Math.PI/2);
-  add(new THREE.TorusGeometry(.152,.022,8,28),cuff,0,-.03,.29);
+  add(new THREE.CylinderGeometry(.156,.162,.085,28,1,true),cuff,0,-.03,.3,Math.PI/2);
+  add(new THREE.CylinderGeometry(.021,.021,.014,14),link,side*.163,-.03,.3,0,0,Math.PI/2);
   const muzzle=new THREE.Object3D();muzzle.position.set(-side*.01,.09,-.6);group.add(muzzle);
-  const flashSprite=new THREE.Sprite(flashMaterial);flashSprite.visible=false;flashSprite.renderOrder=21;muzzle.add(flashSprite);
-  camera.add(group);return {side,group,muzzle,flashSprite,recoil:0,flash:0,swayX:0,aimX:0,aimY:0,fingerParts,gear:buildGear(group),mode:'finger'};
+  const flashSprite=new THREE.Sprite(flashMaterial);flashSprite.visible=false;flashSprite.renderOrder=21;flashSprite.center.set(side>0?-.08:1.08,.5);muzzle.add(flashSprite);
+  const smokeSprite=new THREE.Sprite(smokeMaterial);smokeSprite.visible=false;smokeSprite.renderOrder=21;smokeSprite.center.set(side>0?-.1:1.1,.15);muzzle.add(smokeSprite);
+  camera.add(group);return {side,group,muzzle,flashSprite,smokeSprite,smoke:0,shape:1,recoil:0,flash:0,swayX:0,aimX:0,aimY:0,fingerParts,gear:buildGear(group),mode:'finger'};
  }
  // Hand gear: finger guns at rank 0, a machine gun in each fist from rank 1, a white laser rifle while the laser is selected.
  // Gear materials are transparent and drawn at renderOrder 20 like the hands, so they stay in front of the visor paint.
  let gearMats=null,handMats=[]; // handMats: the shared skin, nail, sleeve and cuff materials, so REGION M can fade guns and hands together
  const MUZZLE={finger:[-.01,.09,-.6],mg:[0,.16,-1.72],laser:[0,.13,-.84]};
  function buildGear(group){
-  if(!gearMats)gearMats={steel:new THREE.MeshStandardMaterial({color:'#5d6168',metalness:.9,roughness:.3,transparent:true}),olive:new THREE.MeshStandardMaterial({color:'#4b5233',metalness:.1,roughness:.85,transparent:true}),metal:new THREE.MeshStandardMaterial({color:'#2b303c',metalness:.75,roughness:.32,transparent:true}),dark:new THREE.MeshStandardMaterial({color:'#15181f',metalness:.6,roughness:.5,transparent:true}),
-   red:new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.5,transparent:true}),white:new THREE.MeshStandardMaterial({color:'#e9eef6',metalness:.3,roughness:.25,transparent:true}),
-   glow:new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true})};
-  const M=gearMats,box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(r,l)=>new THREE.CylinderGeometry(r,r,l,14);
+  // Visual pass: blued steel, dark polymer and painted metal, all reflecting the studio (the ring lights baked into it) and catching the
+  // stage's rim light on their edges. Boxes have chamfered edges so those edges show as thin highlights. `glow` and `halo` light
+  // themselves; `halo` is the soft glow around the laser's emitter. Every material here is faded with the hands by REGION M.
+  // In plain words: the guns are now dark blue-black metal with shiny edges, and the laser rifle's bright parts have a soft glow.
+  const env=ballLook.env;
+  if(!gearMats)gearMats={steel:new THREE.MeshStandardMaterial({color:'#46536b',metalness:.92,roughness:.24,envMap:env,envMapIntensity:1.3,transparent:true}),olive:new THREE.MeshStandardMaterial({color:'#414b30',metalness:.25,roughness:.7,envMap:env,envMapIntensity:.55,transparent:true}),
+   metal:new THREE.MeshStandardMaterial({color:'#1f2738',metalness:.88,roughness:.32,envMap:env,envMapIntensity:1.15,transparent:true}),dark:new THREE.MeshStandardMaterial({color:'#11141b',metalness:.2,roughness:.55,envMap:env,envMapIntensity:.7,transparent:true}),
+   red:new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.5,envMap:env,envMapIntensity:.5,transparent:true}),white:new THREE.MeshStandardMaterial({color:'#e9eef6',metalness:.4,roughness:.2,envMap:env,envMapIntensity:1.2,transparent:true}),
+   glow:new THREE.MeshBasicMaterial({color:token('electric'),transparent:true}),
+   halo:new THREE.SpriteMaterial({map:glowTexture,color:new THREE.Color(token('electric')).multiplyScalar(.55),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})};
+  // A box with its long edges chamfered (an extruded rounded rectangle with a small bevel), centred like BoxGeometry.
+  const box=(w,h,d)=>{const b=Math.min(w,h,d)*.16,s=new THREE.Shape(),x=w/2-b,y=h/2-b;s.moveTo(-x,-y);s.lineTo(x,-y);s.lineTo(x,y);s.lineTo(-x,y);s.closePath();
+   const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:1});g.translate(0,0,-(d-2*b)/2);return g;};
+  const M=gearMats,cyl=(r,l)=>new THREE.CylinderGeometry(r,r,l,14);
   const part=(g,geo,mat,x,y,z,rx=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=rx;m.renderOrder=20;g.add(m);return m;};
   const mg=new THREE.Group(),laser=new THREE.Group();
   // A belt-fed light machine gun in each fist, about 1.8 units long: stock running back past the wrist, receiver and feed cover, carry
@@ -1315,20 +1403,25 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   part(mg,box(.05,.06,.05),M.dark,0,.3,-.1);                                                                // rear sight
   part(mg,cyl(.075,.62),M.dark,0,.16,-1.03,PI2);for(let i=0;i<6;i++)part(mg,cyl(.082,.024),M.steel,0,.16,-.78-i*.1,PI2); // barrel jacket + rings
   part(mg,cyl(.032,.3),M.steel,0,.16,-1.48,PI2);part(mg,cyl(.05,.14),M.dark,0,.16,-1.65,PI2);              // barrel, muzzle brake
-  part(mg,box(.025,.11,.025),M.dark,0,.28,-1.3);                                                            // front sight
+  part(mg,box(.025,.11,.025),M.dark,0,.28,-1.3);part(mg,cyl(.011,.012),M.glow,0,.325,-1.286,PI2);            // front sight with a lit dot facing the shooter
   part(mg,box(.2,.24,.3),M.olive,0,-.07,-.56);part(mg,box(.12,.03,.14),M.steel,.03,.03,-.56);              // ammo box, belt feed
   part(mg,box(.06,.05,.16),M.steel,.11,.19,-.62);                                                           // charging handle
   part(mg,box(.07,.2,.1),M.dark,0,-.02,-.06,-.3);                                                           // pistol grip (inside the fist)
   part(mg,cyl(.014,.5),M.steel,.045,.08,-1.08,PI2);part(mg,cyl(.014,.5),M.steel,-.045,.08,-1.08,PI2);      // folded bipod
   part(laser,box(.11,.13,.52),M.white,0,.13,-.36);part(laser,cyl(.05,.22),M.glow,0,.13,-.72,Math.PI/2);part(laser,box(.04,.06,.2),M.glow,0,.21,-.3);
   for(let i=0;i<3;i++)part(laser,new THREE.TorusGeometry(.07,.012,8,20),M.glow,0,.13,-.66-i*.07);
+  {const halo=new THREE.Sprite(M.halo);halo.position.set(0,.13,-.72);halo.scale.setScalar(.5);halo.renderOrder=20;laser.add(halo);}
   mg.visible=laser.visible=false;group.add(mg,laser);return {mg,laser};
  }
  function gearMode(){return weaponRank()<1?'finger':laserOn()?'laser':'mg';}
  function setGear(h,mode){
   if(h.mode===mode)return;h.mode=mode;for(const p of h.fingerParts)p.visible=mode==='finger';h.gear.mg.visible=mode==='mg';h.gear.laser.visible=mode==='laser';
   const m=MUZZLE[mode];h.muzzle.position.set(mode==='finger'?m[0]*h.side:m[0],m[1],m[2]);
+  // Machine guns flash warm, like burning powder; finger guns and the laser flash the tunnel's electric blue.
+  const tone=token(mode==='mg'?'fire':'electric');h.flashSprite.material.color.set(tone);if(muzzleLight)muzzleLight.color.set(tone);
  }
+ // Each shot makes its flash a little bigger or smaller than the last and starts a wisp of smoke (drawn in effects()).
+ on('onShot',(side,hand)=>{hand.shape=.82+Math.random()*.36;hand.smoke=1;});
  function makeStars(count,size,speed,clusters,clusterShare){
   const positions=new Float32Array(count*3),colors=new Float32Array(count*3),spd=new Float32Array(count),palette=['white','accent','cyan','gold','ball-blue','ball-red','white'].map(n=>new THREE.Color(token(n)));
   for(let i=0;i<count;i++){let x,y,z;
@@ -1883,7 +1976,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  // (at most three popups are ever live). A popup that would sit on the sight is pushed out to REWARD_CLEAR px from it.
  // In plain words: when you pop lots of balls quickly, the points join into one number instead of a pile of them, and the number is
  // never drawn on top of your crosshair.
- const REWARD_MERGE=.35,REWARD_CLEAR=84;let rewardLast=null;
+ const REWARD_MERGE=.35,REWARD_CLEAR=84;let rewardLast=null,feedbackProbe=null;
  on('onKill',(e,pos,byPulse)=>{
   const value=e.worth; // what destroy() added to the score, clean-pop bonus included
   if(rewardLast&&rewardLast.life>.72-REWARD_MERGE){rewardLast.value+=value;rewardLast.count++;rewardLast.el.textContent='+'+rewardLast.value.toLocaleString()+' · '+rewardLast.count+' kills';}
@@ -1922,6 +2015,47 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    if(comboT>0&&(comboT-=raw)<=0)combo.classList.remove('combo-pulse');
    if(scoreT>0&&(scoreT-=raw)<=0)score.classList.remove('score-glow');
   });
+ }
+ // ---- Visual pass feedback: the hit marker, the shield break and the weapon-upgrade banner. Like the block above, classes change on
+ // events only and are removed on raw-second timers in postRender. `calm` (reduced flashes or reduced motion) is read at the moment of
+ // each event and set as a class on the arena, where the styles turn the animations into plain state changes.
+ //  Hit marker: #reticle gets `hitmark` for 90 ms on a hit and `hitmark killmark` for 130 ms on a kill (never longer than 150 ms).
+ //  Score pop: a chain of kills, or a pop worth 500 or more, gets the `big` class.
+ //  Shield: on a lost bar the emptied HUD cell and arc segment get `broke` and #hurt-edge pulses red; when the shield holds (the grace
+ //   window, god mode, training) the bars that are left get `held` and the edge pulses blue instead.
+ //  Weapon upgrade: on onRankUp the banner names the new gun for 1.5 s, the weapon line gets `rank-new`, and the gun's reflections
+ //   brighten for about 0.6 s (the glint; skipped when calm).
+ // In plain words: this is what makes the game answer you. A landed shot blinks marks around the crosshair. A lost shield bar visibly
+ // breaks and the screen edge flashes red. A better gun is announced with a small sign and a shine on the gun itself.
+ {
+  const arena=$('arena'),ret=$('reticle'),edge=$('hurt-edge'),banner=$('rank-banner'),line=$('weapon-rank');
+  // bannerEnd: the wall-clock end of the banner. The raw-second timer runs slow when frames take longer than 40 ms (raw is capped), so
+  // the clock closes the banner on time on a slow machine; in the gate the clock is frozen and the raw timer does it.
+  let markT=0,edgeT=0,bannerT=0,bannerEnd=0,glint=0,glintBase=null;
+  const restart=(el,...cls)=>{el.classList.remove(...cls);void el.offsetWidth;el.classList.add(...cls);};
+  const calm=()=>arena.classList.toggle('calm',calmFlash());
+  const bars=()=>[$('shield').children,$('shield-arc')?$('shield-arc').children:[]];
+  const blink=()=>{for(const list of bars())for(const c of list)if(!c.classList.contains('empty'))restart(c,'held');};
+  on('onHit',()=>{ret.classList.remove('killmark');ret.classList.add('hitmark');markT=.09;});
+  on('onKill',(e,pos,byPulse)=>{if(rewardLast)rewardLast.el.classList.toggle('big',rewardLast.count>1||rewardLast.value>=500);if(byPulse)return;ret.classList.add('hitmark','killmark');markT=.13;});
+  on('onDamage',()=>{calm();hud();const lost=!record.god&&!state.training;edge.classList.toggle('held',!lost);restart(edge,'on');edgeT=.5;
+   if(lost)for(const list of bars()){const c=list[state.shield];if(c)c.classList.add('broke');}else blink();});
+  on('onGrace',()=>{calm();edge.classList.add('held');restart(edge,'on');edgeT=.35;blink();});
+  on('onRankUp',rank=>{if(state.training)return;calm();const it=STORE_ITEMS.find(i=>i.id===record.bank.equipped);
+   $('rank-name').textContent=rank===5?(equippedVariant()&&it?it.name:'Red Ball Recycler'):weaponNames[rank];banner.firstElementChild.textContent=touchUi()?'New gun':'Weapon upgrade';
+   banner.hidden=false;restart(banner,'show');restart(line,'rank-new');bannerT=1.5;bannerEnd=performance.now()+1500;glint=calmFlash()?0:1;});
+  on('onMode',m=>{if(m==='playing')return;bannerT=markT=edgeT=0;banner.hidden=true;banner.classList.remove('show');line.classList.remove('rank-new');edge.classList.remove('on');ret.classList.remove('hitmark','killmark');});
+  on('postRender',raw=>{
+   if(markT>0&&(markT-=raw)<=0)ret.classList.remove('hitmark','killmark');
+   if(edgeT>0&&(edgeT-=raw)<=0)edge.classList.remove('on');
+   if(bannerT>0&&((bannerT-=raw)<=0||performance.now()>=bannerEnd)){bannerT=0;banner.hidden=true;banner.classList.remove('show');line.classList.remove('rank-new');}
+   if(glint>0&&gearMats){glintBase=glintBase||['steel','metal','white'].map(n=>[gearMats[n],gearMats[n].envMapIntensity]);glint=Math.max(0,glint-raw*1.7);const k=1+Math.sin(glint*Math.PI)*2.4;for(const [m,base] of glintBase)m.envMapIntensity=base*k;}
+  });
+  // feedbackProbe: what the three effects are showing right now, for the visual-pass checks (read through debug.feedbackNow, REGION G).
+  feedbackProbe=()=>{const r=banner.getBoundingClientRect(),a=arena.getBoundingClientRect();
+   return {hitmark:ret.classList.contains('hitmark'),killmark:ret.classList.contains('killmark'),edge:edge.classList.contains('on'),edgeHeld:edge.classList.contains('held'),calm:arena.classList.contains('calm'),
+    broke:document.querySelectorAll('.shield-cell.broke,.shield-arc i.broke').length,held:document.querySelectorAll('.shield-cell.held,.shield-arc i.held').length,
+    banner:!banner.hidden,bannerText:$('rank-name').textContent,bannerBox:banner.hidden?null:{left:r.left-a.left,top:r.top-a.top,right:r.right-a.left,bottom:r.bottom-a.top},line:line.classList.contains('rank-new'),glint};};
  }
  // ==== END F ====
 
@@ -2065,6 +2199,19 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    renderer.setRenderTarget(null);gl.readPixels(x,y,s,s,gl.RGBA,gl.UNSIGNED_BYTE,px);
    let r=0,g=0,b=0;for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];}const n=s*s;return [r/n,g/n,b/n];};
   debugApi.rankUp=()=>{if(!debugOn()||!ready||state.mode!=='playing')return null;emit('onRankUp',weaponRank());return weaponRank();};
+  // muzzle: for each hand, the flash as drawn this frame: its strength, its rectangle on screen in arena pixels, and `gap`, the distance
+  // from the sight to the nearest point of that rectangle. Also whether the smoke wisp shows and how bright the muzzle light is.
+  // gearLook(): every hand and gun material by name (type, has reflections, self-lit or not), and `stray`, the number of hand or gun
+  // meshes whose material is not one of those (REGION M fades exactly those, so a stray mesh would not fade).
+  Object.defineProperty(debugApi,'muzzle',{get(){if(!ready)return [];const f=height/2/Math.tan(camera.fov*Math.PI/360);camera.updateMatrixWorld();
+   return hands.map(h=>{h.muzzle.getWorldPosition(tmp);tmp.applyMatrix4(camera.matrixWorldInverse);const d=Math.max(.01,-tmp.z),sx=width/2+tmp.x/d*f,sy=height/2-tmp.y/d*f,
+    sp=h.flashSprite,w=sp.scale.x/d*f,hh=sp.scale.y/d*f,l=sx-sp.center.x*w,t=sy-(1-sp.center.y)*hh,nx=Math.max(l,Math.min(aim.x,l+w)),ny=Math.max(t,Math.min(aim.y,t+hh));
+    return {side:h.side,mode:h.mode,flash:h.flash,visible:sp.visible,w,h:hh,left:l,top:t,gap:Math.hypot(aim.x-nx,aim.y-ny),smoke:h.smokeSprite.visible,light:muzzleLight.intensity};});},enumerable:true});
+  Object.defineProperty(debugApi,'feedbackNow',{get(){return feedbackProbe?feedbackProbe():null;},enumerable:true}); // the hit marker, shield break and upgrade banner as shown now (REGION F)
+  debugApi.gearLook=()=>{if(!debugOn()||!ready)return null;const materials=[],add=(name,m,selfLit)=>materials.push({name,type:m.type,env:!!m.envMap,selfLit});
+   for(const k in gearMats)add('gear.'+k,gearMats[k],k==='glow'||k==='halo');['skin','nail','sleeve','cuff','link'].forEach((n,i)=>add('hand.'+n,handMats[i],false));
+   const known=new Set([...Object.values(gearMats),...handMats]);let stray=0;for(const h of hands)h.group.traverse(o=>{if(o.isMesh&&!known.has(o.material))stray++;});
+   return {materials,stray};};
   Object.defineProperty(debugApi,'frameInfo',{get(){return {calls:probe.calls,triangles:probe.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,
    tier:fx.tier,pixelRatio:state.pixelRatio,degraded:fx.degraded,enemies:enemies.length,measuring:probe.measure,field:probe.field};},enumerable:true});
  }
@@ -2304,6 +2451,10 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   scene.fog.color.copy(backgroundColor.base);scene.fog.near=sa.fog[0]+(sb.fog[0]-sa.fog[0])*t;scene.fog.far=sa.fog[1]+(sb.fog[1]-sa.fog[1])*t;
   tubeUniforms.uLine.value.lerpColors(A.line,B.line,t);tubeUniforms.uGlow.value.lerpColors(A.glow,B.glow,t);tubeUniforms.uBand.value.lerpColors(A.band,B.band,t);
   if(rings[0])rings[0].material.color.lerpColors(A.ring,B.ring,t);streaks.material.color.lerpColors(A.dust,B.dust,t);
+  // The standard ball's rim is half the cover's electric blue and half this stage's ring light, so it stays blue-cyan on every stage
+  // and still belongs to the tunnel it is in. The rim light (from behind, for hands and guns) takes the ring colour whole.
+  if(ballRim)ballRim.value.lerpColors(A.ring,B.ring,t).lerp(stage.electric,.5);
+  stage.rim.color.lerpColors(A.ring,B.ring,t);
   for(const l of outerLayers)l.points.material.color.lerpColors(A.star,B.star,t);
   nebulae.forEach((n,i)=>n.material.color.lerpColors(A.neb[i%A.neb.length],B.neb[i%B.neb.length],t));
   stage.light.color.lerpColors(A.light,B.light,t);stage.baseLight=sa.light[1]+(sb.light[1]-sa.light[1])*t;
@@ -2350,6 +2501,14 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  function stageBuild(){
   stage.c=STAGES.map(stageColors);stage.holePos=new THREE.Vector3(HOLE_DIST*.34,HOLE_DIST*.2,-HOLE_DIST);stage.screen=new THREE.Vector3();stage.skyBg=new THREE.Color();
   stage.light=new THREE.DirectionalLight('#ffffff',0);stage.light.position.set(2,-6,5);scene.add(stage.light);
+  // Rim light (visual pass): a short-range point light that rides with the camera, just beyond and above the hands, in the stage's ring
+  // colour. It reaches surfaces that face away from the camera, so it draws a cool edge on hands, sleeves and guns and leaves their
+  // faces alone. Its range ends 4.5 units out on purpose: a scene-wide light also lit the stage scenery (rocks, crystals, the house) in
+  // the ring colour, which pushed the background towards ball blue and failed the contrast check. The balls get their rim from their
+  // own material (ballSkin), not from this light.
+  // In plain words: a small lamp floating just past your hands, pointing back at you. It puts a thin coloured edge on your hands and
+  // guns, the way the ring lights do in the menu picture. It is too weak to reach the walls or the rocks.
+  stage.electric=new THREE.Color(token('electric'));stage.rim=new THREE.PointLight('#ffffff',4.6,4.5,1.5);stage.rim.position.set(-.3,.9,-2.6);camera.add(stage.rim);
   const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
   stage.sky=new THREE.Mesh(tri,new THREE.ShaderMaterial({vertexShader:SKY_VERT,fragmentShader:SKY_FRAG,depthTest:false,depthWrite:false,fog:false,
    uniforms:{uInvProj:{value:camera.projectionMatrixInverse},uCamWorld:{value:camera.matrixWorld},uA:{value:0},uB:{value:0},uMix:{value:1},uTime:{value:0},uTravel:{value:0},uSteps:{value:3},uOct:{value:4},uFlash:{value:0},uBg:{value:stage.skyBg},
@@ -2421,6 +2580,11 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   if(fx.comp){const fu=fx.comp.uniforms;fu.uHaze.value=rich&&motion?w3:0;fu.uLens.value.z=0;
    if(rich&&w2>0){camera.updateMatrixWorld();stage.screen.copy(stage.holePos).project(camera);if(stage.screen.z<1)fu.uLens.value.set(stage.screen.x*.5+.5,stage.screen.y*.5+.5,.0009*w2);}}
  });
+ // tunnelLook: the tunnel's lighting as it stands, for the visual-pass checks: the ring lights (how many, whether they share one material
+ // and shape, their colour), the stage's own ring and background colours, the rim light, the standard ball rim and the cover palette.
+ if(debugApi)Object.defineProperty(debugApi,'tunnelLook',{get(){if(!ready||!stage.c)return null;const m=rings[0].material,hex=c=>'#'+c.getHexString();
+  return {rings:rings.length,shared:rings.every(r=>r.material===m&&r.geometry===rings[0].geometry),ring:hex(m.color),stageRing:hex(stage.c[stage.cur].ring),bg:hex(stage.c[stage.cur].bg),
+   rim:hex(stage.rim.color),rimPower:stage.rim.intensity,ballRim:hex(ballRim.value),gain:m.uniforms.uGain.value,spill:tubeUniforms.uSpill.value,palette:['void','navy','cobalt','electric','ice'].map(token)};},enumerable:true});
  if(debugApi)debugApi.setStage=i=>{if(!debugOn()||!ready||!stage.c)return null;const n=((Math.floor(Number(i))||0)%STAGES.length+STAGES.length)%STAGES.length;stageGo(n,false);return STAGES[n].name;};
  // ==== END I ====
 
@@ -2640,10 +2804,13 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    const wr=ballGeometry.clone(),p=wr.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.05*Math.sin(x*9+y*4)*Math.cos(z*7-y*5);p.setXYZ(i,x*k,y*k,z*k);}wr.computeVertexNormals();
    const glow=c=>new THREE.SpriteMaterial({map:glowTexture,color:c,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false});
    mats={
-    stinky:ballSkin({color:blue,emissive:token('stink'),emissiveIntensity:.2,roughness:.5,sheenColor:token('stink')}),
-    shitty:ballSkin({map,color:'#ffffff',emissive:blue,emissiveIntensity:.06,roughness:.6,clearcoat:.6}),
-    swollen:ballSkin({color:blue,emissive:token('swell'),emissiveIntensity:.18,roughness:.32,normalScale:new THREE.Vector2(1.3,1.3),sheenColor:token('swell')}),
-    brown:ballSkin({map:null,color:token('poo'),emissive:token('poo'),emissiveIntensity:.1,roughness:.82,clearcoat:.25,clearcoatRoughness:.5,sheen:0,flatShading:true}),
+    // Each family body sets a rim and sheen colour of its own (second argument), never the standard blue-cyan, so its outline alone
+    // tells it from an ordinary ball. In plain words: the stinky ball has a green edge, the dirty one a brown edge, the swollen one a
+    // pink edge and the brown pair a tan edge.
+    stinky:ballSkin({color:blue,emissive:token('stink'),emissiveIntensity:.2,roughness:.56,sheenColor:token('stink')},'stink',.85),
+    shitty:ballSkin({map,color:'#ffffff',emissive:blue,emissiveIntensity:.06,roughness:.66,clearcoat:.6,sheenColor:token('brown')},'brown',.8),
+    swollen:ballSkin({color:blue,emissive:token('swell'),emissiveIntensity:.18,roughness:.38,normalScale:new THREE.Vector2(1.3,1.3),sheenColor:token('swell')},'swell',.95),
+    brown:ballSkin({map:null,color:token('poo'),emissive:token('poo'),emissiveIntensity:.1,roughness:.88,clearcoat:.25,clearcoatRoughness:.5,sheen:0,sheenColor:token('tan'),flatShading:true},'tan',.55),
     wrinkled:wr,glows:{stinky:glow(token('stink')),shitty:glow(token('brown')),swollen:glow(token('swell')),brown:glow(token('brown'))},
     // Fumes are murky, not glowing: normal blending, one material per puff slot so each slot fades on its own phase.
     fumes:Array.from({length:FUMES},()=>new THREE.SpriteMaterial({map:glowTexture,color:token('stink'),transparent:true,opacity:.4,depthWrite:false}))};
@@ -3000,6 +3167,12 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    Object.defineProperty(debugApi,'rings',{get(){return ringEls.filter(r=>r.on).map(r=>({type:r.e&&r.e.type,cls:r.cls,opacity:Number(r.o)}));},enumerable:true});
    Object.defineProperty(debugApi,'heat',{get(){return {fx:fxHeat,muzzle:muzzleHeat,lastGain,gunAlpha,bloom:fx.comp?fx.comp.uniforms.uBloom.value:0};},enumerable:true});
    debugApi.skinOf=i=>{const e=enemies[i];return debugOn()&&e?{flashing:e.flash>0,body:e.mesh.material===hitMaterial?'white':'own',shell:e.shell.material===hitWireMaterial?'lit':'plain',paint:e.paint||0}:null;};
+   // lookOf(i): what ball i is wearing right now, for the visual-pass checks: its rim and sheen colours, whether the rim is the shared
+   // standard one, whether it is a paint copy, and whether the material still carries the rim shader.
+   debugApi.lookOf=i=>{const e=enemies[i];if(!debugOn()||!e)return null;const m=e.paintMaterial||e.baseMaterial;
+    return {type:e.type,painted:!!e.paintMaterial&&m!==e.baseMaterial,rim:m.rim?'#'+m.rim.value.getHexString():null,standardRim:!!m.rim&&m.rim===ballRim,rimPower:m.rimPower?m.rimPower.value:0,
+     rimShader:typeof m.customProgramCacheKey==='function'&&m.customProgramCacheKey()===RIM_KEY&&typeof m.onBeforeCompile==='function'&&m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile,
+     sheen:'#'+m.sheenColor.getHexString(),clearcoat:m.clearcoat,env:!!m.envMap};};
    debugApi.setTouchUi=on=>{if(!debugOn())return null;forceTouch=!!on;sync();return touchUi();};
    debugApi.setSeen=o=>{if(!debugOn())return null;record.seen=loadSeen(o);save();return {...record.seen};};
   }
@@ -3539,6 +3712,10 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    let nx=-dx*S,ny=-dy*S,nz=1;const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;
    nrm[i*4]=(nx*.5+.5)*255;nrm[i*4+1]=(ny*.5+.5)*255;nrm[i*4+2]=(nz*.5+.5)*255;nrm[i*4+3]=255;
    const shade=Math.max(0,Math.min(1,.9+(h[i]-.55)*.12-veins[i]*.22));col[i*4]=shade*235;col[i*4+1]=shade*245;col[i*4+2]=shade*255;col[i*4+3]=255;}
+  // Gloss map (visual pass): the green channel scales the material's roughness. Veins are slick, the lumps between them a little duller,
+  // with fine grain on top, so a highlight breaks up over the surface when a ball is close instead of sliding over it like plastic.
+  const rgh=new Uint8Array(W*H*4);
+  for(let i=0;i<W*H;i++){const g=Math.max(.35,Math.min(1,.78+(h[i]-.55)*.5-veins[i]*.45+(Math.random()-.5)*.12))*255;rgh[i*4]=255;rgh[i*4+1]=g;rgh[i*4+2]=255;rgh[i*4+3]=255;}
   const tex=(data,srgb)=>{const t=new THREE.DataTexture(data,W,H,THREE.RGBAFormat);t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;
    t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
   // The studio: a dark gradient dome with a warm-white softbox where the key light is, a cyan strip for a rim and a violet floor bounce.
@@ -3551,13 +3728,33 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   for(const [name,power,x,y,z,w,hh] of [['white',5,-4,7,5,5,3],['cyan',2.2,7,-.5,2,1.6,7],['accent',1.4,0,-7,-2,9,2.5]]){
    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),new THREE.MeshBasicMaterial({color:new THREE.Color(token(name)).multiplyScalar(power),side:THREE.DoubleSide}));
    m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m);trash.push(m);}
+  // Two tunnel ring lights hang in the studio, one ahead and one behind, so every glossy thing (balls, guns, cufflinks) carries the
+  // curved reflection of a strip light. Baked once here with the rest of the studio; nothing is baked again during play.
+  for(const [z,r,power] of [[-5,6.5,3.2],[6,7.5,1.6]]){const m=new THREE.Mesh(new THREE.TorusGeometry(r,.22,8,64),new THREE.MeshBasicMaterial({color:new THREE.Color(token('electric')).multiplyScalar(power)}));
+   m.position.set(0,0,z);room.add(m);trash.push(m);}
   const env=pmrem.fromScene(room,.02).texture;pmrem.dispose();for(const m of trash){m.geometry.dispose();m.material.dispose();}
-  return {normal:tex(nrm,false),map:tex(col,true),env};
+  return {normal:tex(nrm,false),map:tex(col,true),rough:tex(rgh,false),env};
  }
- // Every ball body material starts from this: smooth physical skin, glossy clear coat, a cyan sheen that rims the silhouette.
- function ballSkin(params){
-  return new THREE.MeshPhysicalMaterial(Object.assign({map:ballLook.map,normalMap:ballLook.normal,normalScale:new THREE.Vector2(.85,.85),envMap:ballLook.env,envMapIntensity:1.15,
-   metalness:.05,roughness:.46,clearcoat:1,clearcoatRoughness:.12,sheen:.7,sheenRoughness:.38,sheenColor:token('cyan')},params));
+ // Every ball body material starts from this: smooth physical skin, glossy clear coat, a sheen, and a rim light.
+ // The rim (visual pass) is a glow on the ball's outline, added in the material's own shader, so it costs no extra draw call. It is
+ // strongest where the surface turns away from the camera. `rim` is its colour: a colour name or hex for a ball with a body of its own,
+ // or a shared {value:Color} for the standard blue body (ballRim, which the stage palette tints with the stage's ring light).
+ // A copy made with clone() keeps the rim, so a ball whitened by paint (REGION H clones the body material) still has it.
+ // In plain words: every ball gets a thin line of light around its edge, as if the tunnel's ring lights were shining on it from behind.
+ // Ordinary blue balls get a blue-cyan edge; each special ball keeps an edge colour of its own, so you can still tell them apart fast.
+ let BallSkin=null,ballRim=null;
+ const RIM_KEY='ball-rim-v1';
+ function ballSkin(params,rim,power=1){
+  if(!BallSkin)BallSkin=class extends THREE.MeshPhysicalMaterial{
+   constructor(p){super(p);this.rim=null;this.rimPower={value:1};this.customProgramCacheKey=()=>RIM_KEY;
+    this.onBeforeCompile=shader=>{shader.uniforms.uRim=this.rim;shader.uniforms.uRimPower=this.rimPower;
+     shader.fragmentShader='uniform vec3 uRim;uniform float uRimPower;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n totalEmissiveRadiance+=uRim*(pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.6)*uRimPower);');};}
+   copy(source){super.copy(source);if(source.rim){this.rim=source.rim;this.rimPower=source.rimPower;}return this;}
+  };
+  const m=new BallSkin(Object.assign({map:ballLook.map,normalMap:ballLook.normal,normalScale:new THREE.Vector2(.85,.85),roughnessMap:ballLook.rough,envMap:ballLook.env,envMapIntensity:1.3,
+   metalness:.05,roughness:.5,clearcoat:1,clearcoatRoughness:.07,sheen:.8,sheenRoughness:.38,sheenColor:token('electric')},params));
+  m.rim=rim&&rim.value?rim:{value:new THREE.Color(rim?(rim[0]==='#'?rim:token(rim)):token('electric'))};m.rimPower.value=power;return m;
  }
  try{
   if(typeof THREE==='undefined')throw new Error('The local 3D renderer is missing. Keep vendor/three.min.js next to index.html.');
@@ -3572,7 +3769,8 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   geometry=new THREE.IcosahedronGeometry(1,2);
   // Ball bodies get a smooth sphere of their own; the icosahedron above stays for shots, eyes and the faint hex shell.
   ballGeometry=new THREE.SphereGeometry(1,48,32);ballLook=makeBallLook();
-  blueMaterial=ballSkin({color:token('ball-blue'),emissive:token('ball-blue'),emissiveIntensity:.03,roughness:.4});
+  ballRim={value:new THREE.Color(token('electric'))}; // the standard body's rim colour, shared by every standard-bodied ball and its paint copies
+  blueMaterial=ballSkin({color:token('ball-blue'),emissive:token('ball-blue'),emissiveIntensity:.03,roughness:.46},ballRim,.9);
   // Deferred build (perf pass 5): hair bristles, the outer star layers and the nebulae are built on the second animation frame so the menu
   // paints sooner; the first frame renders without them and onInit fires after they exist.
   const buildDeferred=()=>{
@@ -3594,7 +3792,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   // A splitter's shards wear a gold wire shell, so they read as its children; a hairy ball that has lost its coat turns pale and bare.
   shardWireMaterial=new THREE.MeshBasicMaterial({color:token('gold'),wireframe:true,transparent:true,opacity:.55});
   hitWireMaterial=new THREE.MeshBasicMaterial({color:token('white'),wireframe:true,transparent:true,opacity:.95}); // a giant ball's hit flash (see skin)
-  bareMaterial=ballSkin({color:'#9fd0ff',emissive:token('white'),emissiveIntensity:.12,roughness:.55,sheenColor:token('white')});
+  bareMaterial=ballSkin({color:'#9fd0ff',emissive:token('white'),emissiveIntensity:.12,roughness:.6,sheenColor:token('white')},'white',.7);
   hitMaterial=new THREE.MeshBasicMaterial({color:token('white')});
   shotMaterial=new THREE.MeshBasicMaterial({color:'#ff473e'});shotGlow=new THREE.SpriteMaterial({map:glowTexture,color:'#fff0db',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});
   blueGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-blue'),transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -3659,9 +3857,28 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   const waveGeometry=new THREE.RingGeometry(.82,1,56);
   for(let i=0;i<FIREBALLS;i++){const mesh=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:token('fire'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));mesh.visible=false;scene.add(mesh);fireballs.push({mesh,life:0,max:1,size:1,fire:new THREE.Color(token('fire')),ember:new THREE.Color(token('ember'))});
    const ring=new THREE.Mesh(waveGeometry,new THREE.MeshBasicMaterial({color:token('fire'),transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));ring.visible=false;scene.add(ring);shockwaves.push({mesh:ring,life:0,max:1,size:1});}
-  const skin=new THREE.MeshStandardMaterial({color:token('skin'),roughness:.62,metalness:.02,emissive:token('skin-shade'),emissiveIntensity:.14,transparent:true}),nail=new THREE.MeshStandardMaterial({color:token('nail'),roughness:.25,metalness:.05,transparent:true});
-  const sleeve=new THREE.MeshStandardMaterial({color:token('sleeve'),roughness:.7,metalness:.1,transparent:true}),cuff=new THREE.MeshBasicMaterial({color:token('white'),transparent:true}),muzzleFlash=new THREE.SpriteMaterial({map:glowTexture,color:token('cyan'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false});
-  hands=[buildHand(-1,skin,nail,sleeve,cuff,muzzleFlash),buildHand(1,skin,nail,sleeve,cuff,muzzleFlash)];handMats=[skin,nail,sleeve,cuff];
+  // Hand materials (visual pass). Skin: soft, with a warm peach sheen and a little warmth of its own so the shadow side is not grey.
+  // Nail: glossy under a clear coat. Sleeve: matt navy cloth with a cobalt sheen on its edges. Cuff: white cotton. Link: polished metal.
+  // All take the studio reflections, so the tunnel's ring lights show in the glossy ones.
+  const hm=(o,physical)=>new (physical?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)(Object.assign({envMap:ballLook.env,transparent:true},o));
+  const skin=hm({color:token('skin'),roughness:.56,metalness:0,emissive:token('skin-shade'),emissiveIntensity:.1,envMapIntensity:.32,sheen:.55,sheenRoughness:.5,sheenColor:token('tan')},true),
+   nail=hm({color:token('nail'),roughness:.3,metalness:0,envMapIntensity:.3,clearcoat:.7,clearcoatRoughness:.2},true),
+   sleeve=hm({color:token('sleeve'),roughness:.9,metalness:0,envMapIntensity:.12,sheen:.4,sheenRoughness:.5,sheenColor:token('lapel')},true),
+   cuff=hm({color:token('white'),roughness:.72,metalness:0,envMapIntensity:.35,emissive:token('white'),emissiveIntensity:.12,side:THREE.DoubleSide}),
+   link=hm({color:token('ice'),roughness:.16,metalness:1,envMapIntensity:1.6});
+  // The muzzle flash is a drawn shape, not a round blob: a white-hot core at one edge, a long streak and two short spikes leaving it.
+  // The right hand's flash leaves to the right and the left hand's to the left (a mirrored copy), away from the middle of the screen.
+  const flashTexture=(()=>{const c=document.createElement('canvas'),s=128;c.width=c.height=s;const g=c.getContext('2d');g.globalCompositeOperation='lighter';
+   const blob=(x,y,rx,ry,a,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.scale(1,ry/rx);const r=g.createRadialGradient(0,0,0,0,0,rx);r.addColorStop(0,rgba('white',a));r.addColorStop(.35,rgba('white',a*.45));r.addColorStop(1,rgba('white',0));g.fillStyle=r;g.beginPath();g.arc(0,0,rx,0,6.2832);g.fill();g.restore();};
+   blob(26,64,24,24,1);blob(58,64,62,9,.8);blob(44,64,40,5,.55,.62);blob(44,64,40,5,.55,-.62);blob(30,64,26,6,.5,1.5708);
+   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+  const mirrored=flashTexture.clone();mirrored.repeat.x=-1;mirrored.offset.x=1;mirrored.needsUpdate=true;
+  const flashMat=map=>new THREE.SpriteMaterial({map,color:token('electric'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false});
+  const smokeMat=()=>new THREE.SpriteMaterial({map:glowTexture,color:token('muted'),transparent:true,opacity:0,depthWrite:false,depthTest:false});
+  const mats={skin,nail,sleeve,cuff,link};
+  hands=[buildHand(-1,mats,flashMat(mirrored),smokeMat()),buildHand(1,mats,flashMat(flashTexture),smokeMat())];handMats=[skin,nail,sleeve,cuff,link];
+  // A small light at the guns that blinks with each shot, so the hands and guns are lit by their own muzzle flash for an instant.
+  muzzleLight=new THREE.PointLight(token('electric'),0,3.2,1.8);muzzleLight.position.set(0,-.25,-2.3);camera.add(muzzleLight);
   new ResizeObserver(resize).observe($('arena'));resize();for(let i=0;i<5;i++)spawn(true);spawnBlueBall(true);spawnBlueBall(true);
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();ready=false;$('error').hidden=false;$('error').textContent='The 3D display was interrupted. Reload to restart; your best score is saved.';$('resume-run').disabled=true;});
   // Frame 1: the menu scene without the deferred geometry. Frame 2: build it, then onInit, ready, and the loop.
