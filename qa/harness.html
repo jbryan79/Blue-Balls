@@ -973,10 +973,13 @@
     dbg.variants.arena();const b=park('big',0,0,-40);dbg.tick(.04,1);aimAt(A.targets[b]);dbg.tick(.04,1);let n=0;while(!(dbg.lookOf(b)||{}).painted&&n++<12){shoot();dbg.tick(.04,8);}
     const p=dbg.lookOf(b);
     log(!!p&&p.painted&&p.standardRim&&p.rimShader&&p.rimPower>0,'balls: a standard ball painted by hits keeps its rim (paint copy '+(p&&p.painted)+', rim '+(p&&p.rim)+', rim shader '+(p&&p.rimShader)+')');}
-   // Hands and guns (C2, C4): every material is a lit, reflecting material except the self-lit glow parts, and every mesh on the hands
-   // uses one of the materials REGION M fades.
-   {const g=dbg.gearLook(),bad=g.materials.filter(m=>m.selfLit?false:!(/^Mesh(Standard|Physical)Material$/.test(m.type)&&m.env)).map(m=>m.name);
-    log(g.materials.length>=11&&bad.length===0&&g.stray===0,'hands: all '+g.materials.length+' hand and gun materials are lit and reflect the studio except the self-lit glow parts; '+g.stray+' meshes outside the faded set'+(bad.length?' :: '+bad.join(', '):''));}
+   // Hands and guns (C2, C4): on FX high every material is a lit, reflecting material except the self-lit glow parts, and every mesh on
+   // the hands uses one of the materials REGION M fades. On FX off the same materials stay lit but drop the studio reflections
+   // (gearShine: the low tiers trade them for speed), and get them back when the tier goes up again.
+   {const lit=m=>/^Mesh(Standard|Physical)Material$/.test(m.type),look=tier=>{dbg.setQuality(tier);dbg.tick(.04,2,true);return dbg.gearLook();};
+    const g=look('high'),bad=g.materials.filter(m=>!m.selfLit&&!(lit(m)&&m.env)).map(m=>m.name),lo=look('off'),plain=lo.materials.filter(m=>!m.selfLit),again=look('high');dbg.setQuality('off');dbg.tick(.04,2,true);
+    log(g.materials.length>=11&&bad.length===0&&g.stray===0,'hands: on FX high all '+g.materials.length+' hand and gun materials are lit and reflect the studio except the self-lit glow parts; '+g.stray+' meshes outside the faded set'+(bad.length?' :: '+bad.join(', '):''));
+    log(plain.length>=9&&plain.every(m=>lit(m)&&!m.env)&&again.materials.every(m=>m.selfLit||m.env),'hands: on FX off the '+plain.length+' lit hand and gun materials skip the studio reflections, and get them back on FX high');}
    // Muzzle flash (C3): with the sight at rest in the middle, a shot's flash is clear of the sight by 90 px, is weaker 80 ms later,
    // and is smaller and dimmer with reduced flashes. Finger guns, machine guns and the laser.
    {const fire=async(rank,laser)=>{await fresh(rank);if(laser){press('q');dbg.tick(.04,2);}aimCentre();dbg.tick(.04,60);shoot();dbg.tick(.016,1);

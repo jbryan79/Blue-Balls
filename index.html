@@ -642,7 +642,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  let previewUntil=-1; // state.elapsed until which the equipped Store red ball fires below max rank (the special-ammo preview)
  let graceUntil=-10; // state.elapsed until which further contacts cost no shield (HIT_GRACE)
  let rpgFlash=0,lastRpgFlash='',fxHeat=0,muzzleHeat=0,lastGain=1; // lastGain: the strength the newest blast was drawn at (for tests). fxHeat: recent blast energy (see explode); muzzleHeat: recent shots, shrinks the muzzle flash under sustained fire
- let shardMesh,fireballs=[],shockwaves=[],flashLight,muzzleLight,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
+ let shardMesh,fireballs=[],shockwaves=[],flashLight,muzzleGlow=0,muzzleTint=null,handRim=null,shardCursor=0,fireCursor=0,shockCursor=0,flashAmount=0;
  let enemies=[],bolts=[],pulses=[],rockets=[],rings=[],enemiesSpawned=0,spawnEvents=0,quota=8,spawnIn=0,intermission=0,warp=0,warpSounded=false;
  let aim={x:0,y:0},width=1,height=1,pointerFiring=false,keyFiring=false,touchFiring=false,keys=new Set(),lastShot=-10,lastKill=-10,hitFlash=0,noticeTime=0,damageFlash=0;
  // Touch input state. stick: the dodge pad, -1...1 on each axis (x right, y up), added to WASD. aimPointer / firePointer: the pointer ids of
@@ -1282,8 +1282,12 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
    h.flashSprite.visible=h.flash>.03;h.flashSprite.scale.set(fs,fs*.62,1);
    h.smoke*=Math.exp(-dt*3.4);const wisp=motion&&!calmFlash()&&(fx.tier==='high'||fx.tier==='ultra')&&h.smoke>.04&&h.flash<.4;
    h.smokeSprite.visible=wisp;if(wisp){const age=1-h.smoke,s=(.1+age*.26)*(h.mode==='mg'?1.7:1);h.smokeSprite.scale.set(s,s*1.5,1);h.smokeSprite.position.y=age*.1;h.smokeSprite.material.opacity=h.smoke*.2*fxLevel()/(1+muzzleHeat*.5);}}
-  // The guns light themselves for an instant with each shot (a brief light near the muzzles), softer with reduced flashes and under sustained fire.
-  muzzleLight.intensity=Math.max(hands[0].flash,hands[1].flash)*(gear==='mg'?5:3)*(calmFlash()?.35:1)*fxLevel()/(1+muzzleHeat*.6);
+  // The guns light themselves for an instant with each shot: the edge light on the hands and guns (rimLit) flares in the flash colour
+  // (muzzleGlow), softer with reduced flashes and under sustained fire. Between shots that edge light is the stage's ring colour.
+  // It is done in the materials and not with a scene light: two point lights cost every lit surface about 7% of the frame on FX off.
+  // In plain words: when you shoot, the edges of your hands and guns light up for a blink, as if the flash lit them.
+  gearShine();muzzleGlow=Math.max(hands[0].flash,hands[1].flash)*(gear==='mg'?5:3)*(calmFlash()?.35:1)*fxLevel()/(1+muzzleHeat*.6);
+  if(handRim&&stage.rim){const c=handRim.value,g=muzzleGlow*.4;c.copy(stage.rim.color).multiplyScalar(stage.rim.intensity);c.r+=muzzleTint.r*g;c.g+=muzzleTint.g*g;c.b+=muzzleTint.b*g;}
   hitFlash=Math.max(0,hitFlash-dt);$('reticle').classList.toggle('hit',hitFlash>0);
   // The RPG white-out: full in a frame and gone in about .3 s, so the cleared field is readable straight after; a softer peak under
   // reduced motion or the Reduced flashes setting.
@@ -1383,11 +1387,12 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   // themselves; `halo` is the soft glow around the laser's emitter. Every material here is faded with the hands by REGION M.
   // In plain words: the guns are now dark blue-black metal with shiny edges, and the laser rifle's bright parts have a soft glow.
   const env=ballLook.env;
-  if(!gearMats)gearMats={steel:new THREE.MeshStandardMaterial({color:'#46536b',metalness:.92,roughness:.24,envMap:env,envMapIntensity:1.3,transparent:true}),olive:new THREE.MeshStandardMaterial({color:'#414b30',metalness:.25,roughness:.7,envMap:env,envMapIntensity:.55,transparent:true}),
+  if(!gearMats){shineOn=null;gearMats={steel:new THREE.MeshStandardMaterial({color:'#46536b',metalness:.92,roughness:.24,envMap:env,envMapIntensity:1.3,transparent:true}),olive:new THREE.MeshStandardMaterial({color:'#414b30',metalness:.25,roughness:.7,envMap:env,envMapIntensity:.55,transparent:true}),
    metal:new THREE.MeshStandardMaterial({color:'#1f2738',metalness:.88,roughness:.32,envMap:env,envMapIntensity:1.15,transparent:true}),dark:new THREE.MeshStandardMaterial({color:'#11141b',metalness:.2,roughness:.55,envMap:env,envMapIntensity:.7,transparent:true}),
    red:new THREE.MeshStandardMaterial({color:token('ball-red'),emissive:token('ball-red'),emissiveIntensity:.5,envMap:env,envMapIntensity:.5,transparent:true}),white:new THREE.MeshStandardMaterial({color:'#e9eef6',metalness:.4,roughness:.2,envMap:env,envMapIntensity:1.2,transparent:true}),
    glow:new THREE.MeshBasicMaterial({color:token('electric'),transparent:true}),
    halo:new THREE.SpriteMaterial({map:glowTexture,color:new THREE.Color(token('electric')).multiplyScalar(.55),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})};
+   for(const n of ['steel','olive','metal','dark','red','white'])rimLit(gearMats[n],n==='steel'||n==='metal'?.8:.5);} // the tunnel's edge light and the muzzle glow (see rimLit)
   // A box with its long edges chamfered (an extruded rounded rectangle with a small bevel), centred like BoxGeometry.
   const box=(w,h,d)=>{const b=Math.min(w,h,d)*.16,s=new THREE.Shape(),x=w/2-b,y=h/2-b;s.moveTo(-x,-y);s.lineTo(x,-y);s.lineTo(x,y);s.lineTo(-x,y);s.closePath();
    const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:1});g.translate(0,0,-(d-2*b)/2);return g;};
@@ -1418,7 +1423,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   if(h.mode===mode)return;h.mode=mode;for(const p of h.fingerParts)p.visible=mode==='finger';h.gear.mg.visible=mode==='mg';h.gear.laser.visible=mode==='laser';
   const m=MUZZLE[mode];h.muzzle.position.set(mode==='finger'?m[0]*h.side:m[0],m[1],m[2]);
   // Machine guns flash warm, like burning powder; finger guns and the laser flash the tunnel's electric blue.
-  const tone=token(mode==='mg'?'fire':'electric');h.flashSprite.material.color.set(tone);if(muzzleLight)muzzleLight.color.set(tone);
+  const tone=token(mode==='mg'?'fire':'electric');h.flashSprite.material.color.set(tone);if(muzzleTint)muzzleTint.set(tone);
  }
  // Each shot makes its flash a little bigger or smaller than the last and starts a wisp of smoke (drawn in effects()).
  on('onShot',(side,hand)=>{hand.shape=.82+Math.random()*.36;hand.smoke=1;});
@@ -2206,7 +2211,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   Object.defineProperty(debugApi,'muzzle',{get(){if(!ready)return [];const f=height/2/Math.tan(camera.fov*Math.PI/360);camera.updateMatrixWorld();
    return hands.map(h=>{h.muzzle.getWorldPosition(tmp);tmp.applyMatrix4(camera.matrixWorldInverse);const d=Math.max(.01,-tmp.z),sx=width/2+tmp.x/d*f,sy=height/2-tmp.y/d*f,
     sp=h.flashSprite,w=sp.scale.x/d*f,hh=sp.scale.y/d*f,l=sx-sp.center.x*w,t=sy-(1-sp.center.y)*hh,nx=Math.max(l,Math.min(aim.x,l+w)),ny=Math.max(t,Math.min(aim.y,t+hh));
-    return {side:h.side,mode:h.mode,flash:h.flash,visible:sp.visible,w,h:hh,left:l,top:t,gap:Math.hypot(aim.x-nx,aim.y-ny),smoke:h.smokeSprite.visible,light:muzzleLight.intensity};});},enumerable:true});
+    return {side:h.side,mode:h.mode,flash:h.flash,visible:sp.visible,w,h:hh,left:l,top:t,gap:Math.hypot(aim.x-nx,aim.y-ny),smoke:h.smokeSprite.visible,light:muzzleGlow};});},enumerable:true});
   Object.defineProperty(debugApi,'feedbackNow',{get(){return feedbackProbe?feedbackProbe():null;},enumerable:true}); // the hit marker, shield break and upgrade banner as shown now (REGION F)
   debugApi.gearLook=()=>{if(!debugOn()||!ready)return null;const materials=[],add=(name,m,selfLit)=>materials.push({name,type:m.type,env:!!m.envMap,selfLit});
    for(const k in gearMats)add('gear.'+k,gearMats[k],k==='glow'||k==='halo');['skin','nail','sleeve','cuff','link'].forEach((n,i)=>add('hand.'+n,handMats[i],false));
@@ -2501,14 +2506,14 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  function stageBuild(){
   stage.c=STAGES.map(stageColors);stage.holePos=new THREE.Vector3(HOLE_DIST*.34,HOLE_DIST*.2,-HOLE_DIST);stage.screen=new THREE.Vector3();stage.skyBg=new THREE.Color();
   stage.light=new THREE.DirectionalLight('#ffffff',0);stage.light.position.set(2,-6,5);scene.add(stage.light);
-  // Rim light (visual pass): a short-range point light that rides with the camera, just beyond and above the hands, in the stage's ring
-  // colour. It reaches surfaces that face away from the camera, so it draws a cool edge on hands, sleeves and guns and leaves their
-  // faces alone. Its range ends 4.5 units out on purpose: a scene-wide light also lit the stage scenery (rocks, crystals, the house) in
-  // the ring colour, which pushed the background towards ball blue and failed the contrast check. The balls get their rim from their
-  // own material (ballSkin), not from this light.
-  // In plain words: a small lamp floating just past your hands, pointing back at you. It puts a thin coloured edge on your hands and
-  // guns, the way the ring lights do in the menu picture. It is too weak to reach the walls or the rocks.
-  stage.electric=new THREE.Color(token('electric'));stage.rim=new THREE.PointLight('#ffffff',4.6,4.5,1.5);stage.rim.position.set(-.3,.9,-2.6);camera.add(stage.rim);
+  // Rim light (visual pass): the colour and strength of the cool edge on the hands, sleeves and guns, in the stage's ring colour. It is
+  // not a scene light: the edge is drawn by the hand and gun materials themselves (rimLit, fed from here every frame in effects()).
+  // A real light was tried twice and dropped: a scene-wide one also lit the stage scenery (rocks, crystals, the house) in the ring
+  // colour, which pushed the background towards ball blue and failed the contrast check, and a short-range one cost every lit surface
+  // frame time on the low tiers. The balls get their rim from their own material (ballSkin).
+  // In plain words: this picks the colour of the thin glowing edge on your hands and guns, so it matches the ring lights of the
+  // stage you are in, the way the menu picture is lit.
+  stage.electric=new THREE.Color(token('electric'));stage.rim={color:new THREE.Color('#ffffff'),intensity:.6};
   const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
   stage.sky=new THREE.Mesh(tri,new THREE.ShaderMaterial({vertexShader:SKY_VERT,fragmentShader:SKY_FRAG,depthTest:false,depthWrite:false,fog:false,
    uniforms:{uInvProj:{value:camera.projectionMatrixInverse},uCamWorld:{value:camera.matrixWorld},uA:{value:0},uB:{value:0},uMix:{value:1},uTime:{value:0},uTravel:{value:0},uSteps:{value:3},uOct:{value:4},uFlash:{value:0},uBg:{value:stage.skyBg},
@@ -3756,6 +3761,31 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    metalness:.05,roughness:.5,clearcoat:1,clearcoatRoughness:.07,sheen:.8,sheenRoughness:.38,sheenColor:token('electric')},params));
   m.rim=rim&&rim.value?rim:{value:new THREE.Color(rim?(rim[0]==='#'?rim:token(rim)):token('electric'))};m.rimPower.value=power;return m;
  }
+ // rimLit(material,power): gives a hand or gun material the same kind of edge glow as the balls, from one shared colour (handRim).
+ // effects() sets that colour every frame: the stage's ring colour, plus the flash colour for an instant after each shot.
+ // In plain words: your hands and guns get a thin glowing edge too, and it flares when you shoot. It is painted by the surface
+ // itself, so it does not slow the game the way an extra lamp would.
+ function rimLit(m,power){
+  if(!handRim)handRim={value:new THREE.Color(0,0,0)};
+  m.rimPower={value:power};m.customProgramCacheKey=()=>'hand-rim-v1';
+  m.onBeforeCompile=shader=>{shader.uniforms.uRim=handRim;shader.uniforms.uRimPower=m.rimPower;
+   shader.fragmentShader='uniform vec3 uRim;uniform float uRimPower;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
+    '#include <emissivemap_fragment>\n totalEmissiveRadiance+=uRim*(pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.6)*uRimPower);');};
+  return m;
+ }
+ // gearShine(): the studio reflections on the hands and guns belong to FX high and ultra. On FX low and off they are switched off (and
+ // the metals are made less mirror-like, since a mirror with nothing to reflect is black): measured in the frozen perf scene, those
+ // reflections cost about 12% of the frame on the low tiers, which exist to be fast. The shading, the chamfered shapes and the edge
+ // light stay on every tier. Called every frame from effects(); it only does work when the tier changes.
+ // In plain words: on the best picture settings your guns and hands mirror the tunnel lights. On the fast settings they do not,
+ // because that mirror effect is slow on weak phones and computers. They still look shaded and still get the glowing edge.
+ let shineOn=null;
+ function gearShine(){
+  const on=fx.tier==='high'||fx.tier==='ultra';if(on===shineOn||!handMats.length)return;shineOn=on;
+  for(const m of [...handMats,...Object.values(gearMats||{})]){if(!m.isMeshStandardMaterial)continue;
+   if(!m.shine)m.shine={env:m.envMap,metal:m.metalness};
+   m.envMap=on?m.shine.env:null;m.metalness=on?m.shine.metal:Math.min(m.shine.metal,.4);m.needsUpdate=true;}
+ }
  try{
   if(typeof THREE==='undefined')throw new Error('The local 3D renderer is missing. Keep vendor/three.min.js next to index.html.');
   scene=new THREE.Scene();backgroundColor.base=new THREE.Color(token('bg'));backgroundColor.damage=new THREE.Color(token('danger'));backgroundColor.flash=new THREE.Color(token('fire'));scene.background=backgroundColor.base.clone();scene.fog=new THREE.Fog(token('bg'),65,215);
@@ -3816,7 +3846,8 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
     'float a=(.03+ring*.28*near+rib*.2*near+band*.1*shimmer+uWarp*.18)*fade;vec3 c=uGlow*.8+uLine*(ring*.7+rib*.55+uWarp*.7)+uBand*band*.5;'+
     // dz: distance along the tunnel to the nearest ring light. floorK is 1 along the bottom of the tube (uv.x 0 and 1 meet there).
     'float dz=abs(mod(vZ-uRingZ+10.,20.)-10.),floorK=smoothstep(.45,.97,cos(vUv.x*6.2832));'+
-    'float spill=exp(-dz*1.5)*.5+exp(-dz*.38)*.13+floorK*(exp(-dz*.16)*.34+exp(-dz*.7)*.3);'+
+    // Four falloffs (tight and wide on the wall, long and short on the floor) from one exp(): the others are its powers (2, 4 and 8).
+    'float e=exp(-dz*.17),e2=e*e,e4=e2*e2;float spill=e4*e4*.5+e2*.13+floorK*(e*.34+e4*.3);'+
     'gl_FragColor=vec4(c*a+uRing*spill*uSpill*fade*(1.-uWarp*.6),1.);}'}));
   tube.position.z=-110;tube.frustumCulled=false;scene.add(tube);
   // The 13 rings are strip lights (visual pass). Each is one flat band just inside the wall, facing down the tunnel, still one draw call
@@ -3857,15 +3888,16 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   const waveGeometry=new THREE.RingGeometry(.82,1,56);
   for(let i=0;i<FIREBALLS;i++){const mesh=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:token('fire'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));mesh.visible=false;scene.add(mesh);fireballs.push({mesh,life:0,max:1,size:1,fire:new THREE.Color(token('fire')),ember:new THREE.Color(token('ember'))});
    const ring=new THREE.Mesh(waveGeometry,new THREE.MeshBasicMaterial({color:token('fire'),transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));ring.visible=false;scene.add(ring);shockwaves.push({mesh:ring,life:0,max:1,size:1});}
-  // Hand materials (visual pass). Skin: soft, with a warm peach sheen and a little warmth of its own so the shadow side is not grey.
-  // Nail: glossy under a clear coat. Sleeve: matt navy cloth with a cobalt sheen on its edges. Cuff: white cotton. Link: polished metal.
-  // All take the studio reflections, so the tunnel's ring lights show in the glossy ones.
-  const hm=(o,physical)=>new (physical?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)(Object.assign({envMap:ballLook.env,transparent:true},o));
-  const skin=hm({color:token('skin'),roughness:.56,metalness:0,emissive:token('skin-shade'),emissiveIntensity:.1,envMapIntensity:.32,sheen:.55,sheenRoughness:.5,sheenColor:token('tan')},true),
-   nail=hm({color:token('nail'),roughness:.3,metalness:0,envMapIntensity:.3,clearcoat:.7,clearcoatRoughness:.2},true),
-   sleeve=hm({color:token('sleeve'),roughness:.9,metalness:0,envMapIntensity:.12,sheen:.4,sheenRoughness:.5,sheenColor:token('lapel')},true),
-   cuff=hm({color:token('white'),roughness:.72,metalness:0,envMapIntensity:.35,emissive:token('white'),emissiveIntensity:.12,side:THREE.DoubleSide}),
-   link=hm({color:token('ice'),roughness:.16,metalness:1,envMapIntensity:1.6});
+  // Hand materials (visual pass). Skin: soft, with a little warmth of its own so the shadow side is not grey. Nail: glossy.
+  // Sleeve: matt navy cloth. Cuff: white cotton. Link: polished metal. All take the studio reflections, so the tunnel's ring lights
+  // show in the glossy ones, and all carry the tunnel's edge light (rimLit). They are plain standard materials: sheen and clear coat
+  // on surfaces this large on screen cost frame time on the low tiers for little visible gain.
+  const hm=(o,rim)=>rimLit(new THREE.MeshStandardMaterial(Object.assign({envMap:ballLook.env,transparent:true},o)),rim);
+  const skin=hm({color:token('skin'),roughness:.56,metalness:0,emissive:token('skin-shade'),emissiveIntensity:.1,envMapIntensity:.32},.32),
+   nail=hm({color:token('nail'),roughness:.24,metalness:0,envMapIntensity:.4},.3),
+   sleeve=hm({color:token('sleeve'),roughness:.9,metalness:0,envMapIntensity:.12},.7),
+   cuff=hm({color:token('white'),roughness:.72,metalness:0,envMapIntensity:.35,emissive:token('white'),emissiveIntensity:.12,side:THREE.DoubleSide},.3),
+   link=hm({color:token('ice'),roughness:.16,metalness:1,envMapIntensity:1.6},.5);
   // The muzzle flash is a drawn shape, not a round blob: a white-hot core at one edge, a long streak and two short spikes leaving it.
   // The right hand's flash leaves to the right and the left hand's to the left (a mirrored copy), away from the middle of the screen.
   const flashTexture=(()=>{const c=document.createElement('canvas'),s=128;c.width=c.height=s;const g=c.getContext('2d');g.globalCompositeOperation='lighter';
@@ -3877,8 +3909,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   const smokeMat=()=>new THREE.SpriteMaterial({map:glowTexture,color:token('muted'),transparent:true,opacity:0,depthWrite:false,depthTest:false});
   const mats={skin,nail,sleeve,cuff,link};
   hands=[buildHand(-1,mats,flashMat(mirrored),smokeMat()),buildHand(1,mats,flashMat(flashTexture),smokeMat())];handMats=[skin,nail,sleeve,cuff,link];
-  // A small light at the guns that blinks with each shot, so the hands and guns are lit by their own muzzle flash for an instant.
-  muzzleLight=new THREE.PointLight(token('electric'),0,3.2,1.8);muzzleLight.position.set(0,-.25,-2.3);camera.add(muzzleLight);
+  muzzleTint=new THREE.Color(token('electric')); // the colour the hands' and guns' edges flare in with each shot (setGear changes it with the gun)
   new ResizeObserver(resize).observe($('arena'));resize();for(let i=0;i<5;i++)spawn(true);spawnBlueBall(true);spawnBlueBall(true);
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();ready=false;$('error').hidden=false;$('error').textContent='The 3D display was interrupted. Reload to restart; your best score is saved.';$('resume-run').disabled=true;});
   // Frame 1: the menu scene without the deferred geometry. Frame 2: build it, then onInit, ready, and the loop.
