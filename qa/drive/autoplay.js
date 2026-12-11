@@ -18,6 +18,7 @@
  d.key(' ',true);
  while(performance.now()-t0<limit){
   await raf();const mode=A.state.mode;
+  if(mode==='upgrade'&&!document.getElementById('shop').hidden){document.getElementById('shop-continue').click();d.key(' ',true);continue;} // Pit Stop: buy nothing, continue
   if(mode==='upgrade'){const b=document.querySelector('.upgrade-card');if(b)b.click();d.key(' ',true);continue;}
   if(mode==='paused'){E('resume-run').click();d.key(' ',true);continue;}
   if(mode!=='playing')break;

@@ -31,7 +31,7 @@ uncaught exception or `console.error`, or if a command threw.
 |---|---|
 | `start [beginner\|intermediate\|hard\|expert]` | sets the difficulty (optional) and clicks `#start-run`, then waits for `mode === 'playing'` |
 | `click <id>` | real mouse click at the centre of a DOM element. Throws if it is hidden or disabled. Ids include `pause`, `pulse`, `gun`, `exit-run`, `resume-run` and `open-settings`; `sound`, `music` and `fx-tier` are in the settings list, which is only visible on the pause menu or after `click open-settings` |
-| `script <file>` | evaluates a JS file in the page (awaited) and prints its result as JSON. Scene scripts live in `qa/drive/`: `crowd.js`, `late.js` (level 22, fixed seed), `win.js` (victory screen), `train.js` (first-run training), `autoplay.js` (a 150 s naive player; it reports each boss fight in game seconds), `boss.js` (brings in the boss of `window.bossLevel`, default 5), `bossdps.js` (shoots only the boss for 20 s and logs its health) |
+| `script <file>` | evaluates a JS file in the page (awaited) and prints its result as JSON. Scene scripts live in `qa/drive/`: `crowd.js`, `late.js` (level 22, fixed seed), `win.js` (victory screen), `train.js` (first-run training), `autoplay.js` (a 150 s naive player; it reports each boss fight in game seconds), `boss.js` (brings in the boss of `window.bossLevel`, default 5), `bossdps.js` (shoots only the boss for 20 s and logs its health), `vp-stage.js` (four parked balls on stage `window.vpStage`, for look screenshots), `vp-perf.js` (frozen level-22 scene; prints whole-frame draw calls, triangles and read-back frame time at `window.vpTier` = off, low or high), `vp-contrast.js` (the gate's background-contrast table in about a minute; run after `start intermediate`) |
 | `fire [ms]` | aims at the nearest on-screen non-ALPHA target and holds the left mouse button |
 | `key <k> [ms]` | holds a key: `Space`, `Escape`, `Enter`, `Tab`, arrows, or one letter (`w a s d e p`) |
 | `wait <ms>`, `state`, `eval <js>`, `shot [name]`, `quit` | `eval` is awaited and prints JSON |
@@ -45,7 +45,8 @@ printf 'start hard\nwait 1500\nkey Space 800\nkey a 400\nstate\neval blueballs.d
 ```
 
 In REPL mode a bad command prints `error: ...` and keeps going. The page always loads with `?debug`, so `eval` can reach
-`blueballs.debug.*`: `spawn`, `setRank`, `setShield`, `grant`, `setOwned`, `equip`, `setStage`, `setQuality`, `warp`, `variants.arena()`
+`blueballs.debug.*`: `spawn`, `setRank`, `setShield`, `grant`, `setOwned`, `equip`, `setStage`, `setQuality`, `warp`, `variants.arena()`,
+`rankUp()` (shows the weapon-upgrade banner), `damage()` (a shield hit), `measure(on)` / `clearField(on)` / `frameInfo` (fair measurements)
 and the rest. The full list is under "QA and debugging" in `README.md`.
 
 ## Package (what gets shared)
@@ -55,14 +56,14 @@ python pack.py
 node .claude/skills/run-blue-balls/driver.mjs --dist "start" "wait 2000" "fire 500" state "shot 04-dist"
 ```
 
-`pack.py` inlines Three.js and strips comments, producing `dist/Blue Balls.html` (about 923 KB) and `dist/Blue-Balls.zip` (about 249 KB).
+`pack.py` inlines Three.js and strips comments, producing `dist/Blue Balls.html` (about 1050 KB) and `dist/Blue-Balls.zip` (about 292 KB).
 **dist/ is not rebuilt automatically**, so rerun `pack.py` after any `index.html` change before sharing. The Android APK (`python
 build-android.py`) needs the JDK and Android SDK and was not run for this skill.
 
 ## Test
 
 ```bash
-node qa/check.js              # full gate: syntax, region markers, API getters, headless gameplay harness (~259 PASS, 0 FAIL, about 2 min)
+node qa/check.js              # full gate: syntax, region markers, API getters, headless gameplay harness (~275 PASS, 0 FAIL, about 5 min)
 node qa/check.js --no-browser # static checks only, a few seconds
 ```
 
@@ -84,6 +85,9 @@ npm run build:android    # python build-android.py
 ```
 
 ## Gotchas
+
+- **The Pit Stop opens after levels 4, 8, … 36** and keeps the game in upgrade mode until Continue. A script that clears one of those levels
+  must also press Continue (`click shop-continue`, or `eval blueballs.debug.shop.close()`). `eval blueballs.debug.shop.open(2)` opens it on any level.
 
 - **`?debug` pages skip the first-run training.** The driver and the gate always load `?debug`, so `start` goes straight to level 1. To see
   the training, run `"script qa/drive/train.js"` (it arms it and presses Play) or `eval blueballs.debug.training.arm(true)` then `click start-run`.

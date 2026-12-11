@@ -19,7 +19,8 @@ else{try{new vm.Script(m[1],{filename:'index.html'});report(true,'syntax: inline
 // blue ball family part and the new part for the special blue balls, is there once and in order, and that the game still offers its read-only bank info.
 // M (comfort settings, threat rings, effect control), N (phone controls), O (encounter director) and P (onboarding, unlock cards, enemy
 // intros) were added by the gameplay polish milestone.
-for(const L of 'ABCDEFGHIJKLMNOPQ'){
+// R (pit stop: the shop inside a run) was added by the run-shop task.
+for(const L of 'ABCDEFGHIJKLMNOPQR'){
  const pairs=[[`// ==== REGION ${L}:`,`// ==== END ${L} ====`],[`/* ==== CSS ${L} ==== */`,`/* ==== END CSS ${L} ==== */`],[`<!-- ==== HTML ${L} ==== -->`,`<!-- ==== END HTML ${L} ==== -->`]];
  for(const [a,b] of pairs){const na=html.split(a).length-1,nb=html.split(b).length-1,ia=html.indexOf(a),ib=html.indexOf(b);
   if(na!==1||nb!==1||ia>ib)report(false,`regions: ${a} / ${b} must appear once each, in order (found ${na}/${nb})`);}

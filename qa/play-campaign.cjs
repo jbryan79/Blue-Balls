@@ -27,6 +27,7 @@ const pageScript=`(async()=>{
  while(performance.now()<end&&A.level<=${Number(maxLevel)}){
   await raf();const now=performance.now(),gap=now-last;last=now;f++;
   const mode=A.state.mode;
+  if(mode==='upgrade'&&!document.getElementById('shop').hidden){document.getElementById('shop-continue').click();A.debug.key(' ',true);continue;} // Pit Stop: buy nothing, continue
   if(mode==='upgrade'){const order=['shield','rate','damage','bore','pierce','pulse','combo'],pick=order.map(id=>A.offers.indexOf(id)).find(i=>i>=0);const b=document.querySelectorAll('.upgrade-card')[pick??0];if(b)b.click();A.debug.key(' ',true);continue;}
   if(mode==='paused'){out.invalidFocus=true;out.events.push({t:Math.round(now-t0),level:lvl,ev:'paused (focus='+document.hasFocus()+', hidden='+document.hidden+'), resuming'});A.debug.setMode('playing');A.debug.key(' ',true);await raf();last=performance.now();continue;}
   if(mode!=='playing'){out.events.push({t:Math.round(now-t0),ev:'mode '+mode});break;}

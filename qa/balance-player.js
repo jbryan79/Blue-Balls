@@ -9,7 +9,7 @@
   for(let trial=0;trial<(config.trials||10);trial++){
    let seed=1234+trial;
    Math.random=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
-   if(A.state.mode==='upgrade')D.querySelector('.upgrade-card')?.click();
+   if(A.state.mode==='upgrade'){D.querySelector('.upgrade-card')?.click();if(!E('shop').hidden)E('shop-continue').click();}
    A.debug.setMode('over');A.debug.setQuality('off');
    A.debug.setOwned(config.owned?{trigger:3,promotion:2,dense:3,seeker:1,plating:3,pulsecell:1}:{});
    A.setDifficulty(tier);E('start-run').click();A.debug.key(' ',true);
@@ -17,7 +17,8 @@
    // Aiming every fourth 180 Hz simulation frame matches the real-time player's sampling.
    for(;frames<270000&&A.level<=40;frames++){
     if(A.state.mode==='over')break;
-    if(A.state.mode==='upgrade'){
+    if(A.state.mode==='upgrade'&&!E('shop').hidden){E('shop-continue').click();A.debug.key(' ',true);} // Pit Stop: buy nothing, continue
+    else if(A.state.mode==='upgrade'){
      const pick=order.map(id=>A.offers.indexOf(id)).find(i=>i>=0);
      D.querySelectorAll('.upgrade-card')[pick??0].click();A.debug.key(' ',true);
     }

@@ -208,6 +208,20 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){.q-bar u{transition:none}}
 /* ==== END CSS Q ==== */
 
+/* ==== CSS R ==== */
+/* In plain words: the Pit Stop uses the upgrade screen's cards, four across on a wide screen, two on a narrow one, one on a phone.
+   A card you can't afford is dimmed but can still be focused, so it can say how much is missing. */
+.shop-panel{width:min(980px,100%)}.shop-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shop-card{display:flex;flex-direction:column;gap:8px;text-align:left;padding:16px;min-height:132px;border-radius:8px}.shop-card b{font-size:16px;font-weight:600;color:var(--white)}
+.shop-card span{font-size:13px;line-height:1.5;color:var(--muted)}.shop-card small{margin-top:auto;font-size:11px;color:var(--cyan);font-family:'JetBrains Mono',monospace}
+.shop-hopper{font:600 13px/1.4 'JetBrains Mono',monospace;color:var(--cyan)!important;letter-spacing:.06em;margin:-10px 0 18px!important}
+.shop-card[aria-disabled="true"],#shop-reroll[aria-disabled="true"]{opacity:.55}.shop-card:disabled{opacity:.4;cursor:default}
+.shop-actions{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}.shop-actions button{min-width:150px;min-height:44px}
+.shop-status{min-height:20px;margin:14px 0 0;font-size:13px;color:var(--muted)}.touch-ui .shop-keys{display:none}
+@media(max-width:900px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.shop-grid{grid-template-columns:1fr}.shop-card{min-height:0}.shop-panel{padding:12px 4px calc(12px + env(safe-area-inset-bottom))}}
+/* ==== END CSS R ==== */
+
 
 /* ==== CSS B ==== */
 #threat-layer{position:absolute;inset:0;pointer-events:none;overflow:clip}
@@ -447,6 +461,17 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   <!-- In plain words: the boss's name with its health bar under it. It only shows during a boss fight and never takes taps. -->
   <div id="boss-bar" class="q-bar" role="img" aria-label="Boss health" hidden><b id="boss-name"></b><i><u id="boss-hp"></u></i></div>
   <!-- ==== END HTML Q ==== -->
+  <!-- ==== HTML R ==== -->
+  <!-- In plain words: the Pit Stop, a shop that opens between stages. Four boost cards, a reroll and a Continue button. -->
+  <section class="overlay" id="shop" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden><div class="upgrade-panel shop-panel">
+   <h2 id="shop-title">Pit Stop</h2>
+   <p>Spend this run's Blue Bucks on a boost for this run.<span class="shop-keys"> Press 1 to 4 to buy, R to reroll, C to continue.</span></p>
+   <p class="shop-hopper" id="shop-hopper"></p>
+   <div class="upgrade-grid shop-grid" id="shop-options"></div>
+   <div class="shop-actions"><button type="button" id="shop-reroll">Reroll</button><button type="button" class="primary" id="shop-continue">Continue</button></div>
+   <p class="shop-status" id="shop-status" role="status" aria-live="polite"></p>
+  </div></section>
+  <!-- ==== END HTML R ==== -->
   <section class="overlay" id="menu" aria-label="Start or resume game"><canvas id="fireworks" aria-hidden="true" hidden></canvas><div class="intro">
    <svg class="shooter-art" viewBox="0 0 200 190" role="img" aria-label="The shooter: a cartoon of Donald Trump in a navy suit and long red tie"><path fill="var(--sleeve)" d="M6 190 16 122Q20 96 60 88l22-8h36l22 8q40 8 44 34l10 68Z"/><path fill="var(--white)" d="M82 80l18 52 18-52Z"/><path fill="var(--lapel)" d="M82 80 62 92l32 66 6-26Zm36 0 20 12-32 66-6-26Z"/><path fill="var(--tie)" d="M94 90h12l-2 10 6 68-10 16-10-16 6-68Z"/><path fill="#c98452" d="M86 66h28v18l-14 9-14-9Z"/><ellipse fill="var(--tan)" cx="70" cy="52" rx="5" ry="8"/><ellipse fill="var(--tan)" cx="130" cy="52" rx="5" ry="8"/><path fill="var(--tan)" d="M71 44q-2-26 29-27 31 1 29 27 3 24-9 33-20 12-40 0-12-9-9-33Z"/><ellipse fill="#fbd3ad" cx="88" cy="49" rx="9" ry="5.5"/><ellipse fill="#fbd3ad" cx="112" cy="49" rx="9" ry="5.5"/><path fill="none" stroke="#1c2233" stroke-width="2.4" stroke-linecap="round" d="M83 50q5-2 10 0m14 0q5-2 10 0"/><path fill="none" stroke="#f8c95a" stroke-width="3.4" stroke-linecap="round" d="M80 41l14 3m12 0 14-3"/><path fill="none" stroke="#c98452" stroke-width="2" stroke-linecap="round" d="M97 52q-3 8 3 9"/><ellipse fill="#c96a5c" cx="100" cy="69" rx="6.5" ry="3.2"/><path fill="none" stroke="#c98452" stroke-width="1.6" stroke-linecap="round" d="M88 74q12 7 24 0"/><path fill="var(--hair)" d="M68 50Q58 22 82 9q30-13 52 6 12 14-2 35 2-16-12-22-24-8-40 2-9 7-12 20Z"/><path fill="#fbd05a" d="M72 36Q86 12 128 24 100 20 84 34q-7 5-12 2Z"/><path fill="var(--hair)" d="M68 46q-4 12 1 22l4-18Zm64 0q4 12-1 22l-4-18Z"/><path fill="#d3222f" d="M128 104h10v6h-10Z"/><path fill="#fff" d="M128 106h10v2h-10Z"/><path fill="#27408f" d="M128 104h4v3h-4Z"/></svg>
    <h2 id="menu-title">BLUE BALLS</h2><p class="description" id="menu-description">Pop the blue balls before they reach you. 40 levels to the White House.</p>
@@ -596,7 +621,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  const WARP_TIME=3.4,SHARDS=720,FIREBALLS=12,INNER_STARS=800,TUBE_RADIUS=30;
  const freshPerks=()=>({rate:0,damage:0,bore:0,shield:0,pulse:0,pierce:0,combo:0});
  const state={mode:'ready',wave:1,won:false,score:0,shield:5,maxShield:5,kills:0,shots:0,hits:0,pulses:2,pulseCap:3,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks(),visor:0,pixelRatio:1,gun:'mg',god:false,training:false}; // god: this run started with god mode on (its score is not ranked). training: the playable training is running (REGION P).
- const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[],onRunEnd:[],onLevelClear:[],onInputClear:[],onRankUp:[],onBeat:[],onBoss:[],onGrace:[]}; // onGrace(e): a contact the shield held for free (HIT_GRACE); feedback only
+ const hooks={preUpdate:[],postUpdate:[],preRender:[],postRender:[],onInit:[],onShot:[],onHit:[],onKill:[],onDamage:[],onDodge:[],onPass:[],onSpawnSoon:[],onSpawn:[],onLunge:[],onPulse:[],onLevel:[],onWarp:[],onMode:[],onResize:[],onAudio:[],onQuality:[],onDifficulty:[],onSplash:[],onWipeStart:[],onWipeEnd:[],onRunEnd:[],onLevelClear:[],onInputClear:[],onRankUp:[],onBeat:[],onBoss:[],onGrace:[],onShop:[],onShopBuy:[]}; // onGrace(e): a contact the shield held for free (HIT_GRACE); feedback only
  // A hook that throws is reported once and skipped, so one feature's bug cannot stop the frame loop.
  const on=(n,f)=>{hooks[n].push(f);return f;},emit=(n,a,b,c)=>{const l=hooks[n];for(let i=0;i<l.length;i++){try{l[i](a,b,c);}catch(err){if(!l[i].failed){l[i].failed=true;console.error('hook '+n+' failed:',err);}}}};
  let timeScale=1,timeScaleHold=0; // hit-stop: frame() multiplies dt by timeScale; hold is seconds remaining
@@ -610,19 +635,28 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  function applyMods(){const o=record.bank.owned,t=id=>o[id]||0;
   mods.cooldown=1/(1+.10*t('trigger'));mods.damage=t('dense');mods.hitArea=t('seeker')?1.2:1;mods.killsPerRank=[25,22,20][t('promotion')];mods.shield=t('plating');mods.pulses=t('pulsecell');return mods;}
  applyMods();
- const weaponRank=()=>Math.min(5,Math.floor(state.kills/mods.killsPerRank));
+ // Run boosts: bought at the Pit Stop (REGION R) and gone when the run ends. They never touch mods, the bank or the save. All-neutral
+ // values give exactly the base game. damage adds, rate divides the gun cooldown, speed scales new balls, pay scales hopper kill pay,
+ // rank adds gun ranks (never past 5), loan is a Red Ball id fired at max rank in place of the equipped one.
+ // In plain words: things you buy in the mid-run shop live here, only for this run.
+ const runBoosts={damage:0,rate:1,speed:1,pay:1,rank:0,loan:null};
+ const resetBoosts=()=>Object.assign(runBoosts,{damage:0,rate:1,speed:1,pay:1,rank:0,loan:null});
+ // The run's hopper as Blue Bucks, and spending from it (REGION J fills these in; the Pit Stop calls them).
+ const runHopper={bucks:()=>0,spend:()=>false,spent:()=>0};
+ let pitStop=null; // REGION R sets {due(),open(perkName),isOpen(),key(e)}
+ const weaponRank=()=>Math.min(5,Math.floor(state.kills/mods.killsPerRank)+runBoosts.rank);
  // Hairy HP and Recycler power share one curve, so a hairy ball always takes about four Recycler hits.
  const hairyHp=(wave=state.wave)=>8+Math.min(88,Math.floor(Math.max(0,wave-5)/5));
  // Dense Rounds stops at rank 4: the Recycler's power already scales with level.
- const weaponDamage=()=>{const r=weaponRank();return (r<2?1:r===5?Math.max(2,Math.ceil(hairyHp()/4)):2)+(r<5?mods.damage:0)+state.perks.damage;};
+ const weaponDamage=()=>{const r=weaponRank();return (r<2?1:r===5?Math.max(2,Math.ceil(hairyHp()/4)):2)+(r<5?mods.damage:0)+state.perks.damage+runBoosts.damage;};
  // In plain words: these lines decide how hard and how fast your gun shoots. Upgrades you bought in the shop make the wait between
  // shots a little shorter and each shot a little stronger, and they let you reach the best gun after fewer kills.
  const COOLDOWNS=[.135,.105,.105,.085,.065,.065]; // per rank, seconds between shots
- const weaponCooldown=(rank=weaponRank())=>COOLDOWNS[rank]*Math.pow(.8,state.perks.rate)*mods.cooldown;
+ const weaponCooldown=(rank=weaponRank())=>COOLDOWNS[rank]*Math.pow(.8,state.perks.rate)*mods.cooldown/runBoosts.rate;
  // Blue Ball variants (REGION L) and region-owned enemy types (REGION K) plug in here; see the seam list at the top.
  const variants={},spawners={};
  function registerVariant(id,impl){if(id!=='recycler'&&STORE_ITEMS.some(it=>it.id===id&&it.tab==='Red Balls'))variants[id]=impl;return impl;}
- const equippedVariant=()=>{const id=record.bank.equipped;return id!=='recycler'&&Object.prototype.hasOwnProperty.call(variants,id)?variants[id]:null;};
+ const equippedVariant=()=>{const id=runBoosts.loan&&Object.prototype.hasOwnProperty.call(variants,runBoosts.loan)?runBoosts.loan:record.bank.equipped;return id!=='recycler'&&Object.prototype.hasOwnProperty.call(variants,id)?variants[id]:null;};
  // A variant that throws is reported once and skipped, like a failing hook.
  function variantCall(v,name,a){try{v[name](a);}catch(err){if(!v.failed){v.failed=true;console.error('variant '+name+' failed:',err);}}}
  function registerSpawner(type,fn){spawners[type]=fn;return fn;}
@@ -723,15 +757,16 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  function setAim(x,y){aim.x=Math.max(2,Math.min(width-2,x));aim.y=Math.max(2,Math.min(height-2,y));$('reticle').style.transform=`translate3d(${aim.x-24}px,${aim.y-24}px,0)`;}
  const hudVariant={id:null,name:'Recycler'}; // cached display name of the equipped Blue Ball for the weapon line
  function hud(){
-  const live=liveEnemies(),counted=countedEnemies(),previewing=state.elapsed<previewUntil&&weaponRank()>=1&&weaponRank()<5&&!!equippedVariant(),signature=[touchUi(),previewing,state.training,state.god,state.score,state.wave,state.shield,state.combo,state.kills,state.shots,state.hits,state.pulses,state.gun,state.maxShield,state.mode,!!record.god,enemies.length,live,counted,enemiesSpawned,intermission>0,record.sound,record.difficulty].join('/');
+  const live=liveEnemies(),counted=countedEnemies(),previewing=state.elapsed<previewUntil&&weaponRank()>=1&&weaponRank()<5&&!!equippedVariant(),signature=[touchUi(),previewing,state.training,state.god,state.score,state.wave,state.shield,state.combo,state.kills,state.shots,state.hits,state.pulses,state.gun,state.maxShield,state.mode,!!record.god,enemies.length,live,counted,enemiesSpawned,intermission>0,record.sound,record.difficulty,!!(pitStop&&pitStop.isOpen()),runBoosts.rank,runBoosts.loan].join('/');
   if(signature===lastHud)return;lastHud=signature;
   // With god mode on the "best" shown is the god-mode best, tagged, never the real one.
   const godView=state.mode==='playing'||state.mode==='paused'||state.mode==='upgrade'?state.god:!!record.god;
   $('score').textContent=state.score.toLocaleString();$('best').textContent=godView?Math.max(record.godBest,state.score).toLocaleString()+' · GOD MODE, not ranked':Math.max(record.bestBy[record.difficulty]||0,state.score).toLocaleString();const compact=touchUi();$('wave').textContent='Level '+state.wave+'/40'+(compact?'':' · '+diff().label);
-  $('remaining').textContent=state.training?'Training':state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?'Choose an upgrade':intermission>0?'Warping to level '+(state.wave+1):bossAlive()?'Boss fight':`${Math.max(0,counted+quota-enemiesSpawned)} targets left`;
+  $('remaining').textContent=state.training?'Training':state.mode==='ready'?'Ready for launch':state.mode==='upgrade'?(pitStop&&pitStop.isOpen()?'Pit Stop':'Choose an upgrade'):intermission>0?'Warping to level '+(state.wave+1):bossAlive()?'Boss fight':`${Math.max(0,counted+quota-enemiesSpawned)} targets left`;
   // In plain words: at the best gun level, the weapon line names the red ball you picked in the Store (Recycler if you picked none).
   // The name is looked up only when the equipped id changes (hud() itself redraws on every score/kill change).
-  const rank=weaponRank();if(hudVariant.id!==record.bank.equipped){const it=STORE_ITEMS.find(i=>i.id===record.bank.equipped&&(i.id==='recycler'||variants[i.id]));hudVariant.id=record.bank.equipped;hudVariant.name=it?it.name:'Recycler';}
+  const rank=weaponRank(),vid=runBoosts.loan&&variants[runBoosts.loan]?runBoosts.loan:record.bank.equipped; // a Pit Stop loan shows its own name
+  if(hudVariant.id!==vid){const it=STORE_ITEMS.find(i=>i.id===vid&&(i.id==='recycler'||variants[i.id]));hudVariant.id=vid;hudVariant.name=it?it.name:'Recycler';}
   const toGo=rank<5?` · ${mods.killsPerRank-state.kills%mods.killsPerRank} kills to upgrade`:'';
   // The phone HUD has half the width: a short gun name and the kills still needed, nothing else.
   if(previewing&&!laserOn())$('weapon-rank').textContent=`PREVIEW · ${hudVariant.name}`+(compact?'':' · your Store red ball, for a few seconds');
@@ -1009,7 +1044,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   mesh.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(mesh);
   const kind=group?'BETAS':LABELS[type];
   const label=document.createElement('span');label.className='node-label'+(type==='hairy'?' hairy-ball':type==='splitter'?' splitter':type==='big'?' big-ball':SIZED[type]?' family-'+type:'');label.textContent=kind;$('labels').appendChild(label);
-  const e={mesh,shell,shellMaterial:ballWireMaterial,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(diff().top,13+state.wave*2.2)*(SPEED_ROLE[type]||1)*diff().speed,flash:0,phase:Math.random()*6.28,weave:0,coat,coatHp:coat?Math.ceil(maxHp*COAT_SHARE):0};
+  const e={mesh,shell,shellMaterial:ballWireMaterial,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(diff().top,13+state.wave*2.2)*(SPEED_ROLE[type]||1)*diff().speed*runBoosts.speed,flash:0,phase:Math.random()*6.28,weave:0,coat,coatHp:coat?Math.ceil(maxHp*COAT_SHARE):0};
   enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();emit('onSpawn',e);return e;
  }
  function spawn(preview=false){spawnBlueBall(preview);}
@@ -1038,7 +1073,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   if(!ready)return;$('menu').classList.remove('results-menu');clearInput();for(const e of [...enemies])removeEnemy(e);for(const b of bolts)scene.remove(b.mesh);bolts=[];
   for(const p of pulses)scene.remove(p.mesh);pulses=[];for(const r of rockets)scene.remove(r.mesh);rockets.length=0;resetFeedback();
   // In plain words: a new run starts with the extra shield bars and pulses you bought, and any leftover special blue balls are cleared.
-  applyMods();for(const id in variants)variantCall(variants[id],'reset'); // store perks apply from the first frame; variants drop old balls
+  applyMods();resetBoosts();for(const id in variants)variantCall(variants[id],'reset'); // store perks apply from the first frame; variants drop old balls
   Object.assign(state,{wave:1,won:false,score:0,shield:5+mods.shield,maxShield:5+mods.shield,kills:0,shots:0,hits:0,pulses:2+mods.pulses,pulseCap:3+mods.pulses,elapsed:0,playerX:0,playerY:0,combo:1,perks:freshPerks(),gun:'mg',god:!!record.god,training:false});graceUntil=-10;lastSeam=-10;previewUntil=-1;$('arena').classList.remove('gun-new');setMode('playing');$('upgrade').hidden=true;upgradeOffers=[];
   camera.position.set(0,0,0);camera.rotation.set(0,0,0);enemiesSpawned=0;spawnEvents=1;quota=8;spawnIn=.9;intermission=0;warp=0;lastShot=-10;lastKill=-10;lastSoundShot=-10;initialBest=record.bestBy[record.difficulty]||0;
   $('menu').hidden=true;$('reticle').hidden=false;resize();setAim(width/2,height/2);encReset(true);spawnIn=spawnNext().gap;notify('Level 1 · pop every blue ball',2);sound('wave');hud();$('scene').focus();
@@ -1152,8 +1187,8 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   const open=PERKS.filter(p=>perkLevel(p)<p.max);
   for(let i=open.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[open[i],open[j]]=[open[j],open[i]];}
   upgradeOffers=open.slice(0,3);
-  // Every perk maxed: skip the screen and warp straight on.
-  if(!upgradeOffers.length){beginWarp();return;}
+  // Every perk maxed: skip the screen and warp straight on (by way of the Pit Stop on a stage's last level).
+  if(!upgradeOffers.length){if(pitStop&&pitStop.due())pitStop.open('');else beginWarp();return;}
   setMode('upgrade');clearInput();$('reticle').hidden=true;$('notice').hidden=true;noticeTime=0;
   $('upgrade-title').textContent=`Level ${state.wave} cleared`;
   const list=$('upgrade-options');list.replaceChildren();
@@ -1167,9 +1202,12 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   const p=upgradeOffers[i];state.perks[p.id]++;
   if(p.id==='shield'){state.maxShield++;state.shield=Math.min(state.maxShield,state.shield+1);}
   if(p.id==='pulse'){state.pulseCap++;state.pulses=Math.min(state.pulseCap,state.pulses+1);}
-  upgradeOffers=[];$('upgrade').hidden=true;setMode('playing');clearInput();$('reticle').hidden=false;$('scene').focus();sound('wave');
-  beginWarp(p.name);
+  upgradeOffers=[];$('upgrade').hidden=true;
+  // On the last level of a stage the Pit Stop (REGION R) opens next, still in upgrade mode (the game stays frozen); it calls leaveUpgrade.
+  if(pitStop&&pitStop.due()){pitStop.open(p.name);return;}
+  leaveUpgrade(p.name);
  }
+ function leaveUpgrade(perkName){setMode('playing');clearInput();$('reticle').hidden=false;$('scene').focus();sound('wave');beginWarp(perkName);}
  function beginWarp(perkName){intermission=WARP_TIME;warpSounded=false;notify((perkName?perkName+' · ':'')+(record.difficulty==='expert'?'Expert: limited refills':'shield +1 · rocket +1'),1.1);hud();emit('onWarp');}
  function update(dt){emit('preUpdate',dt);updateCore(dt);emit('postUpdate',dt);}
  function updateCore(dt){
@@ -2203,7 +2241,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    const x=Math.max(0,Math.min(W-s,Math.round(W*fx0-s/2))),y=Math.max(0,Math.min(H-s,Math.round(H*(1-fy0)-s/2))),px=new Uint8Array(s*s*4);
    renderer.setRenderTarget(null);gl.readPixels(x,y,s,s,gl.RGBA,gl.UNSIGNED_BYTE,px);
    let r=0,g=0,b=0;for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];}const n=s*s;return [r/n,g/n,b/n];};
-  debugApi.rankUp=()=>{if(!debugOn()||!ready||state.mode!=='playing')return null;emit('onRankUp',weaponRank());return weaponRank();};
+  debugApi.rankUp=()=>{if(!debugOn()||!ready||state.mode!=='playing'||weaponRank()<1)return null;emit('onRankUp',weaponRank());return weaponRank();}; // rank 0 is never an upgrade in play, so it is refused here too
   // muzzle: for each hand, the flash as drawn this frame: its strength, its rectangle on screen in arena pixels, and `gap`, the distance
   // from the sight to the nearest point of that rectangle. Also whether the smoke wisp shows and how bright the muzzle light is.
   // gearLook(): every hand and gun material by name (type, has reflections, self-lit or not), and `stray`, the number of hand or gun
@@ -2607,16 +2645,22 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    if(e.killedBy==='pulse')v*=.5;else if(e.killedBy==='recycled'||e.killedBy==='child')v*=1.5;
    return v;
   };
-  let hop=0,traded=false,openId=null,opener=null,tab=TABS[0];
+  // spent: Blue Bucks spent at the Pit Stop (REGION R) this run. They come off the trade-in exactly, so the hopper's ball count (shown on
+  // the results) is never changed by shopping.
+  let hop=0,spent=0,traded=false,openId=null,opener=null,tab=TABS[0];
+  const hopperBucks=()=>Math.max(0,Math.floor(Math.floor(hop)*TRADE_MULT[record.difficulty])-spent);
+  runHopper.bucks=hopperBucks;runHopper.spent=()=>spent;
+  // Refuses anything that is not a whole number >= 1 or is more than the hopper holds; never touches the Wallet or the Vault.
+  runHopper.spend=n=>{if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>hopperBucks()||state.mode==='ready'||state.mode==='over')return false;spent+=n;return true;};
   const money=n=>n.toLocaleString(),canOpen=()=>state.mode==='ready'||state.mode==='over',itemOf=id=>STORE_ITEMS.find(i=>i.id===id),ownedOf=id=>record.bank.owned[id]||0;
   const tierName=(it,n)=>it.prices.length>1?`${it.name} ${ROMAN[n-1]}`:it.name;
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const say=(id,text)=>{$(id).textContent=text;};
   // -- Hopper: a fresh one for each run (not on resume from pause or the upgrade screen). It keeps fractions; the trade-in rounds down.
-  on('onKill',e=>{hop+=killValue(e);});
+  on('onKill',e=>{hop+=killValue(e)*runBoosts.pay;}); // pay: the Pit Stop's Bounty Magnet, 1 otherwise
   on('onLevelClear',wave=>{hop+=5*wave;});
   on('onMode',(m,prev)=>{
-   if(m==='playing'&&(prev==='ready'||prev==='over')){hop=0;traded=false;}
+   if(m==='playing'&&(prev==='ready'||prev==='over')){hop=0;spent=0;traded=false;}
    menuRow.hidden=!(m==='ready'||m==='over');
    if(openId&&!canOpen())closePanel(false); // a run started behind an open panel (debug): drop it, and leave the menu to the core
    if(m==='ready'||m==='over')refreshAll();
@@ -2625,9 +2669,9 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   // Interest comes after a run that reached level 3+: 5% of the vault, rounded down, at most 500. Interest does not count toward lifetime.
   on('onRunEnd',lines=>{
    if(traded)return;traded=true;
-   const key=record.difficulty,mult=TRADE_MULT[key],balls=Math.floor(hop),pay=Math.floor(balls*mult)+(state.won?Math.floor(500*mult):0),b=record.bank;
+   const key=record.difficulty,mult=TRADE_MULT[key],balls=Math.floor(hop),pay=Math.max(0,Math.floor(balls*mult)-spent)+(state.won?Math.floor(500*mult):0),b=record.bank;
    b.wallet+=pay;b.lifetime+=pay;
-   let line=`${money(balls)} balls → ${money(pay)} Blue Bucks (${DIFF[key].label} ×${mult})`;
+   let line=`${money(balls)} balls → ${money(pay)} Blue Bucks (${DIFF[key].label} ×${mult})`+(spent?` · Pit Stop −${money(spent)}`:'');
    const interest=state.wave>=3?Math.min(500,Math.floor(b.vault*.05)):0;
    if(interest>0){b.vault+=interest;line+=` · Vault interest +${money(interest)}`;}
    if(state.won)line+=` · Victory bonus ${Math.floor(500*mult)} included`;lines.push(line);save();refreshAll();
@@ -3551,6 +3595,133 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  };
  // ==== END Q ====
 
+ // ==== REGION R: pit stop ====
+ // A shop inside the run. After the last level of each stage (levels 4, 8, ..., 36; never in training, never after level 40) the
+ // Pit Stop opens once the upgrade pick is made. It runs in upgrade mode, so the game stays frozen exactly as on the upgrade screen. It
+ // offers four boosts drawn from POOL by a seeded generator keyed by the run seed (REGION O), the stage and the difficulty, so the same
+ // seed always shows the same shop. One reroll per visit. Prices are Blue Bucks and come out of the run's hopper through
+ // runHopper.spend (REGION J): the Wallet, the Vault, the permanent Store, mods and the save are never touched. Boosts live in runBoosts
+ // and end with the run; the "next stage" ones end when the stage after the visit is over.
+ // In plain words: every four levels you can spend some of the money you have earned this run on a boost for the rest of the run. What
+ // you spend is not banked at the end. Your saved money and the permanent shop do not change.
+ {
+  const PER_VISIT=4,RANGE=4;
+  const POOL=Object.freeze([
+   {id:'patch',name:'Patch Kit',base:30,desc:'Refill one shield bar now.',ok:()=>state.shield<state.maxShield},
+   {id:'armor',name:'Field Armor',base:90,desc:'One more shield bar for the rest of the run.',ok:()=>state.maxShield<12},
+   {id:'rpg',name:'RPG Refill',base:35,desc:'One more RPG rocket now.',ok:()=>state.pulses<state.pulseCap},
+   {id:'overcharge',name:'Overcharge',base:60,desc:'Every shot hits 1 harder for the next stage.',timed:true,ok:()=>true},
+   {id:'hairtrigger',name:'Hair Trigger',base:60,desc:'Guns fire 15% faster for the next stage.',timed:true,ok:()=>true},
+   {id:'promote',name:'Field Promotion',base:80,desc:'Your gun jumps one rank now.',ok:()=>weaponRank()<5},
+   {id:'loan',name:'Red Ball Loan',base:100,desc:'Fires at max rank instead of your Red Ball for the next stage.',timed:true,ok:()=>loanable().length>0},
+   {id:'magnet',name:'Bounty Magnet',base:50,desc:'Kills pay 25% more for the next stage.',timed:true,ok:()=>true},
+   {id:'slow',name:'Cold Snap',base:70,desc:'Balls fly 10% slower for the next stage.',timed:true,ok:()=>true}
+  ]);
+  const byId=id=>POOL.find(p=>p.id===id);
+  // Red Balls the player does not own and that are built (registered by REGION L), in catalogue order.
+  const loanable=()=>STORE_ITEMS.filter(i=>i.tab==='Red Balls'&&i.id!=='recycler'&&!record.bank.owned[i.id]&&Object.prototype.hasOwnProperty.call(variants,i.id)).map(i=>i.id);
+  const price=(id,stage)=>Math.ceil(byId(id).base*(1+.35*(stage-1)));
+  const rerollPrice=stage=>15*stage;
+  const stageNow=()=>Math.max(1,Math.floor(state.wave/RANGE));
+  const shopRng=(seed,stage,dkey)=>mulberry(((seed>>>0)^Math.imul(stage,0x27D4EB2F)^Math.imul(DIFF_KEYS.indexOf(dkey)+1,0x165667B1))>>>0);
+  // One draw: the whole pool shuffled by the stream, then the first four that can be used now (all of them when `usable` is false).
+  // A loan's Red Ball is drawn from the same stream, so it repeats too.
+  function draw(rng,usable=true,count=PER_VISIT){
+   const order=POOL.map(p=>p.id);for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+   const pick=rng(),out=[];
+   for(const id of order){if(out.length>=count)break;if(usable&&!byId(id).ok())continue;const o={id,bought:false};
+    if(id==='loan'){const list=loanable();if(!list.length&&usable)continue;o.variant=list.length?list[Math.floor(pick*list.length)]:null;}out.push(o);}
+   return out;
+  }
+  // timed: [{id, until, variant}] boosts that end once state.wave passes `until`.
+  let open=false,visit=null,timed=[],promoted=false;
+  function recompute(){
+   const n=id=>timed.filter(t=>t.id===id).length,loan=[...timed].reverse().find(t=>t.id==='loan');
+   runBoosts.damage=n('overcharge');runBoosts.rate=Math.pow(1.15,n('hairtrigger'));runBoosts.speed=Math.pow(.9,n('slow'));runBoosts.pay=Math.pow(1.25,n('magnet'));
+   runBoosts.loan=loan?loan.variant:null;
+  }
+  function apply(o,stage){
+   const id=o.id;
+   if(id==='patch')state.shield=Math.min(state.maxShield,state.shield+1);
+   else if(id==='armor'){state.maxShield++;state.shield++;}
+   else if(id==='rpg')state.pulses=Math.min(state.pulseCap,state.pulses+1);
+   else if(id==='promote'){runBoosts.rank++;promoted=true;}
+   else{timed.push({id,until:stage*RANGE+RANGE,variant:o.variant||null});recompute();}
+  }
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const say=t=>{$('shop-status').textContent=t;};
+  const nameOf=o=>o.id==='loan'&&o.variant?`${byId('loan').name}: ${(STORE_ITEMS.find(i=>i.id===o.variant)||{}).name||o.variant}`:byId(o.id).name;
+  function render(){
+   const s=visit.stage,have=runHopper.bucks(),list=$('shop-options');list.replaceChildren();
+   $('shop-title').textContent=`Pit Stop · Stage ${s}`;$('shop-hopper').textContent=`This run: ${have.toLocaleString()} Blue Bucks`;
+   visit.offers.forEach((o,i)=>{const p=price(o.id,s),b=el('button','shop-card');b.type='button';b.dataset.i=i;
+    const short=Math.max(0,p-have);
+    b.append(el('b',null,`${i+1} · ${nameOf(o)}`),el('span',null,byId(o.id).desc),el('small',null,o.bought?'Bought':short?`${p} Blue Bucks · need ${short} more`:`${p} Blue Bucks`));
+    if(o.bought){b.disabled=true;b.setAttribute('aria-label',`${nameOf(o)}: bought`);}
+    else if(short)b.setAttribute('aria-disabled','true');
+    b.onclick=()=>buy(i);list.appendChild(b);});
+   const r=$('shop-reroll'),rp=rerollPrice(s);r.textContent=visit.rerolled?'Rerolled':`Reroll (${rp})`;r.disabled=visit.rerolled;
+   if(!visit.rerolled&&rp>have)r.setAttribute('aria-disabled','true');else r.removeAttribute('aria-disabled');
+  }
+  function focusFirst(){const c=[...$('shop').querySelectorAll('button')].find(b=>!b.disabled&&b.getAttribute('aria-disabled')!=='true')||$('shop-continue');c.focus({preventScroll:true});}
+  function openShop(perkName,stage=stageNow()){
+   if(open||!ready)return false;
+   if(state.mode!=='upgrade')setMode('upgrade');clearInput();$('reticle').hidden=true;$('notice').hidden=true;noticeTime=0;$('upgrade').hidden=true;
+   const rng=shopRng(enc.seed,stage,record.difficulty);visit={stage,rng,perkName,offers:draw(rng),rerolled:false};open=true;promoted=false;
+   say('Boosts last for this run only. What you spend here is not banked at the end.');render();$('shop').hidden=false;hud();focusFirst();
+   emit('onShop',stage,visit.offers.map(o=>o.id));return true;
+  }
+  function buy(i){
+   if(!open)return 'closed';const o=visit.offers[i];if(!o)return 'none';if(o.bought){say(`${nameOf(o)} is already bought.`);return 'bought';}
+   if(!byId(o.id).ok()){say(`${nameOf(o)} would do nothing right now.`);return 'useless';}
+   const p=price(o.id,visit.stage);
+   if(!runHopper.spend(p)){say(`${nameOf(o)} costs ${p}. You need ${p-runHopper.bucks()} more Blue Bucks.`);return 'short';}
+   o.bought=true;apply(o,visit.stage);sound('wave');say(`${nameOf(o)} bought for ${p} Blue Bucks.`);emit('onShopBuy',o.id,p);render();hud();
+   focusFirst(); // the bought card is now disabled and the cards were rebuilt, so focus moves to the first live control
+   return 'ok';
+  }
+  function reroll(){
+   if(!open)return 'closed';if(visit.rerolled){say('One reroll per stop.');return 'used';}
+   const p=rerollPrice(visit.stage);if(!runHopper.spend(p)){say(`A reroll costs ${p}. You need ${p-runHopper.bucks()} more Blue Bucks.`);return 'short';}
+   visit.rerolled=true;visit.offers=draw(visit.rng);say(`New offers for ${p} Blue Bucks.`);render();focusFirst();return 'ok';
+  }
+  // Leaving: hide the panel, announce a promotion now that the HUD is visible again, and warp on through the core.
+  function close(){
+   if(!open)return false;open=false;$('shop').hidden=true;const name=visit.perkName;visit=null;
+   if(promoted&&state.mode==='upgrade'){promoted=false;emit('onRankUp',weaponRank());}
+   leaveUpgrade(name);return true;
+  }
+  function key(e){
+   if(e.repeat)return;const k=e.key.toLowerCase(),n=Number(e.key);
+   if(n>=1&&n<=PER_VISIT){e.preventDefault();buy(n-1);return;}
+   if(k==='r'){e.preventDefault();reroll();return;}
+   if(k==='c'||(k==='enter'&&!e.target.closest('button'))){e.preventDefault();close();return;}
+   if(k==='tab'){const list=[...$('shop').querySelectorAll('button')].filter(b=>!b.disabled);if(!list.length)return;const i=list.indexOf(document.activeElement);
+    e.preventDefault();list[(i<0?0:i+(e.shiftKey?-1:1)+list.length)%list.length].focus();}
+  }
+  $('shop-reroll').onclick=()=>reroll();$('shop-continue').onclick=()=>close();
+  pitStop={due:()=>!state.training&&state.wave%RANGE===0&&state.wave<CAMPAIGN_LEVELS&&(state.mode==='upgrade'||state.mode==='playing'),open:openShop,isOpen:()=>open,key};
+  // "Next stage" boosts end when the level after their stage starts; a new run starts clean (the core resets runBoosts in start()).
+  on('onLevel',()=>{const before=timed.length;timed=timed.filter(t=>state.wave<=t.until);if(timed.length!==before)recompute();});
+  on('onMode',(m,prev)=>{
+   if(m==='playing'&&(prev==='ready'||prev==='over')){timed=[];promoted=false;}
+   if(open&&m!=='upgrade'){open=false;visit=null;$('shop').hidden=true;} // a run ended or restarted behind the panel (debug only)
+  });
+  if(debugApi)debugApi.shop={
+   get isOpen(){return open;},get stage(){return visit?visit.stage:null;},
+   get offers(){return visit?visit.offers.map(o=>({id:o.id,variant:o.variant||null,bought:o.bought,price:price(o.id,visit.stage)})):null;},
+   get boosts(){return {...runBoosts,timed:timed.map(t=>({...t}))};},
+   get hopper(){return {bucks:runHopper.bucks(),spent:runHopper.spent()};},
+   open(stage){if(!debugOn()||state.mode!=='playing'||intermission>0)return false;return openShop('',stage>0?Math.floor(stage):stageNow());},
+   buy(i){return debugOn()?buy(i):null;},reroll(){return debugOn()?reroll():null;},close(){return debugOn()?close():null;},
+   price(id,stage){return byId(id)?price(id,stage):null;},
+   // The first draw's whole order for a seed, stage and difficulty, ignoring what can be used right now: [ids], all nine. The shop shows
+   // the first four of these that can be used. Nothing is opened or spent.
+   plan(seed=enc.seed,stage=1,dkey=record.difficulty){if(!debugOn()||!DIFF[dkey])return null;return draw(shopRng(Number(seed)>>>0,stage,dkey),false,POOL.length).map(o=>o.id);}
+  };
+ }
+ // ==== END R ====
+
 
  $('start-run').onclick=beginRun;$('resume-run').onclick=resume;$('exit-run').onclick=exitRun;$('pause').onclick=pause;$('pulse').onclick=pulse;$('gun').onclick=switchGun;$('sound').onclick=()=>{record.sound=!record.sound;record.soundChosen=true;save();sound('pew',1);lastHud='';hud();};
  addEventListener('scroll',locateArena,{passive:true});
@@ -3586,6 +3757,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  $('arena').addEventListener('touchmove',e=>{if(state.mode==='playing'&&e.cancelable)e.preventDefault();},{passive:false});
  addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='p'||e.key==='Escape'){if(!e.repeat){state.mode==='playing'?pause():state.mode==='paused'?resume():null;}return;}
+  if(state.mode==='upgrade'&&pitStop&&pitStop.isOpen()){pitStop.key(e);return;}
   if(state.mode==='upgrade'){const n=Number(e.key);if(n>=1&&n<=3&&!e.repeat){e.preventDefault();pickUpgrade(n-1);}return;}
   if(state.mode!=='playing'||e.target.closest('input,textarea,[contenteditable="true"]'))return;
   if(e.key===' '&&e.target.closest('button,a'))return;
@@ -3621,7 +3793,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   let prev=[],navDir='',navNext=0,used=false;
   const axis=v=>Math.abs(v)<DEAD?0:(v-Math.sign(v)*DEAD)/(1-DEAD),curve=v=>v*Math.abs(v);
   const usable=n=>!n.disabled&&!n.hidden&&n.tabIndex>=0&&n.offsetParent!==null;
-  const layer=()=>{for(const id of ['store','vault'])if(!$(id).hidden)return $(id);if(state.mode==='upgrade'&&!$('upgrade').hidden)return $('upgrade');return $('menu').hidden?null:$('menu');};
+  const layer=()=>{for(const id of ['store','vault'])if(!$(id).hidden)return $(id);if(state.mode==='upgrade'&&!$('upgrade').hidden)return $('upgrade');if(state.mode==='upgrade'&&!$('shop').hidden)return $('shop');return $('menu').hidden?null:$('menu');};
   const items=root=>[...root.querySelectorAll('button,summary,input,select,a[href]')].filter(usable);
   // Moves focus to the nearest control in the pushed direction; at an edge it wraps through the list in reading order.
   function nav(dx,dy){

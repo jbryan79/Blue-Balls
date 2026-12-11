@@ -337,7 +337,7 @@
   // also check that the sight turns red over a ball. At the end the run is closed and the difficulty put back.
   {
    const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id);
-   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const toOver=async()=>{if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
    const fresh=async(rank=0)=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);A.debug.variants.arena();A.debug.setRank(rank);A.debug.setShield(99);};
    const pointAt=(x,y)=>{const ar=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:ar.left+x,clientY:ar.top+y,bubbles:true}));};
    const aimAt=t=>pointAt(t.x,t.y),aimCentre=()=>{const ar=E('arena').getBoundingClientRect();pointAt(ar.width/2,ar.height/2);};
@@ -419,7 +419,7 @@
    A.debug.hook('onHit',(e,p,dmg)=>{if(!armed)return;eff+=dmg+Math.min(0,e.hp);if(e.hitBy==='child')childHits++;});
    A.debug.hook('onKill',e=>{if(armed&&e.killedBy!=='pulse')kills++;});
    const toOver=async()=>{
-    if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+    if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}
     if(A.state.mode==='playing'){E('pause').click();await sleep(60);}
     if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}
    };
@@ -499,7 +499,7 @@
   // every held control. At the end everything is put back.
   {
    const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug;
-   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const toOver=async()=>{if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
    const fresh=async()=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setShield(99);};
    const park=(type,x,y,z)=>dbg.spawn(type,x,y,z,{custom:true,uncounted:true}),rect=()=>E('arena').getBoundingClientRect();
    const ptr=(el,type,x,y,o={})=>el.dispatchEvent(new W.PointerEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,button:0,...o}));
@@ -602,7 +602,7 @@
   // at the same moment cost only one shield bar.
   {
    const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug,T=i=>A.targets[i];
-   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const toOver=async()=>{if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
    const fresh=async(rank=0)=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setRank(rank);dbg.setShield(99);};
    const park=(type,x,y,z)=>dbg.spawn(type,x,y,z,{custom:true,uncounted:true});
    const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},aimAt=t=>mouseTo(t.x,t.y),shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);};
@@ -663,7 +663,7 @@
   // exploding shot. Last, they let a whole level fly past without firing a shot and check the level still ends.
   {
    const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug,enc=dbg.encounter,DK=['beginner','intermediate','hard','expert'];
-   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const toOver=async()=>{if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
    const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);};
    dbg.setQuality('off');
    // 1. The plan is a pure function of level, seed and difficulty.
@@ -691,7 +691,7 @@
    for(let n=0;n<4000&&!done;n++){const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved)dbg.kill(i);dbg.setShield(99);dbg.tick(.04,1);}
    const live=enc.log.filter(b=>b.level===8).map(b=>b.kind+':'+b.type+':'+b.count).join(' '),want=enc.plan(8,777,'intermediate').map(b=>b.kind+':'+b.type+':'+b.count).join(' ');
    log(done===1&&live===want&&A.spawned>=A.quota,'encounters: a played level 8 follows its seeded plan beat for beat and clears ('+enc.log.filter(b=>b.level===8).length+' beats, '+A.spawned+'/'+A.quota+' balls)');
-   if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+   if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}
    // 4. Formations. A line sits in one lane 8 units apart and one laser shot hits all of it; a cluster fits inside one splash; a picket is
    // spread over different angles and depths.
    await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setShield(99);
@@ -715,7 +715,7 @@
    for(;ticks<6000&&!cleared&&!dbg.boss.state.alive;ticks++){dbg.setShield(99);dbg.tick(.04,1);peak=Math.max(peak,A.targets.filter(t=>!t.resolved).length);}
    const bossCame=dbg.boss.state.alive&&cleared===0&&dbg.boss.state.name==='THE NUTCRACKER';if(bossCame){dbg.kill(dbg.boss.state.index);dbg.tick(.04,2);}
    log(bossCame&&cleared===1&&A.spawned>=A.quota&&peak<=A.campaign.cap+1,'encounters: level 20 with no shots fired still sends '+A.spawned+'/'+A.quota+' balls and runs out after '+(ticks*.04).toFixed(0)+' s of game time (peak '+peak+' live, cap '+A.campaign.cap+'); its boss then arrives, and beating it ends the level');
-   if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();
+   if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}
    await toOver();enc.setSeed(null);A.setDifficulty('intermediate');
   }
   // ---- Bosses: a sub-boss every 5 levels and a boss every 10 (REGION Q).
@@ -726,7 +726,7 @@
   // twice, and that beating it clears the level and gives a shield bar back.
   {
    const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug,B=()=>dbg.boss.state;
-   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const toOver=async()=>{if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
    const fresh=async(rank=0)=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setRank(rank);dbg.setShield(99);};
    const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);};
    const isBoss=t=>t.type==='boss'||t.type==='subboss',balls=()=>A.targets.filter(t=>!t.resolved&&!isBoss(t));
@@ -799,7 +799,7 @@
   // new settings survive a reload.
   {
    let W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug;
-   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const toOver=async()=>{if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
    const mouseTo=(x,y)=>{const a=E('arena').getBoundingClientRect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},shoot=()=>{dbg.key(' ',true);dbg.key(' ',false);},press=k=>{dbg.key(k,true);dbg.key(k,false);};
    const live=()=>A.targets.filter(t=>!t.resolved),tr=()=>dbg.training.state,stepTo=(id,frames,each)=>{for(let n=0;n<frames&&tr().id!==id&&tr().active;n++){if(each)each();dbg.tick(.04,1);}return tr().id===id;};
    dbg.setQuality('off');await toOver();dbg.setBank(null);
@@ -874,7 +874,7 @@
   // Campaign regression: real spawning, level clears, all skies, refill rules and a single cash-out.
   {
    const W=f.contentWindow,A=W.blueballs,D=W.document,E=id=>D.getElementById(id);
-   if(A.state.mode==='upgrade')D.querySelector('.upgrade-card').click();
+   if(A.state.mode==='upgrade'){D.querySelector('.upgrade-card').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}
    A.debug.setMode('over');A.debug.setBank(null);A.setDifficulty('beginner');E('start-run').click();
    const first=A.targets.filter(t=>!t.resolved);
    log(first.length===2&&first[0].type===first[1].type&&Math.abs(first[0].z-first[1].z)<.001,'pairs: a run starts with two matching balls at the same depth');
@@ -900,7 +900,7 @@
     if(guard>=7000){stagesOK=false;break;}
     levels++;
     if((wave-1)%4===0)seen.push(A.stage.name);
-    if(wave<40){if(A.state.mode==='upgrade')D.querySelector('.upgrade-card').click();else if(A.state.mode!=='playing'){stagesOK=false;break;}}
+    if(wave<40){if(A.state.mode==='upgrade'){D.querySelector('.upgrade-card').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}else if(A.state.mode!=='playing'){stagesOK=false;break;}}
    }
    log(levels===40&&stagesOK&&new Set(seen).size===10,'campaign: all 40 levels clear through ten distinct stages ('+seen.join(', ')+')');
    log(bossFights===8,'campaign: the 40 levels include '+bossFights+' boss fights (4 sub-bosses and 4 bosses), the last one on level 40');
@@ -948,7 +948,7 @@
   const visualPass=async()=>{
    f.style.width='1280px';f.style.height='680px';await sleep(200);
    const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug;
-   const toOver=async()=>{if(A.state.mode==='upgrade')D.querySelector('#upgrade-options button').click();if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
+   const toOver=async()=>{if(A.state.mode==='upgrade'){D.querySelector('#upgrade-options button').click();if(!D.getElementById('shop').hidden)D.getElementById('shop-continue').click();}if(A.state.mode==='playing'){E('pause').click();await sleep(60);}if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}};
    const fresh=async(rank=0)=>{await toOver();A.setDifficulty('beginner');E('start-run').click();await sleep(120);dbg.variants.arena();dbg.setRank(rank);dbg.setShield(99);};
    const park=(type,x,y,z)=>dbg.spawn(type,x,y,z,{custom:true,uncounted:true}),rect=()=>E('arena').getBoundingClientRect();
    const mouseTo=(x,y)=>{const a=rect();E('scene').dispatchEvent(new W.PointerEvent('pointermove',{clientX:a.left+x,clientY:a.top+y,bubbles:true}));},aimAt=t=>mouseTo(t.x,t.y),aimCentre=()=>{const a=rect();mouseTo(a.width/2,a.height/2);};
@@ -1078,6 +1078,74 @@
     else{const bad=[];got.forEach((v,i)=>{if(!(v>=CONTRAST_MIN[i]))bad.push(names[i]+' '+v.toFixed(1)+' < '+CONTRAST_MIN[i]);});
      log(clean&&got.length===80&&CONTRAST_MIN.length===80&&bad.length===0,'contrast: the background stays clear of ball blue and shot red in both regions, on all ten stages, FX off and high (pixel ratio '+info.pixelRatio+', level '+level+')'+(bad.length?' :: '+bad.slice(0,8).join(' | '):'')+' :: '+text);}
    }
+  }
+  // ---- Pit Stop (REGION R): the shop inside a run, after the last level of each stage.
+  // In plain words: these checks make sure the mid-run shop opens after levels 4, 8, ... 36 and nowhere else, never in training, shows
+  // the same offers for the same run seed, takes exactly the price out of this run's money and nothing out of the saved money, refuses
+  // what you can't afford, keeps the game frozen while it is open, and that its boosts last one stage and never carry into a new run.
+  {
+   const W=f.contentWindow,D=W.document,A=W.blueballs,E=id=>D.getElementById(id),dbg=A.debug,S=dbg.shop,enc=dbg.encounter;
+   const leave=async()=>{
+    if(A.state.mode==='upgrade'){const u=D.querySelector('#upgrade-options button');if(!E('upgrade').hidden&&u)u.click();if(!E('shop').hidden)E('shop-continue').click();}
+    if(A.state.mode==='playing'){E('pause').click();await sleep(60);}
+    if(A.state.mode==='paused'){E('exit-run').click();await sleep(60);}
+   };
+   const fresh=async(dkey='intermediate')=>{await leave();A.setDifficulty(dkey);E('start-run').click();await sleep(120);dbg.setShield(99);};
+   // Clear level `wave` for real (quota 1): pop what spawns until the level-clear fires; returns the mode afterwards.
+   const clear=wave=>{dbg.setLevel(wave,1);let n=0;while(A.state.mode==='playing'&&n++<600){const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved)dbg.kill(i);dbg.tick(.04,1);}return A.state.mode;};
+   const pickUpgrade=()=>{const u=D.querySelector('#upgrade-options button');if(A.state.mode==='upgrade'&&!E('upgrade').hidden&&u)u.click();};
+   const fund=n=>{for(let i=0;i<n;i++){const k=dbg.spawn('beta',0,0,-45);if(k>=0)dbg.kill(k);}};
+   const bankKey=()=>{const b=A.bank;return JSON.stringify([b.wallet,b.vault,b.owned,b.equipped,b.goal,b.lifetime])+JSON.stringify(dbg.weaponStats().killsPerRank);};
+   enc.setSeed(1234);dbg.setBank(null);
+   // 1. Where it opens: after levels 4, 8 and 36, not after 3 or 7.
+   {const got=[];for(const wave of [3,4,7,8,36]){await fresh();const m=clear(wave);pickUpgrade();got.push(wave+':'+(m==='upgrade'?(S.isOpen?'shop':A.state.mode):m));}
+    log(got.join(' ')==='3:playing 4:shop 7:playing 8:shop 36:shop','pit stop: opens after levels 4, 8 and 36 and not after 3 or 7 ('+got.join(' ')+')');}
+   // 2. Never in training.
+   {await leave();dbg.training.start();await sleep(60);const was=A.state.training;dbg.setLevel(4,1);let opened=false;
+    for(let n=0;n<300&&A.state.mode!=='over';n++){const ts=A.targets;for(let i=ts.length-1;i>=0;i--)if(!ts[i].resolved)dbg.kill(i);dbg.tick(.04,1);pickUpgrade();opened=opened||S.isOpen;}
+    log(was&&!opened,'pit stop: never opens in training (training '+was+', level '+A.level+', mode '+A.state.mode+')');
+    dbg.training.skip();await sleep(60);}
+   // 3. Seeded: the plan repeats for a seed, differs by stage, and the live shop at level 4 shows the plan's first four usable offers.
+   {const a=S.plan(1234,1,'intermediate'),b=S.plan(1234,1,'intermediate'),c=S.plan(1234,2,'intermediate');
+    await fresh();clear(4);dbg.setShield(2);pickUpgrade();const live=(S.offers||[]).map(o=>o.id);
+    log(a.length===9&&a.join()===b.join()&&a.join()!==c.join()&&live.join()===a.slice(0,4).join(),'pit stop: the same seed and stage give the same offers, the next stage others; live level 4 shows '+live.join(', '));}
+   // 4. Unusable offers are left out: with full shields no Patch Kit, the next usable ones from the plan instead.
+   {let stage=0;for(let s=1;s<=9&&!stage;s++)if(S.plan(1234,s,'intermediate').slice(0,4).includes('patch'))stage=s;
+    await fresh();dbg.setShield(99);S.open(stage);const live=(S.offers||[]).map(o=>o.id),want=S.plan(1234,stage,'intermediate').filter(id=>id!=='patch').slice(0,4);
+    log(stage>0&&!live.includes('patch')&&live.join()===want.join(),'pit stop: with full shields stage '+stage+' leaves out Patch Kit ('+live.join(', ')+')');}
+   // 5. Paying: the hopper drops by exactly the price, the bank and mods do not move, the trade-in is lower by the same amount.
+   {await fresh();fund(300);const bank0=bankKey(),before=S.hopper.bucks;S.open(1);const i=S.offers.findIndex(o=>o.price<=before),price=i>=0?S.offers[i].price:0;
+    const r=S.buy(i),after=S.hopper.bucks,twice=S.buy(i),afterTwice=S.hopper.bucks;
+    log(r==='ok'&&before-after===price&&S.hopper.spent===price&&twice==='bought'&&afterTwice===after,'pit stop: a '+price+' Buck purchase takes exactly '+(before-after)+' from the run ('+before+' -> '+after+'); buying it again is refused');
+    log(bankKey()===bank0,'pit stop: Wallet, Vault, owned items, equipped ball and store modifiers are unchanged by shopping');
+    S.close();await sleep(20);const last=S.hopper.bucks,w0=A.bank.wallet;E('pause').click();await sleep(60);E('exit-run').click();await sleep(60);
+    log(A.bank.wallet-w0===last&&E('results').textContent.includes('Pit Stop −'+price),'pit stop: the trade-in pays '+(A.bank.wallet-w0)+' = what was left ('+last+') and the results say "Pit Stop −'+price+'"');}
+   // 6. Refused when short: an empty hopper buys nothing and rerolls nothing.
+   {await fresh();S.open(9);const r=S.buy(0),rr=S.reroll();log(r==='short'&&rr==='short'&&S.hopper.spent===0&&S.hopper.bucks===0,'pit stop: with an empty hopper a buy ('+r+') and a reroll ('+rr+') are refused and nothing is spent');S.close();}
+   // 7. Frozen while open, the keyboard works, and Continue warps on to the next level.
+   {await fresh();fund(400);clear(8);pickUpgrade();const sp=A.spawned,sh=A.state.shield,en=dbg.enemies;dbg.tick(.04,50);
+    const frozen=A.state.mode==='upgrade'&&S.isOpen&&A.spawned===sp&&A.state.shield===sh&&dbg.enemies===en;
+    const spent0=S.hopper.spent;dbg.key('1');const keyBuy=S.hopper.spent>spent0||S.offers[0].bought;dbg.key('c');const closed=!S.isOpen&&A.state.mode==='playing';
+    let n=0;while(A.level<9&&n++<200)dbg.tick(.04,1);
+    log(frozen&&keyBuy&&closed&&A.level===9,'pit stop: the game stays frozen while it is open, 1 buys, C continues and the warp reaches level '+A.level+' (frozen '+frozen+', key buy '+keyBuy+', closed '+closed+')');}
+   // 8. Boosts: a "next stage" boost bought at stage 1 lasts through level 8, is gone at level 9, and never reaches a new run.
+   {await fresh();fund(600);const TIMED=['overcharge','hairtrigger','loan','magnet','slow'];let stage=0,i=-1;
+    // Leaving the shop starts the warp (3.4 s), and the shop only opens outside a warp, so each miss ticks 4 s on before the next try.
+    for(let s=1;s<=9&&i<0;s++){S.open(s);i=S.offers.findIndex(o=>TIMED.includes(o.id));if(i<0){S.close();dbg.setShield(99);dbg.tick(.04,100);}else stage=s;}
+    const id=i>=0?S.offers[i].id:'none',r=i>=0?S.buy(i):'none',b1=S.boosts,until=b1.timed.length?b1.timed[0].until:-1;S.close();
+    dbg.setLevel(until,1);const kept=S.boosts.timed.length===1;dbg.setLevel(until+1,1);const gone=S.boosts.timed.length===0&&S.boosts.damage===0&&S.boosts.rate===1&&S.boosts.speed===1&&S.boosts.pay===1&&S.boosts.loan===null;
+    await fresh();const clean=S.boosts.timed.length===0&&S.boosts.rank===0;
+    log(r==='ok'&&until===stage*4+4&&kept&&gone&&clean,'pit stop: '+id+' bought at stage '+stage+' lasts through level '+until+', ends at level '+(until+1)+' and a new run starts with no boosts');}
+   // 9. Fits the window at desktop and two phone sizes: every card and button is inside the arena width, and Continue can be scrolled to.
+   {const res=[];let ok=true;
+    for(const [fw,fh] of [[1280,680],[390,844],[320,568]]){f.style.width=fw+'px';f.style.height=fh+'px';await sleep(250);
+     await fresh();fund(100);S.open(2);await sleep(60);const ar=E('arena').getBoundingClientRect(),bs=[...E('shop').querySelectorAll('button')];
+     const fit=bs.length===6&&bs.every(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=ar.left-1&&r.right<=ar.right+1;});
+     E('shop-continue').scrollIntoView({block:'nearest'});const c=E('shop-continue').getBoundingClientRect(),reach=c.top>=ar.top-1&&c.bottom<=ar.bottom+1;
+     ok=ok&&fit&&reach;res.push(Math.round(ar.width)+'x'+Math.round(ar.height)+(fit&&reach?' ok':' fit '+fit+' reach '+reach));S.close();}
+    f.style.width='1280px';f.style.height='680px';await sleep(250);
+    log(ok,'pit stop: four cards, Reroll and Continue fit the arena width and Continue can be reached ('+res.join(', ')+')');}
+   await leave();enc.setSeed(null);dbg.setBank(null);
   }
   await visualPass();
   if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);

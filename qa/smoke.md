@@ -45,6 +45,19 @@ Open `index.html?debug` (add `&perf=1` for the overlay), open DevTools, paste `q
 `blueballs.debug`: `spawn(type,x,y,z)`, `damage(side)`, `setShield(n)`, `kill(i)`, `warp()`, `setMode(m)`, `setQuality(tier)`, `setStage(i)`, `key(k,down)`, `contextLoss()`, `tick(seconds,count,draw)`, `step(ms,count)`, `hook(name,fn)`, `traitors.plan(level)`, `traitors.setLevel(n,quota)`, `traitors.state`, `grant(n)`, `setRank(r)`, `setOwned(o)`, `loadBank(raw)`, `weaponStats()`, `setBank(raw)` (replace the whole bank, `null` for the empty default), `buy(id,tier)`, `equip(id)`, `pin(id)`, `vault(dir,amount)` (these return a reason string or `{ok,...}`), plus read-only `enemies`, `elapsed`, `hooks`, `hopper`; `killValue(e)` prices a kill. Variants: `variants.state`, `variants.arena()`, `variants.spawnAlpha(x,y,z,vx)`, `variants.alphas`. `node qa/perf-variants.js [seconds]` prints the headless per-variant frame table. `spawn(type,x,y,z,{custom,uncounted})` flags a test ball.
 `blueballs.setDifficulty(key)` works only between runs; `blueballs.difficulty`, `blueballs.difficulties`, `blueballs.state.visor` and `blueballs.state.pixelRatio`, `blueballs.stage`, `blueballs.fxTier` and `blueballs.bank` (a copy of the saved Blue Bucks bank) are read-only.
 
+## 2026-12-10: visual pass (manual checks)
+
+The gate covers the ring lights, ball rims, hand and gun materials, muzzle flash, hit marker, shield break, upgrade banner (desktop and phone), background contrast and GPU memory. These need eyes, and a real GPU: the gate and the perf numbers run on software rendering.
+
+- [ ] V1. Menu, then Play: Deep Space looks like the menu art (dark navy, cobalt and cyan ring lights, light spilling on the wall and floor). Step through all ten stages (`npm run drive -- "start beginner" "eval window.vpStage=3" "script qa/drive/vp-stage.js" "shot stage3"`): each keeps its own colours and the balls and red shots stay easy to see.
+- [ ] V2. Balls: glossy, with a thin glowing rim at near, mid and far range. STINKY (green), SHITTY (brown), SWOLLEN (pink) and BROWN (tan) are told apart at a glance. Shoot a big ball until it is painted: the rim stays.
+- [ ] V3. Hands and guns at each weapon rank and the laser: shaded, with a glowing edge; on FX high they mirror the tunnel lights, on FX low and off they do not. Fire: the flash vents sideways, never covers the reticle, and is smaller with Flashes: Reduced.
+- [ ] V4. Feedback: hits blink the ticks around the reticle (gold on a kill); a lost shield bar cracks and the screen edge pulses red; "Shield held" blinks the bars blue; an upgrade shows the banner top right (phone: one line under the middle, clear of every button and the tip card). With Flashes: Reduced none of these animate.
+- [ ] V5. Real GPU and a real phone: frame rate at FX high (desktop) and FX low (phone) is no worse than before the visual pass, and FX does not auto-degrade sooner. `npm run drive -- --gpu --headed "start hard" "eval window.vpTier='high'" "script qa/drive/vp-perf.js"` prints draw calls, triangles and frame time.
+- [ ] V6. The README screenshots in `docs/media/` predate this pass and need retaking.
+
+Debug helpers added: `measure(on)`, `clearField(on)`, `samplePixels(fx,fy,frac)`, `rankUp()`, `lookOf(i)`, `gearLook()`, and read-only `frameInfo`, `tunnelLook`, `muzzle`, `feedbackNow`. Driver scripts: `qa/drive/vp-stage.js`, `vp-perf.js`, `vp-contrast.js`.
+
 ## 2026-11-22: gameplay polish milestone (manual checks)
 
 Sound, Music, FX and Mouse look are now in the settings list (pause menu, or Settings on the start menu), not in the toolbar: use them there for item 8. `npm run check`, `npm run check:reduced` and `npm run check:phone` run the gate; `npm run drive -- ...` is the real-time driver.
@@ -62,6 +75,7 @@ Sound, Music, FX and Mouse look are now in the settings list (pause menu, or Set
 - [ ] Q1. Bosses: play to level 5 (or `script qa/drive/boss.js`). The sub-boss arrives when the level is empty, with its name, health bar and rule card, and nothing overlaps on a phone. Stand still through a charge (one shield bar, red ring), then cross over (green ring, "Dodged"). Shoot it while its eyes are red ("CRITICAL"). Fire an RPG: the bar drops by a third and the boss lives. Beat it: shield +1 and the upgrade screen.
 - [ ] Q3. Music (needs ears): Sound and Music on, play two minutes. A steady 138 bpm trance track: kick, offbeat bass, plucked arpeggio with echo; after about 28 s the drums drop out for pad and piano, a riser, then the full drop. The upgrade screen and the warp play the soft part. Kills stay audible, nothing clicks or distorts, and Music off / pause silence it at once. Check on a phone speaker too.
 - [ ] Q2. Level 10 (`eval window.bossLevel=10` first): the crowned boss gets angry at half health (red bar) and charges twice. On a phone, check the charge can be dodged with the pad on every difficulty and that the fight length feels right.
+- [ ] R1. Pit Stop: clear level 4 and pick an upgrade. The Pit Stop opens with four cards, your run's Bucks and Reroll. Buy one: the Bucks drop by its price and the card says Bought. Continue warps to level 5. End the run: the results line says "Pit Stop −N" and the Wallet grew by that much less. On a phone the cards stack in one column, Continue is reachable, and no key hints show.
 
 ## 2026-11-19: campaign update
 
