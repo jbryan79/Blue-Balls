@@ -13,6 +13,10 @@
  --gold:#f1ce63; --danger:#ff8d9e; --good:#9fe0a8; --white:#ffffff; --tunnel:#253b59;
  --skin:#e9b28c; --skin-shade:#b9785a; --nail:#f6dccb; --sleeve:#1b2440; --lapel:#27335c; --hair:#f6ae2d; --tan:#f0a264; --tie:#d3222f;
  --fire:#ffb04a; --ember:#ff5a36; --ball-blue:#258cff; --ball-red:#ff3f62;
+ /* The cover's night palette: a near-black navy void, cobalt light, electric cyan strip lights and a pale ice core.
+    In plain words: these are the blues of the picture on the menu, named once here so the tunnel, the balls, the guns and the
+    score display all use the same ones. */
+ --void:#040a18; --navy:#071634; --cobalt:#1657ff; --electric:#39c8ff; --ice:#bfe9ff;
  font-family:Inter,system-ui,sans-serif; color-scheme:dark;
 }
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg)}
@@ -1202,7 +1206,7 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
   starTravel+=travel*dt;for(const layer of outerLayers)layer.travel.value=starTravel*layer.speed;
   for(const neb of nebulae)neb.material.rotation+=dt*neb.userData.spin;
   for(const r of rings){r.position.z+=travel*dt;if(r.position.z>10)r.position.z-=260;}
-  tubeUniforms.uScroll.value=(tubeUniforms.uScroll.value+travel*dt)%2800;tubeUniforms.uWarp.value=warp;tubeUniforms.uTime.value+=dt;
+  tubeUniforms.uScroll.value=(tubeUniforms.uScroll.value+travel*dt)%2800;tubeUniforms.uWarp.value=warp;tubeUniforms.uTime.value+=dt;tubeUniforms.uRingZ.value=rings[0].position.z; // uRingZ: the wall shader places each ring's light spill from it
   bank=damp(bank,motion&&state.mode==='playing'?-strafe*.075:0,6,dt);
   const ax=aim.x/width*2-1,ay=1-aim.y/height*2;
   const gear=gearMode();
@@ -2219,9 +2223,14 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  // device add a full-screen sky shader, the black hole and its disk, embers and an instanced city, and the post pass bends light around
  // the hole or shimmers with heat. The crossfade starts during the warp and the stage is named with the new level. Visual only.
  const STAGE_LEVELS=4,STAGE_FADE=2.2,HOLE_DIST=300,CITY_MAX=2600,EMBER_MAX=4000;
- // Colours are tokens or hex. Stage 0 is the original look; no stage background is mostly blue or red, so the balls keep their contrast.
+ // Colours are tokens or hex. Stage 0 wears the cover's palette: a near-black navy void with the blue kept to thin lines and ring
+ // lights. No stage background is mostly blue or red, so the balls keep their contrast (the gate's contrast check holds that line).
+ // `ring` is also the colour of the light the rings throw: the strip lights, their glow on the wall and floor, and (through `light`)
+ // the cool rim on the balls, hands and guns.
+ // In plain words: each stage is a list of colours. The first stage now uses the dark blues of the menu picture, and every stage's
+ // ring colour also tints the light that falls on the things inside the tunnel.
  const STAGES=[
-  {name:'Deep Space',sky:0,bg:'bg',fog:[65,215],line:'cyan',glow:'tunnel',band:'accent',ring:'cyan',dust:'#ffffff',star:'#ffffff',neb:['accent','ball-red','cyan','ball-blue','gold','accent'],light:['#ffffff',0]},
+  {name:'Deep Space',sky:0,bg:'void',fog:[65,215],line:'electric',glow:'navy',band:'cobalt',ring:'electric',dust:'ice',star:'#ffffff',neb:['cobalt','accent','electric','navy','ice','cobalt'],light:['electric',.55]},
   {name:'Nebula Storm',sky:1,bg:'#130d22',fog:[55,190],line:'#c7a4ff',glow:'#33204f',band:'#f1ce63',ring:'#c7a4ff',dust:'#e8dcff',star:'#e6d8ff',neb:['#9b6bff','#f1ce63','#c7a4ff','#6b4bd6','#ffd9a0','#9b6bff'],light:['#d9ccff',.2]},
   {name:'Event Horizon',sky:2,bg:'#07060b',fog:[70,230],line:'#ffcf8a',glow:'#2b1c12',band:'#ffb04a',ring:'#ffcf8a',dust:'#ffe6c4',star:'#fff2dc',neb:['#ffb04a','#5a3a8a','#ffcf8a','#3a2a5a','#ffe6c4','#ffb04a'],light:['#ffd29a',.7]},
   {name:'Molten Core',sky:3,bg:'#170b05',fog:[55,200],line:'#ffb04a',glow:'#361804',band:'#ffd27a',ring:'#ffa040',dust:'#ffd9a8',star:'#ffcc99',neb:['#ff8a2a','#ffd27a','#ffb04a','#a8501a','#ffe2a0','#ff8a2a'],light:['#ffa040',1.1]},
@@ -2398,6 +2407,8 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    if(stage.flicker>0){stage.flicker-=raw;if(stage.flicker<=0)stage.flash=Math.max(stage.flash,.7);}}
   stage.flash=Math.max(0,stage.flash-raw*5);
   stage.light.intensity=stage.baseLight+stage.flash*3.5*w1*(rich?1:0);
+  // Ring lights by tier: with the post pass on, bloom already spreads the cores, so the strips and their spill are drawn a little lower.
+  if(rings[0]){const glow=render===postProcessRender&&fx.tier!=='low'?.86:1;rings[0].material.uniforms.uGain.value=glow;tubeUniforms.uSpill.value=glow;}
   const sky=stage.sky,u=sky.material.uniforms;sky.visible=rich&&!(stage.cur===0&&stage.mix>=1);
   if(sky.visible){u.uA.value=STAGES[stage.cur].sky;u.uB.value=STAGES[stage.prev].sky;u.uMix.value=smooth(0,1,stage.mix);u.uTime.value=time;u.uTravel.value=starTravel;
    u.uSteps.value=ultra?6:3;u.uOct.value=ultra?6:4;u.uFlash.value=stage.flash*w1;stage.skyBg.copy(scene.background).convertLinearToSRGB();}
@@ -3589,18 +3600,42 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   blueGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-blue'),transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false});
   boltGeometry=new THREE.CylinderGeometry(1,1,1,6,1,true);boltMaterial=new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
   // The transparent tube: scrolling grid ribs and light bands, faded by depth, so the stars outside show through.
-  tubeUniforms={uScroll:{value:0},uWarp:{value:0},uTime:{value:0},uLine:{value:new THREE.Color(token('cyan'))},uGlow:{value:new THREE.Color(token('tunnel'))},uBand:{value:new THREE.Color(token('accent'))}};
+  // Ring light on the tunnel (visual pass): uRing is the ring colour, shared with the ring material below, and uRingZ is where the first
+  // ring is, so the shader knows how far each bit of wall is from the nearest of the 13 rings (they are 20 apart). Near a ring the wall
+  // catches a short, soft patch of its light; along the bottom of the tube the patch stretches into a long streak, like a wet floor.
+  // uSpill scales both. Lines also fade with distance (near ones crisp, far ones dim), which reads as depth. The wall itself stays dark.
+  // In plain words: every ring is now a lamp. The wall next to a lamp glows a little, and the floor under it shows a long reflection.
+  tubeUniforms={uScroll:{value:0},uWarp:{value:0},uTime:{value:0},uLine:{value:new THREE.Color(token('electric'))},uGlow:{value:new THREE.Color(token('navy'))},uBand:{value:new THREE.Color(token('cobalt'))},
+   uRing:{value:new THREE.Color(token('electric'))},uRingZ:{value:10},uSpill:{value:1}};
   const tubeGeometry=new THREE.CylinderGeometry(TUBE_RADIUS,TUBE_RADIUS,260,72,1,true);tubeGeometry.rotateX(Math.PI/2);
   const tube=new THREE.Mesh(tubeGeometry,new THREE.ShaderMaterial({uniforms:tubeUniforms,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
    vertexShader:'varying vec2 vUv;varying float vZ;varying float vDepth;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vZ=w.z;vec4 mv=viewMatrix*w;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}',
-   fragmentShader:'uniform vec3 uLine;uniform vec3 uGlow;uniform vec3 uBand;uniform float uScroll;uniform float uWarp;uniform float uTime;varying vec2 vUv;varying float vZ;varying float vDepth;'+
+   fragmentShader:'uniform vec3 uLine;uniform vec3 uGlow;uniform vec3 uBand;uniform vec3 uRing;uniform float uScroll;uniform float uWarp;uniform float uTime;uniform float uRingZ;uniform float uSpill;varying vec2 vUv;varying float vZ;varying float vDepth;'+
     'float grid(float x,float w){float d=abs(fract(x)-.5);return smoothstep(.5-w,.5,d);}'+
     'void main(){float ring=grid((vZ-uScroll)/8.,.045)*(1.-uWarp*.85);float rib=grid(vUv.x*36.,.03)*(1.+uWarp*2.2);'+
     'float band=exp(-pow((fract((vZ-uScroll*1.6)/70.)-.5)*6.,2.));float shimmer=.5+.5*sin(vUv.x*6.2832*3.+uTime*.7);'+
-    'float fade=smoothstep(235.,35.,vDepth)*smoothstep(1.,16.,vDepth);'+
-    'float a=(.03+ring*.28+rib*.2+band*.1*shimmer+uWarp*.18)*fade;vec3 c=uGlow*.8+uLine*(ring*.7+rib*.55+uWarp*.7)+uBand*band*.5;gl_FragColor=vec4(c,a);}'}));
+    'float fade=smoothstep(235.,35.,vDepth)*smoothstep(1.,16.,vDepth),near=.42+.58*smoothstep(170.,18.,vDepth);'+
+    'float a=(.03+ring*.28*near+rib*.2*near+band*.1*shimmer+uWarp*.18)*fade;vec3 c=uGlow*.8+uLine*(ring*.7+rib*.55+uWarp*.7)+uBand*band*.5;'+
+    // dz: distance along the tunnel to the nearest ring light. floorK is 1 along the bottom of the tube (uv.x 0 and 1 meet there).
+    'float dz=abs(mod(vZ-uRingZ+10.,20.)-10.),floorK=smoothstep(.45,.97,cos(vUv.x*6.2832));'+
+    'float spill=exp(-dz*1.5)*.5+exp(-dz*.38)*.13+floorK*(exp(-dz*.16)*.34+exp(-dz*.7)*.3);'+
+    'gl_FragColor=vec4(c*a+uRing*spill*uSpill*fade*(1.-uWarp*.6),1.);}'}));
   tube.position.z=-110;tube.frustumCulled=false;scene.add(tube);
-  const ringMaterial=new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true,opacity:.26,blending:THREE.AdditiveBlending,depthWrite:false});const ribGeometry=new THREE.TorusGeometry(TUBE_RADIUS-.1,.08,6,120);
+  // The 13 rings are strip lights (visual pass). Each is one flat band just inside the wall, facing down the tunnel, still one draw call
+  // apiece with one shared material. Across the band the shader draws a thin, nearly white core at the wall with a soft halo of the ring
+  // colour falling away towards the middle. The core keeps about the same width on screen at any distance, both dim with distance, and
+  // both fade out as a ring passes the camera so it never flashes. `color` is the uniform's colour, so the stage palette tints it as before.
+  // In plain words: the faint hoops in the tunnel are now glowing light strips, like the arches in the menu picture: a bright thin line
+  // with a soft glow around it, brighter up close and dimmer far away. Each stage colours them its own way.
+  const ringMaterial=new THREE.ShaderMaterial({uniforms:{uColor:tubeUniforms.uRing,uCore:{value:new THREE.Color(token('ice'))},uGain:{value:1},uWarp:tubeUniforms.uWarp},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,
+   vertexShader:'varying float vR;varying float vDepth;void main(){vR=length(position.xy);vec4 mv=modelViewMatrix*vec4(position,1.);vDepth=-mv.z;gl_Position=projectionMatrix*mv;}',
+   fragmentShader:'uniform vec3 uColor;uniform vec3 uCore;uniform float uGain;uniform float uWarp;varying float vR;varying float vDepth;'+
+    'void main(){float d='+(TUBE_RADIUS-.45).toFixed(2)+'-vR,w=.05+vDepth*.0034;float core=smoothstep(w,w*.35,abs(d));float halo=exp(-max(d,0.)*1.15)*smoothstep(-.4,0.,d)*smoothstep(3.15,2.,d);'+
+    // Far rings are much dimmer than near ones: the light belongs at the edges of the view, not in the middle where the balls arrive.
+    'float far=smoothstep(235.,20.,vDepth),dim=(.09+.91*far*far)*smoothstep(2.,13.,vDepth)*smoothstep(250.,215.,vDepth);'+
+    'vec3 c=(uColor*halo*.42+mix(uColor,uCore,.72)*core*.95)*dim*uGain*(1.-uWarp*.5);gl_FragColor=vec4(c,1.);}'});
+  ringMaterial.color=tubeUniforms.uRing.value;
+  const ribGeometry=new THREE.RingGeometry(TUBE_RADIUS-3.6,TUBE_RADIUS-.05,120,1);
   for(let i=0;i<13;i++){const r=new THREE.Mesh(ribGeometry,ringMaterial);r.position.z=10-i*20;scene.add(r);rings.push(r);}
   ringGeometry=new THREE.TorusGeometry(22,.055,4,64);pulseMaterial=new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true,opacity:.65});
   innerStars={x:new Float32Array(INNER_STARS),y:new Float32Array(INNER_STARS),z:new Float32Array(INNER_STARS),s:new Float32Array(INNER_STARS)};
