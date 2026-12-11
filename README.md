@@ -18,8 +18,9 @@
 ![10 stages](https://img.shields.io/badge/stages-10-a855f7?style=for-the-badge)
 ![zero dependencies](https://img.shields.io/badge/dependencies-zero-22c55e?style=for-the-badge)
 ![plays offline](https://img.shields.io/badge/plays-offline-ef4444?style=for-the-badge)
+![MIT license](https://img.shields.io/badge/license-MIT-64748b?style=for-the-badge)
 
-**[▶ How to play in 10 seconds](#-play-it-right-now)** · **[Meet the balls](#-know-your-enemy)** · **[The bosses](#-the-boss-gauntlet)** · **[The full field manual](#-the-field-manual)**
+**[🎮 Play it in your browser](https://jbryan79.github.io/Blue-Balls/)** · **[▶ How to play in 10 seconds](#-play-it-right-now)** · **[Meet the balls](#-know-your-enemy)** · **[The bosses](#-the-boss-gauntlet)** · **[The full field manual](#-the-field-manual)**
 
 </div>
 
@@ -355,3 +356,9 @@ To install: send the APK to the phone (email, Drive, USB), open it, and allow in
 `node qa/play-campaign.cjs [url] [FX] [max-level] [seconds]` runs a visible real-time Chrome player with a private temporary save. Set `BB_DIFF=expert` to choose the tier, `BB_PIN=1` to hold shields full for a performance run, or `BB_OWNED=1` for all permanent combat upgrades. Without `BB_PIN` it plays naturally, never dodges or pulses, aims every fourth frame, and prioritises shield/fire-rate/damage perks. It reports win/loss, level, frame percentiles and focus interruptions. A pinned run verifies rendering and progression, not human difficulty. Human play remains the deciding difficulty check.
 
 </details>
+
+## 📜 License
+
+Blue Balls is released under the [MIT License](LICENSE). It bundles [Three.js](https://threejs.org), also MIT ([vendor/THREE-LICENSE](vendor/THREE-LICENSE)).
+
+Bug reports and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
