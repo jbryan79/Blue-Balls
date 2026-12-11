@@ -936,6 +936,45 @@
    const rd=f.contentWindow.document;
    log(!rd.getElementById('hof-mini').hidden&&rd.getElementById('hof-top').textContent.includes('Beginner')&&!rd.getElementById('hof-top').querySelector('img'),'hall of fame: survives the reload and shows on the start menu');
   }
+  // ---- Visual pass, contrast (A6): the background must never swallow a blue ball or a red shot. FROZEN since the baseline commit: the
+  // scene, regions, frame count, reference colours and floors below must not change while the visuals do.
+  // The field is cleared and the tunnel pinned (debug.clearField), quality is pinned at pixel ratio 1 (debug.measure), and for FX off and
+  // FX high on each of the ten stages the mean colour of two fixed squares of the canvas (side 12% of its height; "centre" at 50%,50% and
+  // "wall" at 72%,50%) is averaged over 16 drawn frames. Each mean is compared with the ball blue #258cff and the shot red #ff473e
+  // (RGB distance, 0-255 per channel): 2 tiers x 10 stages x 2 regions x 2 colours = 80 numbers, in that order. Each must stay at or above
+  // its floor in CONTRAST_MIN, which is the lowest of three baseline runs minus twice their spread, or 80% of the lowest if that is smaller.
+  // In plain words: the game is checked in an empty, stopped tunnel. We look at the colour of the middle of the picture and of a patch
+  // of wall, on every stage, and make sure neither has drifted close to the blue of the balls or the red of your shots. If the
+  // background ever gets too blue or too red, the balls or the shots would be hard to see, and this check fails.
+  {
+   // The three baseline runs, measured on the untouched visuals (commit 5df19e5 plus this check). The centre varies a little from run to
+   // run because the far nebula sprites and star clusters are placed at random on every page load; the wall barely moves.
+   const BASELINE=[
+    [246.1,231.8,253.7,244.5,238.1,226.1,248.4,237.5,265.7,246.2,275.1,252.5,268.8,225.1,277.0,236.3,242.2,234.6,252.6,243.6,258.5,228.6,232.7,198.8,249.8,241.5,245.7,241.0,239.4,226.7,249.6,234.7,233.9,201.2,253.6,222.4,186.1,165.9,238.3,220.2,246.3,231.9,252.9,244.1,198.6,200.5,206.2,202.0,259.6,234.9,267.0,239.3,260.9,201.8,262.5,185.1,239.6,230.9,214.5,211.8,246.4,210.5,232.2,196.7,237.8,235.3,233.5,235.4,216.4,209.0,232.5,221.0,217.7,175.5,232.9,191.5,177.6,150.5,217.3,190.2],
+    [238.4,217.1,253.5,244.9,226.9,211.0,248.0,237.6,251.8,230.2,275.4,252.4,257.1,208.6,277.8,236.5,233.4,221.2,252.2,243.5,247.9,215.9,232.4,198.6,236.8,229.1,246.2,241.8,225.5,214.3,249.5,235.0,222.7,187.6,253.3,222.4,177.9,158.2,238.4,220.5,238.5,217.1,252.6,244.4,188.8,187.3,206.5,202.5,246.2,219.1,267.1,239.1,251.1,187.4,263.8,187.3,231.2,217.9,219.4,213.4,236.2,197.9,232.3,196.9,225.3,223.7,234.2,236.2,203.5,198.0,232.9,221.6,208.4,163.2,232.9,191.6,171.9,145.1,217.2,190.4],
+    [234.6,228.5,254.9,245.8,228.6,221.9,249.5,238.6,260.0,234.8,276.2,253.8,267.1,217.8,277.9,237.6,235.3,227.1,253.7,244.8,252.6,220.6,233.3,199.8,246.9,240.9,247.2,242.4,236.7,224.4,250.2,235.5,229.1,194.2,254.3,223.6,181.9,161.1,239.3,221.5,234.8,228.6,254.2,245.5,189.4,198.1,208.0,203.5,254.4,223.6,267.9,240.6,260.7,196.2,263.4,186.9,233.8,224.0,217.7,211.2,240.8,202.6,232.7,197.6,235.1,234.9,234.5,236.4,214.0,207.2,233.5,222.1,213.8,169.0,233.5,192.6,174.7,146.8,218.3,191.5]];
+   const CONTRAST_MIN=BASELINE[0].map((_,i)=>{const v=BASELINE.map(r=>r[i]),lo=Math.min(...v),hi=Math.max(...v);return Math.min(lo-2*(hi-lo),lo*.8);});
+   f.style.width='1280px';f.style.height='680px';await sleep(200);
+   const cw=f.contentWindow,g=cw.blueballs,gd=cw.document,dbg=g.debug;
+   if(cw.matchMedia('(prefers-reduced-motion: reduce)').matches)log(true,'contrast: skipped under reduced motion (that run draws differently)');
+   else{
+    if(g.state.mode==='playing'||g.state.mode==='paused'){dbg.setMode('over');await sleep(120);}
+    g.setDifficulty('intermediate');gd.getElementById('start-run').click();await sleep(200);
+    dbg.measure(true);dbg.clearField(true);
+    const BALL=[0x25,0x8c,0xff],SHOT=[0xff,0x47,0x3e],REGIONS=[['centre',.5,.5],['wall',.72,.5]],SIDE=.12,FRAMES=16,TIERS=['off','high'];
+    const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),got=[],names=[];
+    for(const tier of TIERS){dbg.setQuality(tier);
+     for(let s=0;s<10;s++){dbg.setStage(s);dbg.tick(.04,2,true);const sum=REGIONS.map(()=>[0,0,0]);
+      for(let k=0;k<FRAMES;k++){dbg.tick(.04,1,true);REGIONS.forEach((r,i)=>{const c=dbg.samplePixels(r[1],r[2],SIDE);for(let j=0;j<3;j++)sum[i][j]+=c[j]/FRAMES;});}
+      REGIONS.forEach((r,i)=>{got.push(dist(sum[i],BALL),dist(sum[i],SHOT));names.push(tier+'/stage'+s+'/'+r[0]+'/ball',tier+'/stage'+s+'/'+r[0]+'/shot');});}}
+    const info=dbg.frameInfo,level=g.level,clean=info.enemies===0&&info.field&&info.measuring;
+    dbg.clearField(false);dbg.measure(false);dbg.setQuality('off');dbg.setMode('over');await sleep(120);
+    const text=got.map(v=>v.toFixed(1)).join(',');
+    if(!CONTRAST_MIN)log(clean&&got.length===80,'contrast: baseline run, no floors stored yet (pixel ratio '+info.pixelRatio+', level '+level+') :: '+text);
+    else{const bad=[];got.forEach((v,i)=>{if(!(v>=CONTRAST_MIN[i]))bad.push(names[i]+' '+v.toFixed(1)+' < '+CONTRAST_MIN[i]);});
+     log(clean&&got.length===80&&CONTRAST_MIN.length===80&&bad.length===0,'contrast: the background stays clear of ball blue and shot red in both regions, on all ten stages, FX off and high (pixel ratio '+info.pixelRatio+', level '+level+')'+(bad.length?' :: '+bad.slice(0,8).join(' | '):'')+' :: '+text);}
+   }
+  }
   if(savedGame===null)w.localStorage.removeItem(KEY);else w.localStorage.setItem(KEY,savedGame);
   log(errors.length===0,'errors: '+errors.length+' uncaught page error(s)'+(errors.length?' :: '+errors.slice(0,3).join(' | '):''));
  }catch(e){log(false,'harness: '+(e&&e.message||e));}

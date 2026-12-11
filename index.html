@@ -586,6 +586,8 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
  const stick={x:0,y:0},pad={x:0,y:0,aimX:0,aimY:0,firing:false};let aimPointer=null,aimPX=0,aimPY=0,firePointer=null,firePX=0,firePY=0,forceTouch=false;
  const touchUi=()=>forceTouch||coarse.matches,padScheme=()=>record.settings.scheme==='pad';
  let arenaX=0,arenaY=0,lastShield=-1,lastVignette='',particlesLive=false,starTravel=0;
+ // In plain words: a test-only switch. When it is on, the tunnel stops scrolling, so a test can take the same picture every time. Players never turn it on.
+ let fieldStill=false;
  let lastTime=0,particleCursor=0,lastHud='',lastSoundShot=-10,initialBest=record.best,shake=0,bank=0,strafe=0,handX=.78,handY=-.72,baseFov=76;
  const particleCount=900,particleLife=new Float32Array(particleCount),particleAlpha=new Float32Array(particleCount),particleVelocity=new Float32Array(particleCount*3),particleGrav=new Uint8Array(particleCount),particleVisor=new Uint8Array(particleCount);
  const shardLife=new Float32Array(SHARDS),shardAlive=new Uint8Array(SHARDS),shardPos=new Float32Array(SHARDS*3),shardVel=new Float32Array(SHARDS*3),shardRot=new Float32Array(SHARDS*3),shardSpin=new Float32Array(SHARDS*3),shardSize=new Float32Array(SHARDS*3);
@@ -1164,7 +1166,7 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation}
  }
  function effects(dt,raw){
   if(state.mode!=='playing')warp=Math.max(0,warp-dt*2);
-  const motion=!reduced.matches,travel=(state.mode==='playing'?(18+state.wave*1.6)*diff().speed:4)*(1+warp*(motion?22:8));
+  const motion=!reduced.matches,travel=fieldStill?0:(state.mode==='playing'?(18+state.wave*1.6)*diff().speed:4)*(1+warp*(motion?22:8)); // fieldStill: the debug clear-field helper holds the tunnel still (REGION G)
   for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=dt;if(b.recycled){const p=1-Math.max(0,b.life)/b.max;if(b.target&&enemies.includes(b.target))b.end.copy(b.target.mesh.position);b.mesh.position.copy(b.start).lerp(b.end,Math.min(1,p));b.mesh.scale.setScalar((b.size||.34)*(.7+.3*Math.sin(p*Math.PI)));}else b.mesh.scale.x=b.mesh.scale.z=(b.size||.045)*Math.max(0,b.life/b.max);if(b.life<=0){scene.remove(b.mesh);bolts.splice(i,1);if(b.recycled)landRecycled(b);}}
   for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.life-=dt;if(r.target&&enemies.includes(r.target)&&!r.target.resolved)r.end.copy(r.target.mesh.position);
    r.mesh.position.copy(r.start).lerp(r.end,Math.min(1,1-Math.max(0,r.life)/r.max));if(r.life>0)r.mesh.lookAt(r.end);r.smoke-=dt;if(r.smoke<=0){r.smoke=.03;burst(r.mesh.position,token('muted'),2,.15,.45);}
@@ -1857,7 +1859,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  });
  // Auto-degrade: at most one step per level, checked once a second, never in a run's first 2 s or in a hidden tab.
  on('postRender',()=>{
-  if(render!==postProcessRender||fx.degraded||state.mode!=='playing'||document.hidden||state.elapsed<2)return;
+  if(render!==postProcessRender||fx.degraded||fx.hold||state.mode!=='playing'||document.hidden||state.elapsed<2)return; // fx.hold: the debug measurement switch (REGION G)
   const now=performance.now();if(now<fx.nextCheck)return;fx.nextCheck=now+1000;
   let s=0;for(let i=0;i<120;i++)s+=perf.last[i];
   if(s/120>14){fx.degraded=true;emit('onQuality',fx.tier==='ultra'?'high':fx.tier==='high'?'low':'off','auto');notify('Graphics lowered for smoothness',1.2);}
@@ -1944,7 +1946,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   catch(err){ratio.cur=prev;ratio.frozen=true;try{renderer.setPixelRatio(ratio.levels[prev]);renderer.setSize(width,height);}catch{}console.warn('BLUE BALLS: adaptive pixel ratio disabled.',err);}
  }
  function ratioSample(seconds){
-  if(ratio.frozen)return;ratio.acc+=seconds;ratio.n++;if(ratio.acc<2)return;
+  if(ratio.frozen||ratio.hold)return;ratio.acc+=seconds;ratio.n++;if(ratio.acc<2)return; // ratio.hold: the debug measurement switch below
   const mean=ratio.acc/ratio.n*1000;ratio.acc=0;ratio.n=0;
   if(mean>19){ratio.calm=0;if(ratio.cur>0)ratioApply(ratio.cur-1);}
   else if(mean<13){if(++ratio.calm>=2&&ratio.cur<ratio.levels.length-1){ratio.calm=0;ratioApply(ratio.cur+1);}}
@@ -2015,6 +2017,52 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    },
    get hooks(){const o={};for(const k in hooks)o[k]=hooks[k].length;return o;}
   };
+ }
+ // Measurement tools for the visual pass (debug only; all off by default, and nothing here runs for a player).
+ //  measure(on): while on, auto-degrade (REGION E) and the adaptive pixel ratio are held off and the pixel ratio is a fixed 1; turning it off
+ //   brings the earlier ratio back. It also makes renderer.info count every pass of a frame (normally it only shows the last pass, the post
+ //   quad): autoReset is off, the counters are reset at the start of each frame and read after it (frameInfo).
+ //  clearField(on): while on, the canvas holds scenery only and the tunnel stands still. It removes enemies, shots, particles, blasts and
+ //   visor paint, holds spawns, hides the hands and guns, fills the shield, zeroes the damage, low-shield, RPG and stage flashes, stops the
+ //   Nebula Storm lightning, and pins the 13 rib rings and the tube grid to fixed positions. It never removes scenery.
+ //  samplePixels(fx,fy,frac): mean colour (0-255) of a square of the canvas as the last frame drew it; centre (fx,fy) from the top-left
+ //   in 0-1, side = frac of the canvas height. Call it straight after a drawn tick, in the same task.
+ //  rankUp(): emits onRankUp exactly as the kill path does (setRank only sets the kill count); the listeners run as in play.
+ // In plain words: tools for the tests. One freezes the picture quality so two measurements can be compared fairly. One empties the
+ // tunnel and stops it, so a test can look at the background alone. One reads the colour of a patch of the picture. One pretends you
+ // just earned a gun upgrade, so the test can see the celebration. FROZEN: the contrast check in qa/harness.html depends on measure,
+ // clearField and samplePixels staying exactly as they are.
+ const probe={measure:false,field:false,ratio:0,calls:0,triangles:0};
+ on('preUpdate',()=>{if(probe.field)spawnIn=1e9;});
+ on('preRender',()=>{
+  if(probe.measure)renderer.info.reset();
+  if(probe.field){stage.flash=0;stage.flicker=0;stage.flashIn=99;fx.damage=0;if(fx.comp){fx.comp.uniforms.uDamage.value=0;fx.comp.uniforms.uLowShield.value=0;}}
+ });
+ on('postRender',()=>{if(probe.measure){probe.calls=renderer.info.render.calls;probe.triangles=renderer.info.render.triangles;}});
+ if(debugApi){
+  debugApi.measure=on=>{
+   if(!debugOn()||!ready)return null;on=!!on;if(on===probe.measure)return on;
+   probe.measure=on;fx.hold=ratio.hold=on;renderer.info.autoReset=!on;
+   if(on){probe.ratio=ratio.cur;if(ratio.cur!==0)ratioApply(0);}else if(probe.ratio!==ratio.cur&&probe.ratio<ratio.levels.length)ratioApply(probe.ratio);
+   return on;};
+  debugApi.clearField=on=>{
+   if(!debugOn()||!ready||state.mode!=='playing')return null;on=!!on;probe.field=on;fieldStill=on;
+   for(const h of hands)h.group.visible=!on;
+   if(!on){spawnIn=.5;return on;}
+   for(const e of [...enemies])removeEnemy(e);
+   for(const list of [bolts,rockets,pulses]){for(const s of list)scene.remove(s.mesh);list.length=0;}
+   for(const id in variants)try{variants[id].reset();}catch{}
+   resetFeedback();if(visorOk())visorClear();
+   state.shield=state.maxShield;rpgFlash=0;shake=0;warp=0;intermission=0;camera.position.x=camera.position.y=0;setAim(width/2,height/2);
+   rings.forEach((r,i)=>{r.position.z=10-i*20;});tubeUniforms.uScroll.value=0;hud();return on;};
+  debugApi.samplePixels=(fx0,fy0,frac)=>{
+   if(!debugOn()||!ready)return null;const gl=renderer.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,s=Math.max(1,Math.round(H*frac));
+   const x=Math.max(0,Math.min(W-s,Math.round(W*fx0-s/2))),y=Math.max(0,Math.min(H-s,Math.round(H*(1-fy0)-s/2))),px=new Uint8Array(s*s*4);
+   renderer.setRenderTarget(null);gl.readPixels(x,y,s,s,gl.RGBA,gl.UNSIGNED_BYTE,px);
+   let r=0,g=0,b=0;for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];}const n=s*s;return [r/n,g/n,b/n];};
+  debugApi.rankUp=()=>{if(!debugOn()||!ready||state.mode!=='playing')return null;emit('onRankUp',weaponRank());return weaponRank();};
+  Object.defineProperty(debugApi,'frameInfo',{get(){return {calls:probe.calls,triangles:probe.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,
+   tier:fx.tier,pixelRatio:state.pixelRatio,degraded:fx.degraded,enemies:enemies.length,measuring:probe.measure,field:probe.field};},enumerable:true});
  }
  // ==== END G ====
 
