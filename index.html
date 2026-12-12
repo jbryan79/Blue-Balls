@@ -560,7 +560,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  // Permanent store items. Tiers are bought in order; tier n costs prices[n-1]. The Recycler is free and always owned.
  const STORE_ITEMS=Object.freeze([
   {id:'trigger',tab:'Guns',name:'Trigger Tuning',prices:[75,200,450],desc:'Every gun fires 10% faster per tier: more red balls in the air, more bursts.'},
-  {id:'promotion',tab:'Guns',name:'Fast Promotion',prices:[300,750],desc:'Reach the next gun sooner: an upgrade every 22 kills, then every 20, instead of 25.'},
+  {id:'promotion',tab:'Guns',name:'Fast Promotion',prices:[300,750],desc:'Reach the next gun sooner: after the first upgrade, one every 22 kills, then every 20, instead of 25.'},
   {id:'dense',tab:'Rounds',name:'Dense Rounds',prices:[125,350,800],desc:'Each shot hits 1 harder per tier with finger guns and machine guns, so tough balls take fewer hits.'},
   {id:'seeker',tab:'Rounds',name:'Seeker Tips',prices:[400],desc:'Near misses count: every ball is 20% easier to hit.'},
   {id:'plating',tab:'Shields',name:'Shield Plating',prices:[150,450,1000],desc:'Start every run with one more shield bar per tier: one more hit you can take.'},
@@ -645,7 +645,13 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  // The run's hopper as Blue Bucks, and spending from it (REGION J fills these in; the Pit Stop calls them).
  const runHopper={bucks:()=>0,spend:()=>false,spent:()=>0};
  let pitStop=null; // REGION R sets {due(),open(perkName),isOpen(),key(e)}
- const weaponRank=()=>Math.min(5,Math.floor(state.kills/mods.killsPerRank)+runBoosts.rank);
+ // In plain words: the first gun upgrade comes after a handful of kills (about the end of level 1), so the finger guns are a short
+ // opening. Every later upgrade is killsPerRank kills after the one before it.
+ const FIRST_RANK_KILLS=8;
+ const killsForRank=r=>r<1?0:Math.min(FIRST_RANK_KILLS,mods.killsPerRank)+(r-1)*mods.killsPerRank;
+ const earnedRank=()=>{let r=0;while(r<5&&state.kills>=killsForRank(r+1))r++;return r;};
+ const killsToNext=()=>killsForRank(earnedRank()+1)-state.kills;
+ const weaponRank=()=>Math.min(5,earnedRank()+runBoosts.rank);
  // Hairy HP and Recycler power share one curve, so a hairy ball always takes about four Recycler hits.
  const hairyHp=(wave=state.wave)=>8+Math.min(88,Math.floor(Math.max(0,wave-5)/5));
  // Dense Rounds stops at rank 4: the Recycler's power already scales with level.
@@ -768,10 +774,10 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   // The name is looked up only when the equipped id changes (hud() itself redraws on every score/kill change).
   const rank=weaponRank(),vid=runBoosts.loan&&variants[runBoosts.loan]?runBoosts.loan:record.bank.equipped; // a Pit Stop loan shows its own name
   if(hudVariant.id!==vid){const it=STORE_ITEMS.find(i=>i.id===vid&&(i.id==='recycler'||variants[i.id]));hudVariant.id=vid;hudVariant.name=it?it.name:'Recycler';}
-  const toGo=rank<5?` · ${mods.killsPerRank-state.kills%mods.killsPerRank} kills to upgrade`:'';
+  const toGo=rank<5?` · ${killsToNext()} kills to upgrade`:'';
   // The phone HUD has half the width: a short gun name and the kills still needed, nothing else.
   if(previewing&&!laserOn())$('weapon-rank').textContent=`PREVIEW · ${hudVariant.name}`+(compact?'':' · your Store red ball, for a few seconds');
-  else if(compact)$('weapon-rank').textContent=(laserOn()?'Laser':rank===5?hudVariant.name:WEAPON_SHORT[rank])+(rank<5?` · ${mods.killsPerRank-state.kills%mods.killsPerRank} to next`:' · MAX');
+  else if(compact)$('weapon-rank').textContent=(laserOn()?'Laser':rank===5?hudVariant.name:WEAPON_SHORT[rank])+(rank<5?` · ${killsToNext()} to next`:' · MAX');
   else $('weapon-rank').textContent=(laserOn()?`Weapon ${rank===5?'MAX':rank} · Laser (pierces) · Power ${laserDamage()}`:rank===5?`Weapon MAX · ${hudVariant.name} · Power ${weaponDamage()}`:`Weapon ${rank} · ${weaponNames[rank]} · Power ${weaponDamage()}`)+toGo;
   $('shield').previousElementSibling.textContent=record.god?(compact?'∞ GOD':'Shield ∞ GOD'):compact?'':'Shield';
   const shieldKey=state.shield+'/'+state.maxShield;
@@ -1018,6 +1024,10 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  const SPEED_ROLE={big:.7,brown:.5,shitty:1.15,stinky:.9};
  const SIZED={big:{radius:3.7,points:600},stinky:{radius:1.3,points:220},shitty:{radius:1.25,points:220},swollen:{radius:1.15,points:320},brown:{radius:5.6,points:1000}};
  // type: beta | hairy | splitter | big | shard (a splitter's child) | stinky | shitty | swollen | brown. opts.x/y/z place a shard; counted:false keeps it off the level quota.
+ // In plain words: a far-off ball wears a bigger, brighter halo so it reads as a target against busy scenery; the halo shrinks back to
+ // its normal size as the ball closes in. Only the halo grows: the ball and its hitbox stay the same size.
+ const GLOW_NEAR=3.1,GLOW_FAR_BOOST=1.7,GLOW_FAR_FROM=25,GLOW_FAR_SPAN=70;
+ const farGlow=e=>{if(!e.glow)return;const d=e.mesh.position.distanceTo(camera.position),k=Math.min(1,Math.max(0,(d-GLOW_FAR_FROM)/GLOW_FAR_SPAN));e.glow.scale.setScalar(GLOW_NEAR*(1+k*GLOW_FAR_BOOST));};
  function spawnBlueBall(preview=false,group=null,offsetX=0,offsetY=0,type='beta',opts={}){
   const sizes=[{radius:.78,points:160},{radius:1.22,points:100},{radius:1.85,points:260}];
   const size=SIZED[type]?SIZED[type]:type==='hairy'?sizes[1+Math.floor(Math.random()*2)]:type==='splitter'?{radius:1.5,points:220}:type==='shard'?{radius:.66,points:120}:sizes[Math.floor(Math.random()*sizes.length)];
@@ -1025,7 +1035,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   const baseMaterial=blueMaterial;
   const mesh=new THREE.Mesh(ballGeometry,baseMaterial);mesh.scale.setScalar(radius);
   const shell=new THREE.Mesh(geometry,ballWireMaterial);shell.scale.setScalar(1.035);mesh.add(shell);
-  const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(radius*3.1);mesh.add(glow);
+  const glow=new THREE.Sprite(blueGlow);glow.scale.setScalar(radius*GLOW_NEAR);mesh.add(glow);
   let maxHp=radius>1.65?2:1,points=size.points,coat=false;
   if(type==='big'){maxHp=6+Math.floor(state.wave/4);}
   else if(type==='brown'){maxHp=10+Math.floor(state.wave/3);}
@@ -1045,7 +1055,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   mesh.rotation.set(Math.random()*3,Math.random()*3,0);scene.add(mesh);
   const kind=group?'BETAS':LABELS[type];
   const label=document.createElement('span');label.className='node-label'+(type==='hairy'?' hairy-ball':type==='splitter'?' splitter':type==='big'?' big-ball':SIZED[type]?' family-'+type:'');label.textContent=kind;$('labels').appendChild(label);
-  const e={mesh,shell,shellMaterial:ballWireMaterial,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(diff().top,13+state.wave*2.2)*(SPEED_ROLE[type]||1)*diff().speed*runBoosts.speed,flash:0,phase:Math.random()*6.28,weave:0,coat,coatHp:coat?Math.ceil(maxHp*COAT_SHARE):0};
+  const e={mesh,glow,shell,shellMaterial:ballWireMaterial,label,color,radius,hp:maxHp,maxHp,shownHp:maxHp,hairy:type==='hairy',type,baseMaterial,points,kind,group,startX:mesh.position.x,startY:mesh.position.y,startZ:mesh.position.z,targetX:camera.position.x+(Math.random()-.5)*.8,targetY:camera.position.y+(Math.random()-.5)*.8,speed:Math.min(diff().top,13+state.wave*2.2)*(SPEED_ROLE[type]||1)*diff().speed*runBoosts.speed,flash:0,phase:Math.random()*6.28,weave:0,coat,coatHp:coat?Math.ceil(maxHp*COAT_SHARE):0};
   enemies.push(e);if(group)group.members.push(e);if(!preview&&opts.counted!==false)enemiesSpawned++;hud();emit('onSpawn',e);return e;
  }
  function spawn(preview=false){spawnBlueBall(preview);}
@@ -1352,6 +1362,7 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
   camera.updateMatrixWorld();let lock=null;const ppu=pxPerUnit(),hitScale=(coarse.matches?1.7:weaponRank()>=4?1.5:1.18)*(1+state.perks.bore*.25)*mods.hitArea,playing=state.mode==='playing';
   labelOrder.length=0;for(const e of enemies)labelOrder.push(e);labelOrder.sort((a,b)=>b.mesh.position.z-a.mesh.position.z);labelBoxes.length=0;
   for(const e of labelOrder){
+   farGlow(e);
    if(playing&&!e.resolved&&!lock){projected.copy(e.mesh.position).project(camera);if(projected.z<1){const sx=(projected.x*.5+.5)*width,sy=(-projected.y*.5+.5)*height,dist=Math.max(.1,e.mesh.position.distanceTo(camera.position)),r=e.radius*hitScale*ppu/dist;if(Math.hypot(sx-aim.x,sy-aim.y)<r)lock=e;}}
    let visible=playing&&!e.resolved&&tagWanted(e)&&labelBoxes.length<LABEL_MAX*2&&(!e.group||e.group.members[0]===e),lx=0,ly=0;
    if(visible){projected.copy(e.mesh.position);projected.y+=e.radius+.55;projected.project(camera);
@@ -2242,7 +2253,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    // In plain words: testing tools only. They give free money, jump straight to a gun level, pretend shop items were bought, or
    // read a save without loading it. Players never see them; they only work when the page is opened in test mode.
    grant(n){if(!debugOn())return null;record.bank.wallet+=bankInt(Number(n));save();return record.bank.wallet;},
-   setRank(r){if(!debugOn()||!ready)return null;state.kills=Math.max(0,Math.round(Number(r)*mods.killsPerRank)||0);hud();return weaponRank();},
+   setRank(r){if(!debugOn()||!ready)return null;const n=Math.max(0,Math.min(5,Number(r)||0)),c=Math.ceil(n);state.kills=Math.max(killsForRank(Math.floor(n)),killsForRank(c)-Math.round((c-n)*mods.killsPerRank));hud();return weaponRank();},
    setOwned(owned){if(!debugOn())return null;record.bank=loadBank({...record.bank,owned});applyMods();save();return {...record.bank.owned};},
    loadBank(raw){if(!debugOn())return null;return loadBank(raw);}, // pure: clamps a bank value without touching record or the save
    weaponStats(){return {rank:weaponRank(),cooldown:weaponCooldown(),damage:weaponDamage(),hitArea:mods.hitArea,killsPerRank:mods.killsPerRank};},
@@ -2599,7 +2610,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    // Each rock wraps separately on the GPU, so the whole belt never jumps backwards together.
    material.onBeforeCompile=shader=>{shader.uniforms.uCampaignTravel=travel;shader.vertexShader='uniform float uCampaignTravel;\n'+shader.vertexShader.replace('#include <project_vertex>',THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;','mvPosition.z += mod(instanceMatrix[3].z + uCampaignTravel + 260., 270.) - 260. - instanceMatrix[3].z; mvPosition = modelViewMatrix * mvPosition;'));};
    material.customProgramCacheKey=()=> 'campaign-drift-v1';const m=new THREE.InstancedMesh(geo,material,count);m.userData.travel=travel;m.frustumCulled=false;m.visible=false;scene.add(m);return m;};
-  G.rocks=instances(new THREE.IcosahedronGeometry(1,0),'#9b8870',96);
+  G.rocks=instances(new THREE.IcosahedronGeometry(1,0),'#6f6354',96);
   G.crystals=instances(new THREE.ConeGeometry(1,5,5),'#78caaa',96);
   for(const m of [G.rocks,G.crystals])for(let i=0;i<96;i++){const a=i*2.39996,r=36+(i%7)*3;pose.position.set(Math.cos(a)*r,Math.sin(a)*r,-15-(i%24)*10);pose.rotation.set(i*.3,i*.7,i*.11);pose.scale.setScalar(m===G.rocks?2+i%4:1+i%3);pose.updateMatrix();m.setMatrixAt(i,pose.matrix);}
   const rain=[];for(let i=0;i<220;i++){const a=i*2.39996,r=28+i%20,x=Math.cos(a)*r,y=Math.sin(a)*r,z=-10-(i%40)*6;rain.push(x,y,z,x+.4,y-3,z-1);}
@@ -2682,7 +2693,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
    if(G.rocks.visible){G.rocks.userData.travel.value=reduced.matches?0:starTravel*.5;G.rocks.rotation.z=reduced.matches?0:Math.sin(state.elapsed*.04)*.1;}
    if(G.crystals.visible)G.crystals.rotation.z=reduced.matches?0:Math.sin(state.elapsed*.03)*.04;
    if(G.rain.visible)G.rain.position.y=reduced.matches?0:-(state.elapsed*25)%4;
-   G.rocks.material.opacity=stageWeight(5);G.crystals.material.opacity=stageWeight(6);G.rain.material.opacity=.45*stageWeight(7);G.capital.material.opacity=.65*stageWeight(8);G.house.material.opacity=.8*stageWeight(9);
+   G.rocks.material.opacity=.7*stageWeight(5);G.crystals.material.opacity=stageWeight(6);G.rain.material.opacity=.45*stageWeight(7);G.capital.material.opacity=.65*stageWeight(8);G.house.material.opacity=.8*stageWeight(9);
    G.house.scale.setScalar(.72+Math.max(0,Math.min(3,state.wave-37))*.13);
    G.fountain.scale.y=reduced.matches?1:1+Math.sin(state.elapsed*3)*.06;
   }
@@ -3494,7 +3505,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   {id:'dodge',title:'Dodge',touch:'Do not shoot this one. Slide the DODGE pad to step aside: its ring turns green when you are clear.',desk:'Do not shoot this one. Hold A or D to step aside: its ring turns green when you are clear.',
    setup(){train.dodged=false;sendDodgeBall();},again(){sendDodgeBall();},done:()=>train.dodged},
   {id:'switch',title:'Switch gun',touch:'Balls in a row: tap GUN for the laser, then fire. One shot cuts through them all.',desk:'Balls in a row: press Q for the laser, then fire. One shot cuts through them all.',
-   setup(){state.kills=LASER_RANK*mods.killsPerRank;state.gun='mg';train.usedLaser=false;sendRow();},again(){sendRow();},done:()=>train.usedLaser&&!train.row.some(alive)},
+   setup(){state.kills=killsForRank(LASER_RANK);state.gun='mg';train.usedLaser=false;sendRow();},again(){sendRow();},done:()=>train.usedLaser&&!train.row.some(alive)},
   {id:'rpg',title:'RPG',touch:'Too many at once? Tap RPG. It wipes out every ball. You only carry a few.',desk:'Too many at once? Press E for the RPG. It wipes out every ball. You only carry a few.',
    setup(){state.gun='mg';state.pulses=1;train.boomed=false;for(let i=0;i<8;i++)practice('beta',(i%4-1.5)*6,(i<4?4:-3),-44-(i%3)*7,2);},done:()=>train.boomed}];
  const trainSay=text=>{$('train-body').textContent=text;};
@@ -4060,7 +4071,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   // Ball bodies get a smooth sphere of their own; the icosahedron above stays for shots, eyes and the faint hex shell.
   ballGeometry=new THREE.SphereGeometry(1,48,32);ballLook=makeBallLook();
   ballRim={value:new THREE.Color(token('electric'))}; // the standard body's rim colour, shared by every standard-bodied ball and its paint copies
-  blueMaterial=ballSkin({color:token('ball-blue'),emissive:token('ball-blue'),emissiveIntensity:.03,roughness:.46},ballRim,.9);
+  blueMaterial=ballSkin({color:token('ball-blue'),emissive:token('ball-blue'),emissiveIntensity:.14,roughness:.46},ballRim,.9);
   // Deferred build (perf pass 5): hair bristles, the outer star layers and the nebulae are built on the second animation frame so the menu
   // paints sooner; the first frame renders without them and onInit fires after they exist.
   const buildDeferred=()=>{
@@ -4085,7 +4096,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   bareMaterial=ballSkin({color:'#9fd0ff',emissive:token('white'),emissiveIntensity:.12,roughness:.6,sheenColor:token('white')},'white',.7);
   hitMaterial=new THREE.MeshBasicMaterial({color:token('white')});
   shotMaterial=new THREE.MeshBasicMaterial({color:'#ff473e'});shotGlow=new THREE.SpriteMaterial({map:glowTexture,color:'#fff0db',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});
-  blueGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-blue'),transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false});
+  blueGlow=new THREE.SpriteMaterial({map:glowTexture,color:token('ball-blue'),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false});
   boltGeometry=new THREE.CylinderGeometry(1,1,1,6,1,true);boltMaterial=new THREE.MeshBasicMaterial({color:token('cyan'),transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
   // The transparent tube: scrolling grid ribs and light bands, faded by depth, so the stars outside show through.
   // Ring light on the tunnel (visual pass): uRing is the ring colour, shared with the ring material below, and uRingZ is where the first

@@ -180,8 +180,11 @@
   log(near(ws.cooldown,.135/1.30,1e-9),'mods: rank-0 cooldown '+ws.cooldown.toFixed(5)+' (expected '+(.135/1.30).toFixed(5)+')');
   log(ws.damage===3,'mods: rank-0 damage '+ws.damage+' (expected base 1 + 2)');
   log(ws.hitArea===1.2,'mods: hit area scale '+ws.hitArea);
+  // In plain words: the first gun upgrade comes after 8 kills, and the next one a full killsPerRank (20 with Fast Promotion II) later.
+  api.debug.setRank(.96);const k7=api.state.kills,r7=api.weaponRank,h7=d.getElementById('weapon-rank').textContent;api.debug.setRank(1);const k8=api.state.kills,r8=api.weaponRank,h8=d.getElementById('weapon-rank').textContent;
+  log(k7===7&&r7===0&&/1 kills to upgrade/.test(h7)&&k8===8&&r8===1&&/20 kills to upgrade/.test(h8),'mods: first upgrade at 8 kills (rank '+r7+' at '+k7+', rank '+r8+' at '+k8+'), next 20 later ("'+h8+'")');
   api.debug.setRank(4.95);const rank199=api.weaponRank,kills199=api.state.kills;api.debug.setRank(5);
-  log(kills199===99&&rank199===4&&api.state.kills===100&&api.weaponRank===5&&api.debug.weaponStats().damage===2,'mods: Fast Promotion II reaches rank 5 at '+api.state.kills+' kills (rank '+rank199+' at '+kills199+'), Dense Rounds off at rank 5');
+  log(kills199===87&&rank199===4&&api.state.kills===88&&api.weaponRank===5&&api.debug.weaponStats().damage===2,'mods: Fast Promotion II reaches rank 5 at '+api.state.kills+' kills (rank '+rank199+' at '+kills199+'), Dense Rounds off at rank 5');
   api.debug.setMode('over');await sleep(120);api.debug.setOwned({});
   const ws0=api.debug.weaponStats();
   log(JSON.stringify(api.bank.owned)==='{"recycler":1}'&&ws0.killsPerRank===25&&ws0.hitArea===1,'mods: owned reset to the default ('+JSON.stringify(api.bank.owned)+')');
