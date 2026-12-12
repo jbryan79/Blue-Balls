@@ -536,11 +536,11 @@
    E('pause').click();await sleep(60);const openOnPause=!E('settings').hidden;
    [...E('settings').querySelectorAll('button')].find(b=>b.textContent==='Low').click();const viaUi=A.settings.fx;E('resume-run').click();await sleep(60);
    log(inList('sound')&&inList('music')&&inList('fx-tier')&&bar.contains(E('gun'))&&bar.contains(E('pulse'))&&bar.contains(E('pause'))&&bar.querySelectorAll('button').length===3&&openOnPause&&viaUi==='low','settings: Sound, Music and FX moved into the settings list (toolbar keeps Gun, RPG, Pause); it opens on pause and its buttons work (Effects -> '+viaUi+')');
-   const want={fx:'medium',flash:'reduced',scheme:'pad',sens:1.5,assist:true,hand:'left'};dbg.setSettings(want);
+   const want={fx:'medium',flash:'reduced',scheme:'pad',sens:1.5,assist:true,hand:'left',track:'edm'};dbg.setSettings(want);
    const stored=JSON.parse(W.localStorage.getItem(KEY)).settings,cl=E('arena').classList;
    log(JSON.stringify(stored)===JSON.stringify(want)&&JSON.stringify(A.settings)===JSON.stringify(want)&&cl.contains('hand-left')&&cl.contains('scheme-pad'),'settings: choices are saved and applied '+JSON.stringify(stored));
-   const fixed=dbg.setSettings({fx:'bogus',flash:1,scheme:null,sens:99,assist:'yes',hand:7});
-   log(JSON.stringify(fixed)==='{"fx":"full","flash":"normal","scheme":"drag","sens":2,"assist":null,"hand":"right"}','settings: bad saved values fall back to defaults and limits '+JSON.stringify(fixed));
+   const fixed=dbg.setSettings({fx:'bogus',flash:1,scheme:null,sens:99,assist:'yes',hand:7,track:'polka'});
+   log(JSON.stringify(fixed)==='{"fx":"full","flash":"normal","scheme":"drag","sens":2,"assist":null,"hand":"right","track":"edm"}','settings: bad saved values fall back to defaults and limits '+JSON.stringify(fixed));
    dbg.setSettings(DEFAULTS);
    // 6. Phone layout at four portrait sizes: every control is on screen, at least 44 px, and nothing overlaps (also with Fire on the left).
    await fresh();dbg.setTouchUi(true);
@@ -790,6 +790,17 @@
    const mu=dbg.music,has=(i,p)=>mu.sections[i].includes(p);
    log(mu.bpm===138&&mu.sections.length===8&&has(0,'kick')&&!has(0,'lead')&&!has(2,'kick')&&has(2,'pad')&&has(2,'lead')&&mu.sections[3].length===6&&mu.sections[7].length===6&&!has(6,'kick')&&mu.calm.join()==='pad,lead'&&mu.tuneBars===8&&mu.keys.length===10,
     'music: 138 bpm trance arrangement in 8 sections (intro '+mu.sections[0].join('+')+'; breakdown '+mu.sections[2].join('+')+'; drop '+mu.sections[3].join('+')+'); the upgrade screen plays '+mu.calm.join('+'));
+   // 12b. Music styles: EDM (default), Metal and Love can be picked in the settings list, are saved, and each has its own tempo and plan.
+   // In plain words: this checks that you can switch the music between EDM, heavy metal and a slow love song in Settings, that the
+   // choice is remembered, and that a broken saved value falls back to EDM. Whether each one sounds good needs ears.
+   const styleBtn=t=>[...E('settings').querySelectorAll('button')].find(b=>b.textContent===t);
+   const pick=t=>{const b=styleBtn(t);if(b)b.click();return dbg.music;},saved=()=>JSON.parse(W.localStorage.getItem(KEY)).settings.track;
+   const mm=pick('Metal'),metalSaved=saved(),ml=pick('Love'),loveSaved=saved(),bad=dbg.setSettings({track:'polka'}),me=pick('EDM');
+   const hasIn=(m,i,p)=>m.sections[i].includes(p);
+   log(mu.style==='edm'&&mm.style==='metal'&&metalSaved==='metal'&&mm.bpm===160&&mm.sections.length===8&&!hasIn(mm,0,'kick')&&hasIn(mm,0,'arp')&&hasIn(mm,2,'lead')&&mm.calm.join()==='bass,pad'&&mm.tuneBars===8
+    &&ml.style==='love'&&loveSaved==='love'&&ml.bpm===76&&ml.sections.length===8&&!hasIn(ml,0,'kick')&&ml.sections[3].length===6&&ml.calm.join()==='arp,pad'&&ml.tuneBars===8
+    &&bad&&bad.track==='edm'&&me.style==='edm'&&saved()==='edm'&&me.styles.join()==='edm,metal,love',
+    'music styles: Settings switches EDM -> Metal ('+mm.bpm+' bpm, intro '+mm.sections[0].join('+')+') -> Love ('+ml.bpm+' bpm, calm '+ml.calm.join('+')+') -> EDM; the choice is saved and a bad saved value falls back to EDM');
   }
   // ---- Onboarding, unlock cards, ammo preview, god-mode records, new save fields (REGION P and the save loader).
   // In plain words: these checks make sure a new player gets a short practice that teaches aiming, firing, dodging, switching guns and
@@ -862,11 +873,11 @@
    for(let i=0;i<7;i++)E('menu-title').click();dbg.setBoard([]);dbg.setBank(null);A.setDifficulty('intermediate');
    // 6. Saves. New fields survive a real reload; garbage in them is cleaned; a save from before this milestone gets the defaults.
    const base=JSON.parse(W.localStorage.getItem(KEY));
-   let R=await reload(JSON.stringify({...base,settings:{fx:'low',flash:'reduced',scheme:'pad',sens:1.7,assist:false,hand:'left'},seen:{hairy:2,stinky:99,'bad key!':3,splitter:'x'},trained:true,godBest:77}));
+   let R=await reload(JSON.stringify({...base,settings:{fx:'low',flash:'reduced',scheme:'pad',sens:1.7,assist:false,hand:'left',track:'metal'},seen:{hairy:2,stinky:99,'bad key!':3,splitter:'x'},trained:true,godBest:77}));
    let rs=JSON.stringify(R.settings),rd=f.contentWindow.document;R.debug.setSeen({...JSON.parse(f.contentWindow.localStorage.getItem(KEY)).seen});const seenNow=JSON.parse(f.contentWindow.localStorage.getItem(KEY)).seen;
-   log(rs==='{"fx":"low","flash":"reduced","scheme":"pad","sens":1.7,"assist":false,"hand":"left"}'&&rd.getElementById('arena').classList.contains('hand-left')&&JSON.stringify(seenNow)==='{"hairy":2,"stinky":3}'&&R.debug.training.state.trained,'save: settings, familiar-enemy counts and the training flag survive a reload; bad counts are cleaned ('+rs+', seen '+JSON.stringify(seenNow)+')');
+   log(rs==='{"fx":"low","flash":"reduced","scheme":"pad","sens":1.7,"assist":false,"hand":"left","track":"metal"}'&&rd.getElementById('arena').classList.contains('hand-left')&&JSON.stringify(seenNow)==='{"hairy":2,"stinky":3}'&&R.debug.training.state.trained,'save: settings, familiar-enemy counts and the training flag survive a reload; bad counts are cleaned ('+rs+', seen '+JSON.stringify(seenNow)+')');
    R=await reload(JSON.stringify({best:0,sound:true,soundChosen:true,difficulty:'beginner',bestBy:{}}));
-   log(JSON.stringify(R.settings)==='{"fx":"full","flash":"normal","scheme":"drag","sens":1,"assist":null,"hand":"right"}'&&!R.debug.training.state.trained&&R.difficulty==='beginner','save: a save from before this milestone loads with default settings; with no score yet it is offered the training');
+   log(JSON.stringify(R.settings)==='{"fx":"full","flash":"normal","scheme":"drag","sens":1,"assist":null,"hand":"right","track":"edm"}'&&!R.debug.training.state.trained&&R.difficulty==='beginner','save: a save from before this milestone loads with default settings; with no score yet it is offered the training');
    R=await reload(JSON.stringify({best:4321,sound:true,soundChosen:true,difficulty:'hard',bestBy:{hard:4321}}));
    log(R.debug.training.state.trained&&R.difficulties.find(x=>x.key==='hard').best===4321,'save: an old save with a best score keeps it and is not sent through the training');
    R.debug.setBank(null);R.setDifficulty('intermediate');

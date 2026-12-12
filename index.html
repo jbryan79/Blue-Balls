@@ -607,7 +607,8 @@ button:hover:not(:disabled){border-color:var(--electric);box-shadow:0 0 10px col
  // phone controls work and which hand holds the fire button. If an old save has none of them, the game just uses the normal choices.
  const FX_LEVEL={full:1,medium:.65,low:.4};
  function loadSettings(raw){const s=raw&&typeof raw==='object'?raw:{},n=Number(s.sens);
-  return {fx:FX_LEVEL[s.fx]?s.fx:'full',flash:s.flash==='reduced'?'reduced':'normal',scheme:s.scheme==='pad'?'pad':'drag',sens:Number.isFinite(n)?Math.max(.5,Math.min(2,n)):1,assist:typeof s.assist==='boolean'?s.assist:null,hand:s.hand==='left'?'left':'right'};}
+  return {fx:FX_LEVEL[s.fx]?s.fx:'full',flash:s.flash==='reduced'?'reduced':'normal',scheme:s.scheme==='pad'?'pad':'drag',sens:Number.isFinite(n)?Math.max(.5,Math.min(2,n)):1,assist:typeof s.assist==='boolean'?s.assist:null,hand:s.hand==='left'?'left':'right',track:MUSIC_STYLES.includes(s.track)?s.track:'edm'};}
+ const MUSIC_STYLES=['edm','metal','love']; // the music styles the player can pick in the settings list (REGION C)
  // seen: how many of each special enemy the player has popped (capped at SEEN_ENOUGH); name tags stop once a type is familiar. trained: the
  // playable training has been finished or skipped. godBest: best score made with god mode on, kept apart from the real bests.
  const SEEN_ENOUGH=3;
@@ -1611,7 +1612,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  // dangerFilter (muffles the whole mix at one shield bar) and outGate (instant mute when Sound is switched off).
  // Every source below gets a stop() through noise()/tone()/voice(). Nothing is created until ctx() has built the graph after a user gesture.
  try{const r=JSON.parse(localStorage.getItem(SAVE));record.music=!r||r.music!==false;}catch{record.music=true;}
- let musicBus,subBus,cueBus,cueBoom,dangerFilter,outGate,arpFilter,bassFilter,padFilter,pumpBus,echo,layerGain=[];
+ let musicBus,subBus,cueBus,cueBoom,dangerFilter,outGate,arpFilter,bassFilter,padFilter,pumpBus,echo,echoOut,gtrIn,leadIn,style=null,layerGain=[];
  let silenced=true,gateOn=1,dangerOn=false,heartClock=0,nextTick=0,lastSting=-10;
  let musicRun=false,musicStep=0,musicNext=0;
  // The soundtrack is an original trance piece, made in the browser from oscillators and noise (no audio file): 138 beats a minute, a kick
@@ -1620,14 +1621,32 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  // pad and piano with a riser, a full drop, a lighter stretch, a second breakdown, a second drop. The chords are i, VI, III, VII in a
  // minor key, two bars each, and the key changes with the stage (KEYS). On the upgrade screen and during a warp it plays the breakdown.
  // Layers: 0 kick, 1 hats and claps, 2 bass, 3 arpeggio, 4 pad, 5 lead. The melody and patterns here were written for this game.
- // In plain words: the background music is a fast, dreamy dance track the game plays itself, like a tiny synthesiser. It builds up,
- // drops out to soft chords and a piano tune, then comes back in with the beat. Nothing is downloaded, so it works offline.
+ // Two more styles share the same six layers (STYLES, picked in the settings list as record.settings.track):
+ //  Metal, 160 bpm: galloping palm-muted chugs and power chords on a distorted rhythm guitar (layer 3, through a waveshaper), a bass that
+ //   doubles the riff, kick/snare/ride with double-kick sections and fills, a clean guitar arpeggio for the breaks (layer 4) and a
+ //   distorted lead with vibrato (layer 5). Chords i, i, VI, VII.
+ //  Love, 76 bpm: a swung slow jam. Soft kick, finger snaps and a shaker, a round bass line, electric-piano chords (layer 3), warm string
+ //   pads and a breathy flute-like melody. Chords Imaj7, vi7, ii7, V7sus.
+ // All three were written for this game. Switching style restarts the arrangement from its first bar.
+ // In plain words: the background music is played by the game itself, like a tiny synthesiser. Pick EDM (a fast, dreamy dance
+ // track), Metal (heavy guitars and pounding drums) or Love (a slow, smooth love song) in Settings. Nothing is downloaded, so it works offline.
  const LAYERS=6,layerTarget=[0,0,0,0,0,0],MUSIC_BASE=.55,HEART_PERIOD=1.1,TRANCE_BPM=138;
  const KICK=1,HATS=2,BASS=4,ARP=8,PAD=16,LEAD=32,ALL=63,SECTIONS=[KICK|HATS|BASS,KICK|HATS|BASS|ARP,PAD|LEAD,ALL,ALL,KICK|HATS|BASS|ARP|PAD,PAD|ARP,ALL],CALM=PAD|LEAD;
  const KEYS=[0,3,-2,5,2,0,3,-2,5,2],CHORDS=[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],ARP_PATTERN=[0,2,1,3,2,1,0,2,3,1,2,0,1,3,2,1];
  // The lead, eight bars of [sixteenth step, semitones above the key note], in a 3+3+2 rhythm that follows the chords.
  const LEAD_TUNE=[[[0,19],[3,19],[6,17],[8,15],[11,12],[14,15]],[[0,17],[3,15],[6,12],[8,10],[12,12]],[[0,20],[3,20],[6,19],[8,15],[11,12],[14,15]],[[0,17],[3,15],[6,12],[8,8],[12,12]],
   [[0,19],[3,19],[6,22],[8,19],[11,15],[14,19]],[[0,22],[3,19],[6,15],[8,10],[12,15]],[[0,17],[3,17],[6,19],[8,14],[11,10],[14,14]],[[0,17],[3,14],[6,12],[8,14],[12,17]]];
+ // Metal: semitones above low E (82.41 Hz). Riff bars are [sixteenth step, 'm' palm mute or 'P' power chord, semitones above the chord
+ // root, length in sixteenths]; bar A and bar B alternate. Chord roots change every two bars. The lead is [step, semitones, length].
+ const E2=82.41,METAL_KEYS=[0,-2,1,-1,2,0,-2,1,-1,2],METAL_ROOTS=[0,0,-4,-2],METAL_DOUBLE=[4,5,7];
+ const METAL_RIFF=[[[0,'m',0,1],[2,'m',0,1],[3,'m',0,1],[4,'m',0,1],[6,'m',0,1],[7,'m',0,1],[8,'P',0,3],[11,'m',0,1],[12,'P',3,2],[14,'P',5,2]],
+  [[0,'m',0,1],[2,'m',0,1],[3,'m',0,1],[4,'m',0,1],[6,'m',0,1],[7,'m',0,1],[8,'P',0,3],[11,'m',0,1],[12,'P',6,2],[14,'P',5,1],[15,'m',0,1]]];
+ const METAL_TUNE=[[[0,12,4],[4,15,2],[6,14,2],[8,12,4],[12,10,2],[14,12,2]],[[0,7,6],[6,10,2],[8,12,8]],[[0,19,4],[4,17,2],[6,15,2],[8,17,4],[12,19,4]],[[0,22,6],[6,19,2],[8,15,4],[12,14,4]],
+  [[0,15,4],[4,20,4],[8,19,4],[12,15,4]],[[0,24,6],[6,20,2],[8,19,4],[12,20,4]],[[0,22,4],[4,21,2],[6,19,2],[8,17,4],[12,14,4]],[[0,17,6],[6,19,2],[8,22,8]]];
+ // Love: semitones above A (110 Hz), one chord a bar. Bass is [step, semitones above the chord root, length]; the tune is [step, semitones, length].
+ const LOVE_CHORDS=[[0,4,7,11],[-3,0,4,7],[2,5,9,12],[-5,0,2,5]],LOVE_ROOTS=[0,-3,2,-5],LOVE_BASS=[[0,0,6],[7,0,1],[10,7,2],[12,12,2],[14,7,2]];
+ const LOVE_TUNE=[[[0,4,4],[4,7,2],[6,11,4],[10,9,2],[12,7,4]],[[0,4,6],[6,2,2],[8,0,8]],[[0,2,4],[4,5,2],[6,9,4],[10,7,2],[12,5,4]],[[0,7,8],[8,5,4],[12,2,4]],
+  [[0,4,4],[4,7,2],[6,11,2],[8,12,4],[12,11,4]],[[0,9,6],[6,7,2],[8,4,4],[12,7,4]],[[0,5,4],[4,9,4],[8,14,4],[12,12,4]],[[0,11,6],[6,9,2],[8,7,8]]];
  const audioReady=()=>!!(audio&&cueBus&&record.sound&&!silenced&&audio.state!=='closed');
  const musicWanted=()=>record.music&&record.sound&&(state.mode==='playing'||state.mode==='upgrade');
 
@@ -1643,7 +1662,12 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   arpFilter=lp(1400,3);bassFilter=lp(460,5);padFilter=lp(1100,.7);
   for(let i=0;i<LAYERS;i++){const g=a.createGain();g.gain.value=0;g.connect(i===0?subBus:i===1||i===5?musicBus:pumpBus);layerGain.push(g);}
   bassFilter.connect(layerGain[2]);arpFilter.connect(layerGain[3]);padFilter.connect(layerGain[4]);
-  echo=a.createDelay(1);echo.delayTime.value=3*60/TRANCE_BPM/4;const echoTone=lp(2600,.5),echoBack=a.createGain(),echoOut=a.createGain();echoBack.gain.value=.36;echoOut.gain.value=.3;
+  echo=a.createDelay(1);echo.delayTime.value=3*60/TRANCE_BPM/4;const echoTone=lp(2600,.5),echoBack=a.createGain();echoOut=a.createGain();echoBack.gain.value=.36;echoOut.gain.value=.3;
+  // Metal guitars: notes go into gtrIn (rhythm) or leadIn (lead), through a waveshaper for the distortion, then a "cabinet" low-pass
+  // and a level trim, because a distorted note comes out of the shaper at nearly full scale whatever goes in.
+  const shape=k=>{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/1023*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;};
+  const amp=(inp,k,hp,cut,trim,dest)=>{const h=a.createBiquadFilter(),w=a.createWaveShaper(),cab=lp(cut,.8),o=a.createGain();h.type='highpass';h.frequency.value=hp;w.curve=shape(k);w.oversample='2x';o.gain.value=trim;inp.connect(h);h.connect(w);w.connect(cab);cab.connect(o);o.connect(dest);};
+  gtrIn=a.createGain();leadIn=a.createGain();amp(gtrIn,80,90,3400,.075,layerGain[3]);amp(leadIn,18,180,4200,.06,layerGain[5]);
   layerGain[3].connect(echo);layerGain[5].connect(echo);echo.connect(echoTone);echoTone.connect(echoBack);echoBack.connect(echo);echoTone.connect(echoOut);echoOut.connect(musicBus);
   dangerFilter=a.createBiquadFilter();dangerFilter.type='lowpass';dangerFilter.frequency.value=20000;dangerFilter.Q.value=.7;
   outGate=a.createGain();outGate.gain.value=1;
@@ -1668,7 +1692,13 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
  }
  function musicStart(){
   if(musicRun||!audio||!cueBus||silenced||!musicWanted())return;
-  musicRun=true;musicStep=0;musicNext=audio.currentTime+.08;
+  musicRun=true;musicStep=0;musicNext=audio.currentTime+.08;enterStyle();
+ }
+ // Sets the shared filters, echo and pump for the chosen style. The arrangement starts again from bar one.
+ function enterStyle(){
+  style=STYLES[record.settings.track]||STYLES.edm;const t=audio.currentTime,set=(p,v)=>{p.cancelScheduledValues(t);p.setValueAtTime(v,t);};
+  set(echo.delayTime,3*60/style.bpm/4);set(echoOut.gain,style.echo);set(pumpBus.gain,1);
+  const [af,aq,bf,bq,pf]=style.filters;set(arpFilter.frequency,af);set(arpFilter.Q,aq);set(bassFilter.frequency,bf);set(bassFilter.Q,bq);set(padFilter.frequency,pf);
  }
  // Kills and hits dip the music a little so they are heard. The dip is shallow (to 65%): with a steady dance beat a deep dip on every
  // kill would chop the music up in a busy fight.
@@ -1742,10 +1772,14 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   const g=audio.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+dur*.25);g.gain.setValueAtTime(.05,t+dur*.8);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.6);g.connect(padFilter);
   for(const f of freqs)for(const d of [-7,7]){const o=audio.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;o.connect(g);o.start(t);o.stop(t+dur+.7);}
  }
- // One sixteenth note of the arrangement at audio time t. spb is the length of a sixteenth in seconds.
- function scheduleStep(step,t,spb){
-  const s=step&15,bar=step>>4,sec=(bar>>3)&7,calm=state.mode!=='playing'||intermission>0,parts=calm?CALM:SECTIONS[sec],beat=!(s&3);
-  const key=KEYS[Math.floor((state.wave-1)/4)%KEYS.length],chord=CHORDS[(bar>>1)&3],hz=n=>110*Math.pow(2,(n+key)/12),lite=record.quality==='off'||record.quality==='low';
+ // Where a step falls in a style's 64-bar arrangement, and which parts play there (the calm parts on the upgrade screen and in a warp).
+ const arrange=(step,st)=>{const bar=step>>4,sec=(bar>>3)&7,calm=state.mode!=='playing'||intermission>0;return {s:step&15,bar,sec,calm,parts:calm?st.calm:st.sections[sec]};};
+ const stageKey=keys=>keys[Math.floor((state.wave-1)/4)%keys.length];
+ const liteAudio=()=>record.quality==='off'||record.quality==='low';
+ // One sixteenth note of the EDM arrangement at audio time t. spb is the length of a sixteenth in seconds.
+ function edmStep(step,t,spb){
+  const {s,bar,sec,calm,parts}=arrange(step,STYLES.edm),beat=!(s&3);
+  const key=stageKey(KEYS),chord=CHORDS[(bar>>1)&3],hz=n=>110*Math.pow(2,(n+key)/12),lite=liteAudio();
   if(beat){const p=pumpBus.gain;if(parts&KICK){tone(t,'sine',165,44,.62,.003,.2,layerGain[0]);p.setValueAtTime(.45,t);p.linearRampToValueAtTime(1,t+spb*3.4);}else p.setValueAtTime(1,t);}
   if(parts&HATS){
    if((s&3)===2)noise(t,'highpass',8000,8000,.7,.11,.002,.09,panned(.25,layerGain[1]));else if(s&1)noise(t,'highpass',9500,9500,.7,.035,.002,.02,panned(-.3,layerGain[1]));
@@ -1762,12 +1796,64 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   if(!calm&&(sec===2||sec===6)&&(bar&7)===7){if(!s)noise(t,'bandpass',300,7000,1.2,.16,spb*15,.2,layerGain[1]);if(s>=8||!(s&1))noise(t,'bandpass',1800,1800,.8,.05+.011*s,.002,.05,layerGain[1]);}
   if(!calm&&(sec===3||sec===7)&&!(bar&7)&&!s)noise(t,'highpass',5000,3000,.5,.2,.005,1.2,layerGain[1]);
  }
- // The tempo is fixed, so the beat never drifts. Every layer is open while the music runs; scheduleStep decides which parts play.
+ // A held note from a few oscillators into dest, with a quick attack and a short release at the end. vib: vibrato depth (0 for none).
+ function held(t,type,freqs,detunes,peak,attack,dur,dest,vib){
+  const g=audio.createGain(),end=t+Math.max(dur,attack+.01);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);g.gain.setValueAtTime(peak,end-.005);g.gain.exponentialRampToValueAtTime(.0001,end+.12);g.connect(dest);
+  let lfo=null,depth=null;if(vib){lfo=audio.createOscillator();depth=audio.createGain();lfo.frequency.value=5.4;depth.gain.setValueAtTime(0,t);depth.gain.linearRampToValueAtTime(vib,t+Math.min(.25,dur*.5));lfo.connect(depth);lfo.start(t);lfo.stop(end+.15);}
+  for(const f of freqs)for(const d of detunes){const o=audio.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=d;if(depth)depth.connect(o.detune);o.connect(g);o.start(t);o.stop(end+.15);}
+  return g;
+ }
+ // Rhythm guitar note: a palm-muted chug (root and fifth, cut short and darkened) or a ringing power chord (root, fifth, octave).
+ function chug(t,f,dur,mute){
+  if(mute){const lpf=audio.createBiquadFilter();lpf.type='lowpass';lpf.frequency.setValueAtTime(1400,t);lpf.frequency.exponentialRampToValueAtTime(420,t+dur);lpf.connect(gtrIn);held(t,'sawtooth',[f,f*1.4983],liteAudio()?[0]:[-8,8],.5,.003,dur*.8,lpf,0);}
+  else held(t,'sawtooth',[f,f*1.4983,f*2],liteAudio()?[0]:[-9,9],.45,.004,dur,gtrIn,0);
+ }
+ function metalStep(step,t,spb){
+  const {s,bar,sec,calm,parts}=arrange(step,STYLES.metal),key=stageKey(METAL_KEYS),root=METAL_ROOTS[(bar>>1)&3],hz=n=>E2*Math.pow(2,(n+key)/12),d=layerGain[1];
+  const dbl=!calm&&METAL_DOUBLE.includes(sec),fill=!calm&&(bar&7)===7&&s>=12;
+  if(parts&KICK&&(dbl||s===0||s===3||s===8||s===10)&&!(fill&&s&1)){tone(t,'sine',140,42,dbl?.55:.7,.002,.15,layerGain[0]);noise(t,'highpass',3000,3000,.7,.06,.001,.01,d);}
+  if(parts&HATS){
+   if(fill)tone(t,'sine',240-(s-12)*35,120-(s-12)*15,.3,.003,.18,d);
+   else if(s===4||s===12){noise(t,'bandpass',1900,1500,.9,.3,.001,.16,d);tone(t,'triangle',210,170,.16,.002,.08,d);}
+   if(!(s&1)&&!fill)noise(t,'highpass',dbl?5500:7500,dbl?5000:7500,.7,dbl?.07:.06,.002,dbl?.18:.05,panned(.3,d));
+   if(!(bar&7)&&!s)noise(t,'highpass',4500,3000,.5,.24,.004,1.5,d);
+  }
+  const r=METAL_RIFF[bar&1].find(x=>x[0]===s);
+  if(r&&!fill){const [,kind,off,len]=r,f=hz(root+off);
+   if(parts&ARP)chug(t,f,spb*len,kind==='m');
+   if(parts&BASS)tone(t,'sawtooth',f/2,f/2,.22,.004,spb*len*(kind==='m'?.7:1),bassFilter);}
+  if(parts&PAD&&!(s&1)){const shape=root?[0,7,12,16]:[0,7,12,15],f=hz(root+shape[[0,1,2,3,2,1,0,2][s>>1]])*2;tone(t,'triangle',f,f,.09,.003,spb*4,padFilter);tone(t,'sine',f*2,f*2,.025,.003,spb*2,padFilter);}
+  if(parts&LEAD)for(const [at,n,len] of METAL_TUNE[bar&7])if(at===s){const f=hz(n)*2;held(t,'sawtooth',[f],[0,6],.5,.01,spb*len,leadIn,len>2?28:0);}
+ }
+ function rhodes(t,f,peak,dur){tone(t,'sine',f,f,peak,.004,dur,arpFilter);tone(t,'sine',f*2,f*2,peak*.3,.003,dur*.35,arpFilter);tone(t,'sine',f*7,f*7,peak*.08,.001,.12,arpFilter);}
+ function loveStep(step,t0,spb){
+  const {s,bar,sec,calm,parts}=arrange(step,STYLES.love),key=stageKey(KEYS),ci=bar&3,chord=LOVE_CHORDS[ci],root=LOVE_ROOTS[ci],hz=n=>110*Math.pow(2,(n+key)/12);
+  const t=t0+(s&1?spb*.22:0),d=layerGain[1]; // swing: every other sixteenth lands a little late
+  if(parts&KICK&&(s===0||s===7||s===10))tone(t,'sine',120,46,s?.42:.6,.004,.3,layerGain[0]);
+  if(parts&HATS){
+   if(s===4||s===12){noise(t,'bandpass',2600,2200,1.4,.16,.001,.07,d);noise(t+.018,'bandpass',2200,2000,1.4,.1,.001,.09,d);}
+   noise(t,'highpass',9000,9000,.7,(s&3)===2?.04:.018,.004,.03,panned(.35,d));
+   if(!calm&&!(bar&7)&&!s&&sec)noise(t,'highpass',6000,4000,.5,.06,.4,1.4,d); // a soft cymbal swell into each new section
+  }
+  if(parts&BASS)for(const [at,n,len] of LOVE_BASS)if(at===s){const f=hz(root+n)/2;tone(t,'triangle',f,f,.3,.01,spb*len,bassFilter);tone(t,'sine',f,f,.24,.01,spb*len,bassFilter);}
+  if(parts&ARP&&(s===0||s===7||s===10))for(const n of chord)rhodes(t,hz(n)*2,s?.035:.05,spb*(s?3:6));
+  if(parts&PAD&&!s)padChord(t,chord.map(n=>hz(n)*2),spb*16);
+  if(parts&LEAD)for(const [at,n,len] of LOVE_TUNE[bar&7])if(at===s){const f=hz(n)*4;held(t,'triangle',[f],[0],.11,.06,spb*len*.9,layerGain[5],14);tone(t,'sine',f*2,f*2,.015,.05,spb*len*.5,layerGain[5]);}
+ }
+ // The styles. filters: arpeggio cutoff and Q, bass cutoff and Q, pad cutoff. echo: how loud the echo of layers 3 and 5 is.
+ const STYLES={
+  edm:{name:'EDM',bpm:TRANCE_BPM,sections:SECTIONS,calm:CALM,keys:KEYS,tune:LEAD_TUNE,step:edmStep,echo:.3,filters:[1400,3,460,5,1100]},
+  metal:{name:'Metal',bpm:160,sections:[ARP,KICK|HATS|BASS|ARP,KICK|HATS|BASS|ARP|LEAD,PAD|BASS,KICK|HATS|BASS|ARP,KICK|HATS|BASS|ARP|LEAD,PAD|LEAD,ALL&~PAD],
+   calm:PAD|BASS,keys:METAL_KEYS,tune:METAL_TUNE,step:metalStep,echo:.1,filters:[1400,3,900,1,3000]},
+  love:{name:'Love',bpm:76,sections:[PAD|ARP,KICK|HATS|BASS|ARP,KICK|HATS|BASS|ARP|LEAD,ALL,PAD|ARP|LEAD,ALL,KICK|HATS|BASS|ARP|PAD,ALL],
+   calm:PAD|ARP,keys:KEYS,tune:LOVE_TUNE,step:loveStep,echo:.26,filters:[3000,.5,600,1,1400]}};
+ // The tempo is fixed, so the beat never drifts. Every layer is open while the music runs; the style's step function decides which parts play.
  function musicTick(raw,now){
   for(let i=0;i<LAYERS;i++)if(layerTarget[i]!==1){layerTarget[i]=1;layerGain[i].gain.setTargetAtTime(1,now,.08);}
+  if(style!==STYLES[record.settings.track]){enterStyle();musicStep=0;musicNext=now+.06;} // the player picked another style
   // Notes are booked a quarter of a second ahead, so a slow frame on a phone does not make the beat stumble.
-  const spb=60/TRANCE_BPM/4;if(musicNext<now-.2)musicNext=now+.02;
-  while(musicNext<now+.25){scheduleStep(musicStep++,musicNext,spb);musicNext+=spb;}
+  const spb=60/style.bpm/4;if(musicNext<now-.2)musicNext=now+.02;
+  while(musicNext<now+.25){style.step(musicStep++,musicNext,spb);musicNext+=spb;}
  }
 
  // ---- Per-frame driver. raw is unscaled, so hit-stop never stretches the heartbeat or the music clock.
@@ -1805,8 +1891,9 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   };
   label();$('pause').before(b);
   // Test helper: whether the music is running, where it is in the arrangement, and which parts each of the eight sections plays.
-  if(debugApi)Object.defineProperty(debugApi,'music',{enumerable:true,get(){const names=['kick','hats','bass','arp','pad','lead'],list=m=>names.filter((n,i)=>m&1<<i);
-   return {running:musicRun,step:musicStep,bar:musicStep>>4,section:(musicStep>>7)&7,bpm:TRANCE_BPM,audio:audio?audio.state:'none',sections:SECTIONS.map(list),calm:list(CALM),keys:KEYS.slice(),tuneBars:LEAD_TUNE.length};}});
+  // style is the one picked in Settings (record.settings.track); the arrangement fields describe that style.
+  if(debugApi)Object.defineProperty(debugApi,'music',{enumerable:true,get(){const names=['kick','hats','bass','arp','pad','lead'],list=m=>names.filter((n,i)=>m&1<<i),st=STYLES[record.settings.track]||STYLES.edm;
+   return {running:musicRun,style:record.settings.track,playing:style?style.name:null,styles:Object.keys(STYLES),step:musicStep,bar:musicStep>>4,section:(musicStep>>7)&7,bpm:st.bpm,audio:audio?audio.state:'none',sections:st.sections.map(list),calm:list(st.calm),keys:st.keys.slice(),tuneBars:st.tune.length};}});
  });
  // ==== END C ====
 
@@ -3199,6 +3286,7 @@ tagWanted(lock)||lock.type!=='beta'&&lock.type!=='shard')?(lock.maxHp>2?hpText(l
   sensInput.oninput=()=>{record.settings.sens=loadSettings({sens:sensInput.value}).sens;save();sync();};
   on('onInit',()=>{
    row('Sound','',$('sound'),$('music'));
+   row('Music style','Switches the track straight away',seg('track','Music style',[['edm','EDM'],['metal','Metal'],['love','Love']]));
    row('Graphics','Detail and resolution',$('fx-tier'),$('mouselook'));
    row('Effects','Blast size, glow and shake',seg('fx','Effect intensity',[['full','Full'],['medium','Medium'],['low','Low']]));
    row('Flashes','Bright full-screen flashes',seg('flash','Flashes',[['normal','Normal'],['reduced','Reduced']]));
